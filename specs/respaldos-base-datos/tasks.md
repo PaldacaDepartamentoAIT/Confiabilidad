@@ -7,12 +7,13 @@ Estado: aprobado
   Excepción: andamiaje inicial de la app Django (`apps/backups/__init__.py`, `apps.py`, `checks.py`, `tests/__init__.py`), declaración de dependencias (`backend/requirements.txt`, `backend/Dockerfile`), configuración (`config/settings.py`, `backend/.env.example`) y volumen aislado (`docker/docker-compose.yml`).
   Decisiones: instalar `postgresql-client-16` vía repositorio PGDG en `backend/Dockerfile` para coincidir con `postgres:16-alpine` (Motivo: `pg_dump` 15 falla ante servidor 16; Confianza: [Cierto]; Reversión: cambiar a paquete `postgresql-client` estándar si cambia la imagen base); usar `tempfile.gettempdir()/confiabilidad-backups-dev` como defecto local de `BACKUP_LOCAL_DIR` fuera de Compose con `DEBUG=True` (Motivo: mantener copias dev fuera de `BASE_DIR` sin ensuciar el repo; Confianza: [Cierto]; Reversión: ajustar el default en `config/settings.py`).
 
-- [ ] T-002 Implementar cifrado autenticado por bloques (`AES-256-GCM`) y gestor de claves activas e históricas
-  RF: RF-002 | Depende de: T-001 | Archivos: 2
+- [x] T-002 Implementar cifrado autenticado por bloques (`AES-256-GCM`) y gestor de claves activas e históricas
+  RF: RF-002 | Depende de: T-001 | Archivos: 3
   Hecho cuando: `pytest apps/backups/tests/test_crypto.py` pasa verificando cifrado/descifrado por bloques con `key_id`, descifrado de respaldos antiguos usando `BACKUP_ENCRYPTION_LEGACY_KEYS` tras rotación, y aborto con `BackupCryptoError` (sin dejar salidas parciales en claro) ante clave faltante, formato inválido, `key_id` desconocido o archivo alterado.
+  Decisiones: usar formato binario `CONFBKP1` con bloques de 4 MiB por defecto, nonce aleatorio de 12 bytes por bloque y AAD con `key_id`, índice de bloque y marcador final (Motivo: impedir reordenamiento/truncamiento en streaming con memoria acotada; Confianza: [Cierto]; Reversión: cambiar formato versionado en `apps/backups/crypto.py`); usar `django.utils.text.format_lazy` en excepciones parametrizadas (Motivo: mantener traducciones perezosas sin exigir `DJANGO_SETTINGS_MODULE` al importar `crypto.py`; Confianza: [Cierto]; Reversión: reemplazar por formato directo si siempre se ejecuta bajo Django configurado); alojar las primitivas `aesgcm_encrypt`, `aesgcm_decrypt` e `InvalidEncryptionTag` en `apps/core/fingerprints.py` (Motivo: cumplir `test_fingerprint_guard.py` sin modificar `huellas-hmac-unificadas`; Confianza: [Cierto]; Reversión: mover a `apps/backups/crypto.py` si se ajusta el guardián).
 
 - [ ] T-003 Implementar almacenamiento externo aislado (`S3BackupStorage` y `FilesystemBackupStorage`) con manifiesto autodescubrible
-  RF: RF-003, RF-005 | Depende de: T-001 | Archivos: 2
+  RF: RF-003, RF-005 | Depende de: T-001 | Archivos: 3
   Hecho cuando: `pytest apps/backups/tests/test_storage.py` pasa verificando subida/descarga con limpieza garantizada de temporales, listado cronológico autodescubrible desde destino sin BD interna, verificación `sha256` al descargar y rechazo ante artefacto alterado tanto en almacenamiento local aislado como en cliente S3 simulado.
 
 - [ ] T-004 Implementar volcado (`pg_dump -Fc`) y restauración segura (`pg_restore`) desde destino externo con salvaguardas de destino
@@ -52,7 +53,7 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_config_checks.py`, `python manage.py check` y reconstruir `backend` en Docker verificando que `pg_dump --version` corresponde a PostgreSQL 16 y el volumen `/var/backups/confiabilidad` queda montado separado de `pgdata`.
 
 - E-01b Cifrado autenticado en origen (`AES-256-GCM`) con anillo de claves activas e históricas
-  Tareas: T-002 | Líneas estimadas: 358 | Rama: feat/respaldos-base-datos-cifrado-bloques
+  Tareas: T-002 | Líneas reales: 389 | Rama: feat/respaldos-base-datos-cifrado-bloques
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_crypto.py` verificando cifrado/descifrado por bloques con rotación por `key_id` y aborto explícito ante clave faltante o archivo truncado/alterado.
 
 - E-01c Almacenamiento externo aislado (`S3` y `filesystem`) con manifiesto autodescubrible
