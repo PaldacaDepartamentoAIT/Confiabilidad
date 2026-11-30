@@ -7,9 +7,10 @@ Estado: aprobado
   Excepción: andamiaje inicial de la app Django (`apps/backups/__init__.py`, `apps.py`, `checks.py`, `tests/__init__.py`), declaración de dependencias (`backend/requirements.txt`, `backend/Dockerfile`), configuración (`config/settings.py`, `backend/.env.example`) y volumen aislado (`docker/docker-compose.yml`).
   Decisiones: instalar `postgresql-client-16` vía repositorio PGDG en `backend/Dockerfile` para coincidir con `postgres:16-alpine` (Motivo: `pg_dump` 15 falla ante servidor 16; Confianza: [Cierto]; Reversión: cambiar a paquete `postgresql-client` estándar si cambia la imagen base); usar `tempfile.gettempdir()/confiabilidad-backups-dev` como defecto local de `BACKUP_LOCAL_DIR` fuera de Compose con `DEBUG=True` (Motivo: mantener copias dev fuera de `BASE_DIR` sin ensuciar el repo; Confianza: [Cierto]; Reversión: ajustar el default en `config/settings.py`).
 
-- [ ] T-002 Implementar cifrado autenticado por bloques (`AES-256-GCM`) y gestor de claves activas e históricas
+- [x] T-002 Implementar cifrado autenticado por bloques (`AES-256-GCM`) y gestor de claves activas e históricas
   RF: RF-002 | Depende de: T-001 | Archivos: 2
   Hecho cuando: `pytest apps/backups/tests/test_crypto.py` pasa verificando cifrado/descifrado por bloques con `key_id`, descifrado de respaldos antiguos usando `BACKUP_ENCRYPTION_LEGACY_KEYS` tras rotación, y aborto con `BackupCryptoError` (sin dejar salidas parciales en claro) ante clave faltante, formato inválido, `key_id` desconocido o archivo alterado.
+  Decisiones: usar formato binario `CONFBKP1` con bloques de 4 MiB por defecto, nonce aleatorio de 12 bytes por bloque y AAD con `key_id`, índice de bloque y marcador final (Motivo: impedir reordenamiento/truncamiento en streaming con memoria acotada; Confianza: [Cierto]; Reversión: cambiar formato versionado en `apps/backups/crypto.py`); usar `django.utils.text.format_lazy` en excepciones parametrizadas (Motivo: mantener traducciones perezosas sin exigir `DJANGO_SETTINGS_MODULE` al importar `crypto.py`; Confianza: [Cierto]; Reversión: reemplazar por formato directo si siempre se ejecuta bajo Django configurado).
 
 - [ ] T-003 Implementar almacenamiento externo aislado (`S3BackupStorage` y `FilesystemBackupStorage`) con manifiesto autodescubrible
   RF: RF-003, RF-005 | Depende de: T-001 | Archivos: 2
