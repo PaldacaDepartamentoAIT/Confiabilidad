@@ -1,4 +1,6 @@
+from contextlib import AbstractContextManager
 from datetime import date
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -26,6 +28,91 @@ def _request_for(user: object) -> HttpRequest:
     request = RequestFactory().get("/api/observability/status/")
     request.user = user  # type: ignore[assignment]
     return request
+
+
+def _patched_checks() -> AbstractContextManager[dict[str, Any]]:
+    return mock.patch.multiple(
+        "apps.observability.api",
+        check_database=mock.DEFAULT,
+        check_cache=mock.DEFAULT,
+        check_queue=mock.DEFAULT,
+    )
+
+
+def test_monitor_token_does_not_need_database(settings: object) -> None:
+    settings.OBSERVABILITY_MONITOR_TOKEN = "monitor-secret"  # type: ignore[attr-defined]
+    request = RequestFactory().get(
+        "/api/observability/status/",
+        HTTP_AUTHORIZATION="Bearer monitor-secret",
+    )
+
+    with _patched_checks() as checks:
+        checks["check_database"].return_value = False
+        checks["check_cache"].return_value = True
+        checks["check_queue"].return_value = True
+
+        response = status_view(request)
+
+    assert response.status_code == 503
+    assert response.json()["dependencies"]["database"] == "down"
+
+
+def test_monitor_token_returns_available_when_dependencies_are_up(
+    settings: object,
+) -> None:
+    settings.OBSERVABILITY_MONITOR_TOKEN = "monitor-secret"  # type: ignore[attr-defined]
+    request = RequestFactory().get(
+        "/api/observability/status/",
+        HTTP_AUTHORIZATION="Bearer monitor-secret",
+    )
+
+    with _patched_checks() as checks:
+        checks["check_database"].return_value = True
+        checks["check_cache"].return_value = True
+        checks["check_queue"].return_value = True
+
+        response = status_view(request)
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "available"
+
+
+def test_monitor_token_with_wrong_value_is_rejected(settings: object) -> None:
+    settings.OBSERVABILITY_MONITOR_TOKEN = "monitor-secret"  # type: ignore[attr-defined]
+    request = RequestFactory().get(
+        "/api/observability/status/",
+        HTTP_AUTHORIZATION="Bearer wrong-secret",
+    )
+
+    response = status_view(request)
+
+    assert response.status_code == 401
+    assert response.json() == {"code": "unauthenticated"}
+
+
+def test_monitor_token_is_rejected_when_not_configured(settings: object) -> None:
+    settings.OBSERVABILITY_MONITOR_TOKEN = ""  # type: ignore[attr-defined]
+    request = RequestFactory().get(
+        "/api/observability/status/",
+        HTTP_AUTHORIZATION="Bearer monitor-secret",
+    )
+
+    response = status_view(request)
+
+    assert response.status_code == 401
+
+
+def test_monitor_token_does_not_authenticate_other_api_routes(
+    settings: object,
+) -> None:
+    settings.OBSERVABILITY_MONITOR_TOKEN = "monitor-secret"  # type: ignore[attr-defined]
+
+    response = Client().get(
+        "/api/browser/v1/auth/session",
+        HTTP_AUTHORIZATION="Bearer monitor-secret",
+    )
+
+    assert response.status_code == 401
 
 
 @pytest.mark.django_db
