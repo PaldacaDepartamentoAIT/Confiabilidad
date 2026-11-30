@@ -1,6 +1,7 @@
 # Entrega E-01b · Cifrado autenticado en origen (`AES-256-GCM`) con anillo de claves activas e históricas
 
-Rama: `feat/respaldos-base-datos-cifrado-bloques` · PR: pendiente ·
+Rama: `feat/respaldos-base-datos-cifrado-bloques` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#172](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/172) ·
 Líneas de código y tests: 389 (límite: 400).
 
 ## Qué se hizo
