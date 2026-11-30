@@ -14,6 +14,7 @@ Rama de integración: feat/<feature> (los PR de las entregas van contra ella; ve
 
 - E-01 <qué puede probar el usuario cuando se fusione>
   Tareas: T-001, T-002 | Líneas estimadas: <n> | Rama: <tipo>/<feature>-<descripcion>
+  Resumen: specs/<feature>/entregas/E-01-<descripcion>/resumen.md
   Cómo probarlo: <comando o pasos concretos>
   Excepción: <solo si supera sdd.max_lineas_pr, y por qué>
 
