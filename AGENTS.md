@@ -26,6 +26,12 @@ Entorno reproducible con Docker (fuente de verdad):
 - Frontend web: `pnpm --filter frontend dev`
 - Desktop (Tauri): `pnpm --filter desktop tauri dev`
 
+Entorno de pruebas (VPS):
+- El VPS de pruebas ejecuta Coolify en el puerto 8000; el backend Docker
+  expone su puerto host en el **8001** (`docker/docker-compose.yml`).
+- Ningún servicio de Compose puede bindar el puerto 8000 del host.
+- Para acceder al backend desde el host: `http://localhost:8001`.
+
 Tests:
 - Backend: `pytest`
 - Frontend: `pnpm --filter frontend test`  (Vitest)
