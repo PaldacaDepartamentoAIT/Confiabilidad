@@ -29,6 +29,8 @@ module = [
     "allauth.*",
     "corsheaders.*",
     "simple_history.*",
+    "boto3.*",
+    "botocore.*",
 ]
 ignore_missing_imports = true
 

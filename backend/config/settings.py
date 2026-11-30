@@ -1,3 +1,4 @@
+import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -35,6 +36,7 @@ INSTALLED_APPS = [
     "apps.emails",
     "apps.audit",
     "apps.companies",
+    "apps.backups",
 ]
 
 TRUSTED_PROXY_IPS: list[str] = env.list("TRUSTED_PROXY_IPS", default=[])
@@ -319,4 +321,44 @@ EMAIL_CODE_SECRET = env("EMAIL_CODE_SECRET", default=f"email-code:{SECRET_KEY}")
 # clave (D-05, P-02).
 AUDIT_HASH_SECRET = env("AUDIT_HASH_SECRET", default="") or (
     "dev-audit-secret-change-me" if DEBUG else ""
+)
+
+# Respaldos automáticos cifrados de base de datos (respaldos-base-datos).
+BACKUP_SCHEDULE_INTERVAL_SECONDS = env.float("BACKUP_SCHEDULE_INTERVAL_SECONDS", default=86400.0)
+BACKUP_RESTORE_TEST_INTERVAL_SECONDS = env.float(
+    "BACKUP_RESTORE_TEST_INTERVAL_SECONDS", default=604800.0
+)
+BACKUP_WINDOW_CHECK_INTERVAL_SECONDS = env.float(
+    "BACKUP_WINDOW_CHECK_INTERVAL_SECONDS", default=3600.0
+)
+BACKUP_RPO_GRACE_SECONDS = env.int("BACKUP_RPO_GRACE_SECONDS", default=3600)
+BACKUP_RESTORE_TEST_GRACE_SECONDS = env.int("BACKUP_RESTORE_TEST_GRACE_SECONDS", default=14400)
+BACKUP_LOCK_TIMEOUT_SECONDS = env.int("BACKUP_LOCK_TIMEOUT_SECONDS", default=7200)
+BACKUP_RETENTION_DAILY = env.int("BACKUP_RETENTION_DAILY", default=7)
+BACKUP_RETENTION_WEEKLY = env.int("BACKUP_RETENTION_WEEKLY", default=4)
+BACKUP_RETENTION_MONTHLY = env.int("BACKUP_RETENTION_MONTHLY", default=3)
+
+# En desarrollo hay una clave fija para que Docker arranque sin .env; en producción backups.E001
+# exige configurar una clave propia fuera de la base de datos (RF-002, P-01, P-02).
+BACKUP_ENCRYPTION_ACTIVE_KEY = env("BACKUP_ENCRYPTION_ACTIVE_KEY", default="") or (
+    "dev-k1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" if DEBUG else ""
+)
+BACKUP_ENCRYPTION_LEGACY_KEYS: list[str] = env.list("BACKUP_ENCRYPTION_LEGACY_KEYS", default=[])
+
+BACKUP_STORAGE_BACKEND = env("BACKUP_STORAGE_BACKEND", default="filesystem" if DEBUG else "s3")
+BACKUP_LOCAL_DIR = env(
+    "BACKUP_LOCAL_DIR",
+    default=str(Path(tempfile.gettempdir()) / "confiabilidad-backups-dev") if DEBUG else "",
+)
+BACKUP_S3_BUCKET = env("BACKUP_S3_BUCKET", default="")
+BACKUP_S3_ENDPOINT_URL = env("BACKUP_S3_ENDPOINT_URL", default="")
+BACKUP_S3_REGION = env("BACKUP_S3_REGION", default="auto")
+BACKUP_S3_ACCESS_KEY_ID = env("BACKUP_S3_ACCESS_KEY_ID", default="")
+BACKUP_S3_SECRET_ACCESS_KEY = env("BACKUP_S3_SECRET_ACCESS_KEY", default="")
+BACKUP_S3_PREFIX = env("BACKUP_S3_PREFIX", default="backups")
+
+BACKUP_RESTORE_TEST_DB_URL = env("BACKUP_RESTORE_TEST_DB_URL", default="")
+BACKUP_ALERT_EMAILS: list[str] = env.list(
+    "BACKUP_ALERT_EMAILS",
+    default=MAINTENANCE_ALERT_EMAILS,
 )
