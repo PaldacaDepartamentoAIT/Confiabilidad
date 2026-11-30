@@ -1,0 +1,66 @@
+# Tareas: respaldos-base-datos
+Estado: aprobado
+
+- [ ] T-001 Configurar app `apps.backups`, dependencias, variables de entorno, volumen Docker y checks de producción
+  RF: RF-001, RF-002, RF-003, RF-004, RF-006, RF-007 | Depende de: — | Archivos: 9
+  Hecho cuando: `pytest apps/backups/tests/test_config_checks.py` pasa validando lectura de configuración por defecto/entorno y el fallo explícito del system check con `DEBUG=False` sin clave o almacenamiento externo configurado.
+  Excepción: andamiaje inicial de la app Django (`apps/backups/__init__.py`, `apps.py`, `checks.py`, `tests/__init__.py`), declaración de dependencias (`backend/requirements.txt`, `backend/Dockerfile`), configuración (`config/settings.py`, `backend/.env.example`) y volumen aislado (`docker/docker-compose.yml`).
+
+- [ ] T-002 Implementar cifrado autenticado por bloques (`AES-256-GCM`) y gestor de claves activas e históricas
+  RF: RF-002 | Depende de: T-001 | Archivos: 2
+  Hecho cuando: `pytest apps/backups/tests/test_crypto.py` pasa verificando cifrado/descifrado por bloques con `key_id`, descifrado de respaldos antiguos usando `BACKUP_ENCRYPTION_LEGACY_KEYS` tras rotación, y aborto con `BackupCryptoError` (sin dejar salidas parciales en claro) ante clave faltante, formato inválido, `key_id` desconocido o archivo alterado.
+
+- [ ] T-003 Implementar almacenamiento externo aislado (`S3BackupStorage` y `FilesystemBackupStorage`) con manifiesto autodescubrible
+  RF: RF-003, RF-005 | Depende de: T-001 | Archivos: 2
+  Hecho cuando: `pytest apps/backups/tests/test_storage.py` pasa verificando subida/descarga con limpieza garantizada de temporales, listado cronológico autodescubrible desde destino sin BD interna, verificación `sha256` al descargar y rechazo ante artefacto alterado tanto en almacenamiento local aislado como en cliente S3 simulado.
+
+- [ ] T-004 Implementar volcado (`pg_dump -Fc`) y restauración segura (`pg_restore`) desde destino externo con salvaguardas de destino
+  RF: RF-002, RF-003, RF-008 | Depende de: T-002, T-003 | Archivos: 2
+  Hecho cuando: `pytest apps/backups/tests/test_dump_restore.py` pasa verificando generación cifrada, descubrimiento directo en almacenamiento externo sin consultar BD interna, limpieza de temporales en éxito y fallo, y rechazo por defecto al restaurar sobre BD coincidente con producción o no vacía salvo confirmación explícita.
+
+- [ ] T-005 Exponer subcomandos iniciales de `db_backup` (`backup`, `list`, `restore`) y prueba E2E real sobre PostgreSQL en entorno limpio
+  RF: RF-003, RF-005, RF-008 | Depende de: T-004 | Archivos: 3
+  Hecho cuando: `pytest apps/backups/tests/test_cli_backup_restore.py apps/backups/tests/test_e2e_postgres.py` pasa incluyendo un ciclo real de respaldo cifrado con `pg_dump`, listado autodescubrible y restauración completa con `pg_restore` sobre una base PostgreSQL limpia vacía.
+
+- [ ] T-006 Crear modelos operativos (`BackupRecord`, `BackupExecution`, `BackupAlert`), exclusión mutua en Redis y política de retención GFS
+  RF: RF-001, RF-004, RF-005 | Depende de: T-004 | Archivos: 4
+  Hecho cuando: `pytest apps/backups/tests/test_models_and_retention.py` pasa verificando migración inicial, serialización mediante bloqueo Redis entre respaldo y retención, retención escalonada (`7d/4w/3m`), protección invariable del último respaldo `verified` y conservación de copias válidas antiguas si no existe una copia válida/verificada más reciente que las sustituya.
+  Excepción: la migración inicial `apps/backups/migrations/0001_initial.py` acompaña obligatoriamente a `apps/backups/models.py` junto con `apps/backups/retention.py` y sus tests.
+
+- [ ] T-007 Implementar prueba periódica de restauración en base vacía temporal con fallback y subcomandos `verify-restore` y `apply-retention`
+  RF: RF-004, RF-005, RF-006, RF-008 | Depende de: T-005, T-006 | Archivos: 3
+  Hecho cuando: `pytest apps/backups/tests/test_restore_verify.py` pasa demostrando restauración en BD temporal limpia (admitiendo 0 filas en tablas vacías), verificación de tablas esperadas e integridad referencial, limpieza garantizada de la BD temporal, fallback automático a copias anteriores cuando la más reciente falla, distinción entre respaldos generados y verificados, y ejecución vía `manage.py db_backup verify-restore` y `apply-retention`.
+
+- [ ] T-008 Implementar trazabilidad de ejecuciones, alertas operativas, vigilancia de ventanas y supresión/resolución automática
+  RF: RF-007 | Depende de: T-006, T-007 | Archivos: 3
+  Hecho cuando: `pytest apps/backups/tests/test_alerts_and_windows.py` pasa verificando registro en `BackupExecution`, apertura de `BackupAlert` y envío único de correo al abrirse la alerta (suprimiendo repetidos mientras siga abierta), tolerancia si la BD está caída (solo logs), detección de ventanas vencidas `rpo_overdue` y `restore_verify_overdue` con margen de gracia y resolución automática tras ejecución exitosa.
+
+- [ ] T-009 Implementar tareas Celery (`run_scheduled_backup`, `run_scheduled_restore_verification`, `check_backup_windows`) y panel Admin de solo lectura
+  RF: RF-001, RF-005, RF-006, RF-007, RF-008 | Depende de: T-008 | Archivos: 3
+  Hecho cuando: `pytest apps/backups/tests/test_tasks_and_admin.py` pasa verificando ejecución de las tres tareas en worker/eager, permisos de solo lectura en Django Admin para operadores autorizados y visualización de cobertura válida (excluyendo respaldos nunca restaurados) y alertas.
+
+- [ ] T-010 Registrar tareas en `CELERY_BEAT_SCHEDULE` y completar subcomandos CLI (`status`, `check-windows`, `--async`)
+  RF: RF-001, RF-005, RF-006, RF-007, RF-008 | Depende de: T-009 | Archivos: 3
+  Hecho cuando: `pytest apps/backups/tests/test_beat_and_cli_status.py` pasa verificando sincronización de las 3 tareas en `DatabaseScheduler`, consulta de `manage.py db_backup status`, evaluación `check-windows` y disparo `--async` hacia Celery, y toda la suite `pytest`, `mypy .`, `ruff check .` y `black --check .` queda en verde.
+
+## Entregas
+Rama de integración: feat/respaldos-base-datos (los PR de las entregas van contra ella; ver `AGENTS.md`)
+
+- E-01 Andamiaje, cifrado autenticado en origen y almacenamiento aislado autodescubrible
+  Tareas: T-001, T-002, T-003 | Líneas estimadas: 310 | Rama: feat/respaldos-base-datos-cifrado-almacen
+  Cómo probarlo: ejecutar `pytest apps/backups/tests/test_config_checks.py apps/backups/tests/test_crypto.py apps/backups/tests/test_storage.py` y `python manage.py check` comprobando cifrado/descifrado por bloques con rotación de claves, escritura/listado autodescubrible y validación `sha256` en almacenamiento aislado.
+
+- E-02 Volcado, restauración manual en entorno limpio y CLI inicial
+  Tareas: T-004, T-005 | Líneas estimadas: 280 | Rama: feat/respaldos-base-datos-volcado-cli
+  Cómo probarlo: ejecutar `python manage.py db_backup backup`, `python manage.py db_backup list --source external`, `python manage.py db_backup restore --target-database-url <CLEAN_DB_URL>` sobre una base PostgreSQL limpia vacía y correr `pytest apps/backups/tests/`.
+
+- E-03 Inventario interno, exclusión mutua, retención GFS y verificación automática de restauración
+  Tareas: T-006, T-007 | Líneas estimadas: 330 | Rama: feat/respaldos-base-datos-retencion-verificacion
+  Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup apply-retention` y `pytest apps/backups/tests/` comprobando distinción de respaldos verificados, fallback ante respaldo corrupto, protección del último verificado y limpieza del entorno temporal.
+
+- E-04 Alertas operativas, vigilancia de ventanas, Celery Beat y panel Admin
+  Tareas: T-008, T-009, T-010 | Líneas estimadas: 340 | Rama: feat/respaldos-base-datos-alertas-beat-admin
+  Cómo probarlo: ejecutar `python manage.py db_backup status`, `python manage.py db_backup check-windows`, disparar `db_backup backup --async` y `db_backup verify-restore --async` con `worker` y `beat` activos en Compose con intervalos reducidos, consultar el panel Admin interno y correr la demostración final de restauración en entorno limpio.
+
+## RF sin tarea
+ninguno
