@@ -1,10 +1,10 @@
 # Entrega E-01b · Cifrado autenticado en origen (`AES-256-GCM`) con anillo de claves activas e históricas
 
 Rama: `feat/respaldos-base-datos-cifrado-bloques` · PR: pendiente ·
-Líneas de código y tests: 370 (límite: 400).
+Líneas de código y tests: 389 (límite: 400).
 
 ## Qué se hizo
-- **Motor de cifrado autenticado por bloques en streaming** (`RF-002`): se creó `backend/apps/backups/crypto.py` con el formato binario versionado `CONFBKP1`, que cifra en streaming mediante `AES-256-GCM` (`AESGCM`) con nonce aleatorio de 96 bits por bloque y datos asociados (AAD) vinculados a `key_id`, índice de bloque y marcador de bloque final, impidiendo truncamientos, reordenamientos o manipulaciones.
+- **Motor de cifrado autenticado por bloques en streaming** (`RF-002`): se creó `backend/apps/backups/crypto.py` con el formato binario versionado `CONFBKP1`, que cifra en streaming mediante `AES-256-GCM` usando las primitivas `aesgcm_encrypt` y `aesgcm_decrypt` alojadas en `backend/apps/core/fingerprints.py` (el punto único criptográfico vigilado por `test_fingerprint_guard.py`), con nonce aleatorio de 96 bits por bloque y datos asociados (AAD) vinculados a `key_id`, índice de bloque y marcador de bloque final, impidiendo truncamientos, reordenamientos o manipulaciones.
 - **Gestor de clave activa y claves históricas de descifrado** (`RF-002`): `BackupKeyRing` valida la clave activa (`BACKUP_ENCRYPTION_ACTIVE_KEY`) y el anillo opcional de claves históricas (`BACKUP_ENCRYPTION_LEGACY_KEYS`) en formato `<key_id>:<base64_32bytes>`, rechazando claves vacías, mal formadas o duplicadas con `BackupCryptoError` y permitiendo descifrar respaldos antiguos tras una rotación sin re-cifrarlos.
 - **Cero salidas parciales en claro** (`RF-002`): tanto `encrypt_file` como `decrypt_file` escriben en archivo temporal y solo realizan `os.replace` tras autenticar todos los bloques y verificar el bloque final, eliminando el temporal en `except` ante cualquier error.
 - **Tests añadidos**: `backend/apps/backups/tests/test_crypto.py` verifica cifrado/descifrado multibloque, rotación de claves (`k1` -> `k2` con `k1` en `legacy_keys`), archivo vacío, fallo explícito ante clave faltante/corta/duplicada/desconocida, manipulación de bytes, encabezado inválido y truncamiento exacto en límite de bloque.

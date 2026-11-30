@@ -5,6 +5,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
@@ -165,3 +167,20 @@ def audit_email_fingerprint(email: str) -> str:
 
 def audit_session_fingerprint(session_key: str) -> str:
     return _sign(_AUDIT_KEYS.current(), f"audit_session:{session_key}")
+
+
+class InvalidEncryptionTag(Exception):
+    """Raised when authenticated AES-GCM decryption fails tag verification."""
+
+
+def aesgcm_encrypt(key: bytes, nonce: bytes, plaintext: bytes, associated_data: bytes) -> bytes:
+    """Encrypt and authenticate a block with AES-GCM from the single cryptographic point."""
+    return AESGCM(key).encrypt(nonce, plaintext, associated_data)
+
+
+def aesgcm_decrypt(key: bytes, nonce: bytes, ciphertext: bytes, associated_data: bytes) -> bytes:
+    """Decrypt and verify a block with AES-GCM, raising InvalidEncryptionTag on failure."""
+    try:
+        return AESGCM(key).decrypt(nonce, ciphertext, associated_data)
+    except InvalidTag as exc:
+        raise InvalidEncryptionTag("AES-GCM authentication failed.") from exc

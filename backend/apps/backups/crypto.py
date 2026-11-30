@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, cast
 
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
+
+from apps.core.fingerprints import InvalidEncryptionTag, aesgcm_decrypt, aesgcm_encrypt
 
 MAGIC = b"CONFBKP1"
 KEY_BYTE_LENGTH = 32
@@ -145,7 +145,7 @@ def encrypt_file(
 
     key_id = key_ring.active_key_id
     key_id_bytes = key_id.encode("utf-8")
-    aesgcm = AESGCM(key_ring.get_key(key_id))
+    key_bytes = key_ring.get_key(key_id)
     temp_path = dest_path.with_name(f".{dest_path.name}.{os.getpid()}.tmp")
     dest_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -163,7 +163,7 @@ def encrypt_file(
                 is_final = len(nxt) == 0
                 nonce = os.urandom(NONCE_BYTE_LENGTH)
                 aad = _build_aad(key_id_bytes, chunk_index, is_final)
-                ciphertext = aesgcm.encrypt(nonce, current, aad)
+                ciphertext = aesgcm_encrypt(key_bytes, nonce, current, aad)
                 dst.write(struct.pack(">I", len(ciphertext)))
                 dst.write(nonce)
                 dst.write(ciphertext)
@@ -187,7 +187,7 @@ def decrypt_file(source_path: Path, dest_path: Path, key_ring: BackupKeyRing) ->
     try:
         with source_path.open("rb") as src, temp_path.open("wb") as dst:
             key_id, key_id_bytes, chunk_size = _read_header(src)
-            aesgcm = AESGCM(key_ring.get_key(key_id))
+            key_bytes = key_ring.get_key(key_id)
             max_ciphertext_len = chunk_size + 16
             chunk_index = 0
             saw_final = False
@@ -214,7 +214,7 @@ def decrypt_file(source_path: Path, dest_path: Path, key_ring: BackupKeyRing) ->
                     raise BackupCryptoError(_("Truncated encrypted chunk payload."))
 
                 plaintext = _decrypt_chunk(
-                    aesgcm=aesgcm,
+                    key_bytes=key_bytes,
                     nonce=nonce,
                     ciphertext=ciphertext,
                     key_id_bytes=key_id_bytes,
@@ -241,7 +241,7 @@ def decrypt_file(source_path: Path, dest_path: Path, key_ring: BackupKeyRing) ->
 
 def _decrypt_chunk(
     *,
-    aesgcm: AESGCM,
+    key_bytes: bytes,
     nonce: bytes,
     ciphertext: bytes,
     key_id_bytes: bytes,
@@ -250,7 +250,7 @@ def _decrypt_chunk(
     for is_final in (False, True):
         aad = _build_aad(key_id_bytes, chunk_index, is_final)
         try:
-            return aesgcm.decrypt(nonce, ciphertext, aad), is_final
-        except InvalidTag:
+            return aesgcm_decrypt(key_bytes, nonce, ciphertext, aad), is_final
+        except InvalidEncryptionTag:
             continue
     return None
