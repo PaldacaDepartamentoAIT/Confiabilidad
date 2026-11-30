@@ -1,10 +1,11 @@
 # Tareas: respaldos-base-datos
 Estado: aprobado
 
-- [ ] T-001 Configurar app `apps.backups`, dependencias, variables de entorno, volumen Docker y checks de producción
+- [x] T-001 Configurar app `apps.backups`, dependencias, variables de entorno, volumen Docker y checks de producción
   RF: RF-001, RF-002, RF-003, RF-004, RF-006, RF-007 | Depende de: — | Archivos: 9
   Hecho cuando: `pytest apps/backups/tests/test_config_checks.py` pasa validando lectura de configuración por defecto/entorno y el fallo explícito del system check con `DEBUG=False` sin clave o almacenamiento externo configurado.
   Excepción: andamiaje inicial de la app Django (`apps/backups/__init__.py`, `apps.py`, `checks.py`, `tests/__init__.py`), declaración de dependencias (`backend/requirements.txt`, `backend/Dockerfile`), configuración (`config/settings.py`, `backend/.env.example`) y volumen aislado (`docker/docker-compose.yml`).
+  Decisiones: instalar `postgresql-client-16` vía repositorio PGDG en `backend/Dockerfile` para coincidir con `postgres:16-alpine` (Motivo: `pg_dump` 15 falla ante servidor 16; Confianza: [Cierto]; Reversión: cambiar a paquete `postgresql-client` estándar si cambia la imagen base); usar `tempfile.gettempdir()/confiabilidad-backups-dev` como defecto local de `BACKUP_LOCAL_DIR` fuera de Compose con `DEBUG=True` (Motivo: mantener copias dev fuera de `BASE_DIR` sin ensuciar el repo; Confianza: [Cierto]; Reversión: ajustar el default en `config/settings.py`).
 
 - [ ] T-002 Implementar cifrado autenticado por bloques (`AES-256-GCM`) y gestor de claves activas e históricas
   RF: RF-002 | Depende de: T-001 | Archivos: 2
