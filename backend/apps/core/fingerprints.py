@@ -4,6 +4,7 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -184,3 +185,12 @@ def aesgcm_decrypt(key: bytes, nonce: bytes, ciphertext: bytes, associated_data:
         return AESGCM(key).decrypt(nonce, ciphertext, associated_data)
     except InvalidTag as exc:
         raise InvalidEncryptionTag("AES-GCM authentication failed.") from exc
+
+
+def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
+    """Compute hex SHA-256 integrity digest of a file from the single cryptographic point."""
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(chunk_size):
+            digest.update(chunk)
+    return digest.hexdigest()
