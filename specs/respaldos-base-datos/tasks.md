@@ -12,9 +12,10 @@ Estado: aprobado
   Hecho cuando: `pytest apps/backups/tests/test_crypto.py` pasa verificando cifrado/descifrado por bloques con `key_id`, descifrado de respaldos antiguos usando `BACKUP_ENCRYPTION_LEGACY_KEYS` tras rotación, y aborto con `BackupCryptoError` (sin dejar salidas parciales en claro) ante clave faltante, formato inválido, `key_id` desconocido o archivo alterado.
   Decisiones: usar formato binario `CONFBKP1` con bloques de 4 MiB por defecto, nonce aleatorio de 12 bytes por bloque y AAD con `key_id`, índice de bloque y marcador final (Motivo: impedir reordenamiento/truncamiento en streaming con memoria acotada; Confianza: [Cierto]; Reversión: cambiar formato versionado en `apps/backups/crypto.py`); usar `django.utils.text.format_lazy` en excepciones parametrizadas (Motivo: mantener traducciones perezosas sin exigir `DJANGO_SETTINGS_MODULE` al importar `crypto.py`; Confianza: [Cierto]; Reversión: reemplazar por formato directo si siempre se ejecuta bajo Django configurado); alojar las primitivas `aesgcm_encrypt`, `aesgcm_decrypt` e `InvalidEncryptionTag` en `apps/core/fingerprints.py` (Motivo: cumplir `test_fingerprint_guard.py` sin modificar `huellas-hmac-unificadas`; Confianza: [Cierto]; Reversión: mover a `apps/backups/crypto.py` si se ajusta el guardián).
 
-- [ ] T-003 Implementar almacenamiento externo aislado (`S3BackupStorage` y `FilesystemBackupStorage`) con manifiesto autodescubrible
+- [x] T-003 Implementar almacenamiento externo aislado (`S3BackupStorage` y `FilesystemBackupStorage`) con manifiesto autodescubrible
   RF: RF-003, RF-005 | Depende de: T-001 | Archivos: 3
   Hecho cuando: `pytest apps/backups/tests/test_storage.py` pasa verificando subida/descarga con limpieza garantizada de temporales, listado cronológico autodescubrible desde destino sin BD interna, verificación `sha256` al descargar y rechazo ante artefacto alterado tanto en almacenamiento local aislado como en cliente S3 simulado.
+  Decisiones: alojar `sha256_file` en `apps/core/fingerprints.py` (Motivo: respetar `test_fingerprint_guard.py` sin alterar `huellas-hmac-unificadas`; Confianza: [Cierto]; Reversión: mover a `storage.py` si se ajusta el guardián); escribir el artefacto cifrado antes del manifiesto al subir y borrar el manifiesto antes del artefacto al eliminar (Motivo: garantizar que ningún respaldo incompleto aparezca como autodescubrible; Confianza: [Cierto]; Reversión: cambiar orden en `apps/backups/storage.py`).
 
 - [ ] T-004 Implementar volcado (`pg_dump -Fc`) y restauración segura (`pg_restore`) desde destino externo con salvaguardas de destino
   RF: RF-002, RF-003, RF-008 | Depende de: T-002, T-003 | Archivos: 2
@@ -57,7 +58,7 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_crypto.py` verificando cifrado/descifrado por bloques con rotación por `key_id` y aborto explícito ante clave faltante o archivo truncado/alterado.
 
 - E-01c Almacenamiento externo aislado (`S3` y `filesystem`) con manifiesto autodescubrible
-  Tareas: T-003 | Líneas estimadas: 250 | Rama: feat/respaldos-base-datos-almacen-externo
+  Tareas: T-003 | Líneas reales: 390 | Rama: feat/respaldos-base-datos-almacen-externo
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_storage.py` verificando escritura, listado autodescubrible sin BD interna, verificación `sha256` al descargar y limpieza de temporales tras fallo.
 
 - E-02 Volcado, restauración manual en entorno limpio y CLI inicial
