@@ -62,7 +62,7 @@ Añade a `backend/.env` la línea `OBSERVABILITY_MONITOR_TOKEN=<TOKEN>`, donde `
 valor generado por el comando anterior. Reinicia el backend y consulta el estado:
 
 ```bash
-curl -H "Authorization: Bearer <TOKEN>" http://localhost:8000/api/observability/status/
+curl -H "Authorization: Bearer <TOKEN>" http://localhost:8001/api/observability/status/
 ```
 
 Deberías recibir `200` con `status: "available"` si las tres dependencias están sanas, o
