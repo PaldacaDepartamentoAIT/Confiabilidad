@@ -77,7 +77,7 @@ class _S3Client(Protocol):
 
 
 def _download_verified(
-    dest_path: Path, manifest: BackupManifest, fetcher: Callable[[Path], None]
+    dest_path: Path, manifest: BackupManifest, fetcher: Callable[[Path], object]
 ) -> None:
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     temp_path = dest_path.with_name(f".{dest_path.name}.{os.getpid()}.tmp")
