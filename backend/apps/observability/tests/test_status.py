@@ -1,3 +1,4 @@
+import json
 from contextlib import AbstractContextManager
 from datetime import date
 from typing import Any
@@ -5,7 +6,7 @@ from unittest import mock
 
 import pytest
 from django.contrib.auth.models import AnonymousUser
-from django.http import HttpRequest
+from django.http import HttpRequest, JsonResponse
 from django.test import Client, RequestFactory
 
 from apps.accounts.models import User
@@ -28,6 +29,10 @@ def _request_for(user: object) -> HttpRequest:
     request = RequestFactory().get("/api/observability/status/")
     request.user = user  # type: ignore[assignment]
     return request
+
+
+def _payload(response: JsonResponse) -> dict[str, Any]:
+    return json.loads(response.content)
 
 
 def _patched_checks() -> AbstractContextManager[dict[str, Any]]:
@@ -54,7 +59,7 @@ def test_monitor_token_does_not_need_database(settings: object) -> None:
         response = status_view(request)
 
     assert response.status_code == 503
-    assert response.json()["dependencies"]["database"] == "down"
+    assert _payload(response)["dependencies"]["database"] == "down"
 
 
 def test_monitor_token_returns_available_when_dependencies_are_up(
@@ -74,7 +79,7 @@ def test_monitor_token_returns_available_when_dependencies_are_up(
         response = status_view(request)
 
     assert response.status_code == 200
-    assert response.json()["status"] == "available"
+    assert _payload(response)["status"] == "available"
 
 
 def test_monitor_token_with_wrong_value_is_rejected(settings: object) -> None:
@@ -87,7 +92,7 @@ def test_monitor_token_with_wrong_value_is_rejected(settings: object) -> None:
     response = status_view(request)
 
     assert response.status_code == 401
-    assert response.json() == {"code": "unauthenticated"}
+    assert _payload(response) == {"code": "unauthenticated"}
 
 
 def test_monitor_token_is_rejected_when_not_configured(settings: object) -> None:
@@ -144,12 +149,7 @@ def test_status_endpoint_allows_superuser_without_staff_flag() -> None:
         is_superuser=True,
     )
 
-    with mock.patch.multiple(
-        "apps.observability.api",
-        check_database=mock.DEFAULT,
-        check_cache=mock.DEFAULT,
-        check_queue=mock.DEFAULT,
-    ) as checks:
+    with _patched_checks() as checks:
         checks["check_database"].return_value = True
         checks["check_cache"].return_value = True
         checks["check_queue"].return_value = True
@@ -157,17 +157,12 @@ def test_status_endpoint_allows_superuser_without_staff_flag() -> None:
         response = status_view(_request_for(superuser))
 
     assert response.status_code == 200
-    assert response.json()["status"] == "available"
+    assert _payload(response)["status"] == "available"
 
 
 @pytest.mark.django_db
 def test_status_endpoint_returns_503_when_one_dependency_is_down(admin_user: User) -> None:
-    with mock.patch.multiple(
-        "apps.observability.api",
-        check_database=mock.DEFAULT,
-        check_cache=mock.DEFAULT,
-        check_queue=mock.DEFAULT,
-    ) as checks:
+    with _patched_checks() as checks:
         checks["check_database"].return_value = False
         checks["check_cache"].return_value = True
         checks["check_queue"].return_value = True
@@ -175,7 +170,7 @@ def test_status_endpoint_returns_503_when_one_dependency_is_down(admin_user: Use
         response = status_view(_request_for(admin_user))
 
     assert response.status_code == 503
-    assert response.json() == {
+    assert _payload(response) == {
         "status": "unavailable",
         "dependencies": {
             "database": "down",
@@ -189,12 +184,7 @@ def test_status_endpoint_returns_503_when_one_dependency_is_down(admin_user: Use
 def test_status_endpoint_reports_every_dependency_even_when_all_fail(
     admin_user: User,
 ) -> None:
-    with mock.patch.multiple(
-        "apps.observability.api",
-        check_database=mock.DEFAULT,
-        check_cache=mock.DEFAULT,
-        check_queue=mock.DEFAULT,
-    ) as checks:
+    with _patched_checks() as checks:
         checks["check_database"].return_value = False
         checks["check_cache"].return_value = False
         checks["check_queue"].return_value = False
@@ -202,7 +192,7 @@ def test_status_endpoint_reports_every_dependency_even_when_all_fail(
         response = status_view(_request_for(admin_user))
 
     assert response.status_code == 503
-    assert response.json()["dependencies"] == {
+    assert _payload(response)["dependencies"] == {
         "database": "down",
         "cache": "down",
         "queue": "down",
@@ -213,7 +203,7 @@ def test_status_endpoint_reports_every_dependency_even_when_all_fail(
 def test_status_endpoint_rejects_anonymous_and_non_admin_users() -> None:
     anonymous_response = status_view(_request_for(AnonymousUser()))
     assert anonymous_response.status_code == 401
-    assert anonymous_response.json() == {"code": "unauthenticated"}
+    assert _payload(anonymous_response) == {"code": "unauthenticated"}
 
     regular_user = User.objects.create_user(
         email="regular@example.com",
@@ -224,7 +214,7 @@ def test_status_endpoint_rejects_anonymous_and_non_admin_users() -> None:
     )
     regular_response = status_view(_request_for(regular_user))
     assert regular_response.status_code == 403
-    assert regular_response.json() == {"code": "forbidden"}
+    assert _payload(regular_response) == {"code": "forbidden"}
 
 
 @pytest.mark.django_db
@@ -235,23 +225,18 @@ def test_status_endpoint_rejects_inactive_admin(admin_user: User) -> None:
     response = status_view(_request_for(admin_user))
 
     assert response.status_code == 403
-    assert response.json() == {"code": "forbidden"}
+    assert _payload(response) == {"code": "forbidden"}
 
 
 @pytest.mark.django_db
 def test_status_response_contains_no_sensitive_error_details(admin_user: User) -> None:
-    with mock.patch.multiple(
-        "apps.observability.api",
-        check_database=mock.DEFAULT,
-        check_cache=mock.DEFAULT,
-        check_queue=mock.DEFAULT,
-    ) as checks:
+    with _patched_checks() as checks:
         checks["check_database"].return_value = False
         checks["check_cache"].return_value = False
         checks["check_queue"].return_value = False
 
         response = status_view(_request_for(admin_user))
 
-    payload = response.json()
+    payload = _payload(response)
     assert set(payload) == {"status", "dependencies"}
     assert set(payload["dependencies"]) == {"database", "cache", "queue"}
