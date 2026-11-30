@@ -1,6 +1,7 @@
 # Entrega E-01 · Andamiaje de `apps.backups`, dependencias, volumen aislado y checks de seguridad
 
-Rama: `feat/respaldos-base-datos-cifrado-almacen` · PR: pendiente ·
+Rama: `feat/respaldos-base-datos-cifrado-almacen` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#171](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/171) ·
 Líneas de código y tests: 277 (límite: 400).
 
 > Nota sobre el alcance de la entrega: al medir el tamaño real tras implementar `T-001` (277 líneas) y `T-002` (358 líneas), ambos superaban juntos el límite de `400` líneas por PR (`sdd.max_lineas_pr`), por lo que la entrega original se dividió en `E-01` (`T-001`), `E-01b` (`T-002`) y `E-01c` (`T-003`).
