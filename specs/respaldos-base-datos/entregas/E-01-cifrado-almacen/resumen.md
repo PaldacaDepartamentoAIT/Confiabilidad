@@ -19,39 +19,39 @@ El detalle de cada tarea, con su «Hecho cuando», está en [`tasks.md`](../../t
 | T-001 | Configurar app `apps.backups`, dependencias, variables de entorno, volumen Docker y checks de producción | `7087916` |
 
 ## Cómo ejecutarlo y probarlo
-Desde la raíz del repositorio, en tu entorno con Docker y las dependencias instaladas.
+Desde la raíz del repositorio (`~/Confiabilidad` en el VPS con `COMPOSE_FILE` configurado según [README.md](../../../../README.md), usando `docker compose` sin `-f` para aplicar `docker/docker-compose.remote.yml` y el puerto `8001` del backend en `127.0.0.1`).
 
-Reconstruye la imagen del backend (para incorporar `postgresql-client-16`, `cryptography` y `boto3`) y levanta los servicios base:
+Reconstruye la imagen del backend y levanta los servicios base:
 ```bash
-docker compose -f docker/docker-compose.yml up -d --build db redis backend
+docker compose up -d --build db redis backend
 ```
-Deberías ver los servicios `db`, `redis` y `backend` en ejecución sin errores.
+Deberías ver los servicios `db`, `redis` y `backend` en ejecución sin errores (`backend` en `127.0.0.1:8001` en el VPS).
 
 Comprueba que `pg_dump` dentro del contenedor corresponde a PostgreSQL 16 y que el volumen aislado existe fuera de `pgdata`:
 ```bash
-docker compose -f docker/docker-compose.yml exec backend pg_dump --version
+docker compose exec backend pg_dump --version
 ```
 Deberías ver `pg_dump (PostgreSQL) 16.x`.
 
 Ejecuta los tests de esta entrega (sin umbral global de cobertura por ser una ejecución parcial) y la suite completa con cobertura:
 ```bash
-docker compose -f docker/docker-compose.yml exec backend pytest --no-cov apps/backups/tests/test_config_checks.py
+docker compose exec backend pytest --no-cov apps/backups/tests/test_config_checks.py
 ```
 Deberías ver los 5 tests de `test_config_checks.py` en verde.
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend pytest
+docker compose exec backend pytest
 ```
 Deberías ver toda la suite en verde con cobertura ≥ 80 %.
 
 Comprueba tipos, lint y formato en el backend:
 ```bash
-docker compose -f docker/docker-compose.yml exec backend sh -c "mypy . && ruff check . && black --check ."
+docker compose exec backend sh -c "mypy . && ruff check . && black --check ."
 ```
 Deberías ver la salida limpia sin errores.
 
 Comprueba los system checks de Django con la configuración de desarrollo:
 ```bash
-docker compose -f docker/docker-compose.yml exec backend python manage.py check
+docker compose exec backend python manage.py check
 ```
 Deberías ver `System check identified no issues (0 silenced).`.
