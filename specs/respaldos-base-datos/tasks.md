@@ -47,9 +47,17 @@ Estado: aprobado
 ## Entregas
 Rama de integración: feat/respaldos-base-datos (los PR de las entregas van contra ella; ver `AGENTS.md`)
 
-- E-01 Andamiaje, cifrado autenticado en origen y almacenamiento aislado autodescubrible
-  Tareas: T-001, T-002, T-003 | Líneas estimadas: 310 | Rama: feat/respaldos-base-datos-cifrado-almacen
-  Cómo probarlo: ejecutar `pytest apps/backups/tests/test_config_checks.py apps/backups/tests/test_crypto.py apps/backups/tests/test_storage.py` y `python manage.py check` comprobando cifrado/descifrado por bloques con rotación de claves, escritura/listado autodescubrible y validación `sha256` en almacenamiento aislado.
+- E-01 Andamiaje de `apps.backups`, dependencias, volumen aislado y checks de seguridad
+  Tareas: T-001 | Líneas reales: 277 | Rama: feat/respaldos-base-datos-cifrado-almacen
+  Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_config_checks.py`, `python manage.py check` y reconstruir `backend` en Docker verificando que `pg_dump --version` corresponde a PostgreSQL 16 y el volumen `/var/backups/confiabilidad` queda montado separado de `pgdata`.
+
+- E-01b Cifrado autenticado en origen (`AES-256-GCM`) con anillo de claves activas e históricas
+  Tareas: T-002 | Líneas estimadas: 358 | Rama: feat/respaldos-base-datos-cifrado-bloques
+  Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_crypto.py` verificando cifrado/descifrado por bloques con rotación por `key_id` y aborto explícito ante clave faltante o archivo truncado/alterado.
+
+- E-01c Almacenamiento externo aislado (`S3` y `filesystem`) con manifiesto autodescubrible
+  Tareas: T-003 | Líneas estimadas: 250 | Rama: feat/respaldos-base-datos-almacen-externo
+  Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_storage.py` verificando escritura, listado autodescubrible sin BD interna, verificación `sha256` al descargar y limpieza de temporales tras fallo.
 
 - E-02 Volcado, restauración manual en entorno limpio y CLI inicial
   Tareas: T-004, T-005 | Líneas estimadas: 280 | Rama: feat/respaldos-base-datos-volcado-cli
