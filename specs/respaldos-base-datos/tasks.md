@@ -53,7 +53,7 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_config_checks.py`, `python manage.py check` y reconstruir `backend` en Docker verificando que `pg_dump --version` corresponde a PostgreSQL 16 y el volumen `/var/backups/confiabilidad` queda montado separado de `pgdata`.
 
 - E-01b Cifrado autenticado en origen (`AES-256-GCM`) con anillo de claves activas e históricas
-  Tareas: T-002 | Líneas estimadas: 358 | Rama: feat/respaldos-base-datos-cifrado-bloques
+  Tareas: T-002 | Líneas reales: 370 | Rama: feat/respaldos-base-datos-cifrado-bloques
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_crypto.py` verificando cifrado/descifrado por bloques con rotación por `key_id` y aborto explícito ante clave faltante o archivo truncado/alterado.
 
 - E-01c Almacenamiento externo aislado (`S3` y `filesystem`) con manifiesto autodescubrible
