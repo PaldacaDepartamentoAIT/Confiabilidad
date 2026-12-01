@@ -1,10 +1,21 @@
 import logging
 import secrets
+from typing import Any
 
 import redis
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import connections
 from django.http import HttpRequest, JsonResponse
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.parsers import JSONParser
+from rest_framework.permissions import BasePermission
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.observability.models import OperationalRecipient
 
 logger = logging.getLogger(__name__)
 
@@ -113,3 +124,55 @@ def status_view(request: HttpRequest) -> JsonResponse:
         },
         status=200 if available else 503,
     )
+
+
+class IsSuperuser(BasePermission):
+    def has_permission(self, request: Request, view: Any) -> bool:
+        user = getattr(request, "user", None)
+        return bool(
+            user
+            and getattr(user, "is_authenticated", False)
+            and getattr(user, "is_superuser", False)
+        )
+
+
+class RecipientListCreateView(APIView):
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
+    parser_classes = [JSONParser]
+
+    def get(self, request: Request) -> Response:
+        recipients = OperationalRecipient.objects.all()
+        return Response(
+            {
+                "recipients": [
+                    {"id": recipient.pk, "email": recipient.email} for recipient in recipients
+                ]
+            }
+        )
+
+    def post(self, request: Request) -> Response:
+        body = request.data
+        if not isinstance(body, dict) or not isinstance(body.get("email"), str):
+            return Response({"code": "invalid_body"}, status=400)
+        email = body["email"].strip().lower()
+        try:
+            validate_email(email)
+        except ValidationError:
+            return Response({"code": "invalid_email"}, status=400)
+        _, created = OperationalRecipient.objects.get_or_create(email=email)
+        if not created:
+            return Response({"code": "already_exists"}, status=409)
+        recipient = OperationalRecipient.objects.get(email=email)
+        return Response({"id": recipient.pk, "email": recipient.email}, status=201)
+
+
+class RecipientDeleteView(APIView):
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
+
+    def delete(self, request: Request, pk: int) -> Response:
+        deleted, _ = OperationalRecipient.objects.filter(pk=pk).delete()
+        if deleted == 0:
+            return Response({"code": "not_found"}, status=404)
+        return Response(status=204)
