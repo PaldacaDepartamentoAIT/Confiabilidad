@@ -15,7 +15,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.observability.models import OperationalRecipient
+from apps.observability import mailer
+from apps.observability.models import OperationalEmailRequest, OperationalRecipient
 
 logger = logging.getLogger(__name__)
 
@@ -176,3 +177,14 @@ class RecipientDeleteView(APIView):
         if deleted == 0:
             return Response({"code": "not_found"}, status=404)
         return Response(status=204)
+
+
+class TestEmailView(APIView):
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
+
+    def post(self, request: Request) -> Response:
+        email_request = mailer.send_test_email()
+        if email_request.status == OperationalEmailRequest.Status.SENT:
+            return Response({"status": "sent"}, status=200)
+        return Response({"status": "failed", "code": "send_failed"}, status=502)
