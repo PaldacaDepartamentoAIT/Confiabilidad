@@ -50,13 +50,13 @@ def _client_for(user: User) -> Client:
 
 @pytest.mark.django_db
 def test_superuser_can_list_recipients(superuser: User) -> None:
-    OperationalRecipient.objects.create(email="ops@example.com")
+    recipient = OperationalRecipient.objects.create(email="ops@example.com")
     client = _client_for(superuser)
 
     response = client.get("/api/observability/recipients/")
 
     assert response.status_code == 200
-    assert response.json() == {"recipients": [{"id": 1, "email": "ops@example.com"}]}
+    assert response.json() == {"recipients": [{"id": recipient.pk, "email": "ops@example.com"}]}
 
 
 @pytest.mark.django_db
