@@ -19,15 +19,33 @@ que el diario sobreviva a recreaciones del contenedor.
 
 ## Cómo ejecutarlo y probarlo
 
-Haz pull y ejecuta las migraciones:
+La sonda necesita el token del monitor. Añade a `backend/.env` (solo dev; el de
+producción se gestiona con SOPS):
+
+```
+OBSERVABILITY_MONITOR_TOKEN=dev-monitor-token
+```
+
+Después cambia de rama y levanta los servicios para que el backend relea el `.env`
+y se cree el proceso `observability-monitor`:
 
 ```bash
-git pull origin feat/observabilidad-y-disponibilidad-monitor-sonda
+git fetch origin
+git switch feat/observabilidad-y-disponibilidad-monitor-sonda
 ```
+
+```bash
+docker compose -f docker/docker-compose.yml up -d
+```
+
+Ejecuta las migraciones:
 
 ```bash
 docker compose -f docker/docker-compose.yml exec backend python manage.py migrate
 ```
+
+Deberías ver `observability` en la lista y la migración `0003_healthcheckresult`
+aplicándose.
 
 Ejecuta los tests del monitor:
 
@@ -44,18 +62,18 @@ docker compose -f docker/docker-compose.yml exec backend python manage.py observ
 Deberías ver `available=True http=200 synced=1` si las tres dependencias están sanas,
 o `available=False http=503` si alguna está caída.
 
-Para probar el daemon en Compose, reinicia todo:
+Para probar el daemon en Compose, revisa sus logs:
 
 ```bash
-docker compose -f docker/docker-compose.yml up --build
+docker compose -f docker/docker-compose.yml logs -f observability-monitor
 ```
 
-Deberías ver el contenedor `observability-monitor-1` ejecutando comprobaciones cada
-60 segundos en su salida de logs.
+Deberías ver el monitor ejecutando comprobaciones cada 60 segundos. El diario
+persiste en el volumen `observabilitydata`, así que sobrevive a recreaciones.
 
 ## Líneas reales
 
-493 (código y tests, contra `feat/observabilidad-y-disponibilidad`).
+496 (código y tests, contra `feat/observabilidad-y-disponibilidad`).
 
 Excepción: supera `sdd.max_lineas_pr` (400) porque el modelo, el diario SQLite, la
 sonda HTTP y el proceso Compose forman un único corte vertical: el modelo guarda lo
