@@ -32,20 +32,20 @@ Estado: aprobado
   RF: RF-018 | Depende de: T-004, T-006 | Archivos: 3
   Hecho cuando: `test_operational_email_api.py` envía a la lista editable y deja el correo en el backend de memoria.
 
-- [ ] T-008 Modelo de comprobaciones de disponibilidad
+- [x] T-008 Modelo de comprobaciones de disponibilidad
   RF: RF-017 | Depende de: T-001 | Archivos: 3
   Hecho cuando: `test_health_check_result.py` valida minuto único, estados seguros y activación histórica.
 
-- [ ] T-009 Diario SQLite persistente de comprobaciones
+- [x] T-009 Diario SQLite persistente de comprobaciones
   RF: RF-017 | Depende de: T-008 | Archivos: 2
   Hecho cuando: `test_journal.py` conserva resultados y pendientes al reabrir el archivo.
 
-- [ ] T-010 Sonda HTTP y comando del monitor
+- [x] T-010 Sonda HTTP y comando del monitor
   RF: RF-001, RF-002, RF-003, RF-017 | Depende de: T-002, T-009 | Archivos: 5
   Hecho cuando: `test_monitor.py` ejecuta una sonda real, registra el resultado y sincroniza al recuperarse PostgreSQL.
   Excepción: primer management command, sus dos paquetes `__init__`, servicio y pruebas forman el punto de entrada indivisible.
 
-- [ ] T-011 Proceso y volumen del monitor en Compose
+- [x] T-011 Proceso y volumen del monitor en Compose
   RF: RF-017 | Depende de: T-010 | Archivos: 3
   Hecho cuando: `docker compose config` contiene `observability-monitor`, `observabilitydata` y las variables de la sonda.
 

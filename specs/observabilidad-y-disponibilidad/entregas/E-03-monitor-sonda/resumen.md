@@ -83,7 +83,15 @@ sin almacenamiento). Está dentro de `sdd.max_lineas_pr_excepcion` (500).
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #179, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-01.
+
+## Mutante
+
+Mutante: en `Journal.mark_synced`, cambiar `SET synced = 1` por `SET synced = 0`
+(sin marcar la entrada como sincronizada).
+Resultado: **muerto** — `test_journal_marks_synced` falla porque el diario sigue
+devolviendo la entrada como pendiente, y `test_sync_to_postgres_creates_health_check`
+también falla porque `journal.unsynced()` no queda vacío tras sincronizar.
 
 ## Marco teórico
 
