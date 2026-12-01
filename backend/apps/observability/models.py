@@ -48,3 +48,28 @@ class OperationalEmailRequest(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind}:{self.dedup_key}"
+
+
+class HealthCheckResult(models.Model):
+    class DependencyStatus(models.TextChoices):
+        UP = "up", _("Up")
+        DOWN = "down", _("Down")
+        UNKNOWN = "unknown", _("Unknown")
+
+    slot = models.DateTimeField(unique=True)
+    http_status = models.PositiveSmallIntegerField(null=True, blank=True)
+    available = models.BooleanField(default=False)
+    database_status = models.CharField(
+        max_length=7, choices=DependencyStatus.choices, default=DependencyStatus.UNKNOWN
+    )
+    cache_status = models.CharField(
+        max_length=7, choices=DependencyStatus.choices, default=DependencyStatus.UNKNOWN
+    )
+    queue_status = models.CharField(
+        max_length=7, choices=DependencyStatus.choices, default=DependencyStatus.UNKNOWN
+    )
+    failure_kind = models.CharField(max_length=20, blank=True, default="")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["slot"]

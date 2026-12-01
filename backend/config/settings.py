@@ -94,6 +94,12 @@ def _redis_url_with_db(url: str, db: int) -> str:
 CACHE_URL = env("CACHE_URL", default=_redis_url_with_db(REDIS_URL, 1))
 SESSION_CACHE_URL = env("SESSION_CACHE_URL", default=_redis_url_with_db(REDIS_URL, 2))
 OBSERVABILITY_MONITOR_TOKEN = env("OBSERVABILITY_MONITOR_TOKEN", default="")
+OBSERVABILITY_HEALTH_URL = env(
+    "OBSERVABILITY_HEALTH_URL", default="http://localhost:8000/api/observability/status/"
+)
+OBSERVABILITY_JOURNAL_PATH = env(
+    "OBSERVABILITY_JOURNAL_PATH", default="/var/lib/observability/journal.sqlite3"
+)
 
 CACHES = {
     "default": {
