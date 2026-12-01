@@ -36,12 +36,13 @@ def _payload(response: JsonResponse) -> dict[str, Any]:
 
 
 def _patched_checks() -> AbstractContextManager[dict[str, Any]]:
-    return mock.patch.multiple(
+    patches: AbstractContextManager[dict[str, Any]] = mock.patch.multiple(
         "apps.observability.api",
         check_database=mock.DEFAULT,
         check_cache=mock.DEFAULT,
         check_queue=mock.DEFAULT,
     )
+    return patches
 
 
 def test_monitor_token_does_not_need_database(settings: object) -> None:
