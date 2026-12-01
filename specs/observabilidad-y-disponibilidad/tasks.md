@@ -12,11 +12,11 @@ Estado: aprobado
   Hecho cuando: `test_status.py::test_monitor_token_does_not_need_database` pasa y el token queda rechazado en cualquier otra ruta.
   Decisiones: se usa cabecera `Authorization: Bearer` en vez de `X-Session-Token` o JWT — Motivo: el token de sesión consulta BD y JWT sería una dependencia nueva — Confianza: [Cierto] — Cómo revertirla: cambiar `_bearer_token` por un header propio.
 
-- [ ] T-003 Modelo y arranque de destinatarios operativos
+- [x] T-003 Modelo y arranque de destinatarios operativos
   RF: RF-018 | Depende de: T-001 | Archivos: 3
   Hecho cuando: `test_recipients.py` verifica unicidad normalizada e inicialización desde `MAINTENANCE_ALERT_EMAILS`.
 
-- [ ] T-004 API de destinatarios para superadministradores
+- [x] T-004 API de destinatarios para superadministradores
   RF: RF-018 | Depende de: T-003 | Archivos: 3
   Hecho cuando: `test_recipients_api.py` cubre consulta, alta, baja, duplicados y rechazo a no superadministradores.
 

@@ -62,7 +62,13 @@ docker compose -f docker/docker-compose.yml exec backend black --check .
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #177, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-01.
+
+## Mutante
+
+Mutante: cambiar `IsSuperuser` para aceptar `is_staff` además de `is_superuser`.
+Resultado: **muerto** — `test_staff_user_cannot_manage_recipients` falla porque un staff sin
+superusuario podría gestionar destinatarios.
 
 ## Marco teórico
 
