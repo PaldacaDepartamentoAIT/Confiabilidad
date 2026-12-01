@@ -32,7 +32,8 @@ def _request_for(user: object) -> HttpRequest:
 
 
 def _payload(response: JsonResponse) -> dict[str, Any]:
-    return json.loads(response.content)
+    payload: dict[str, Any] = json.loads(response.content)
+    return payload
 
 
 def _patched_checks() -> AbstractContextManager[dict[str, Any]]:
