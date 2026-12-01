@@ -1,4 +1,3 @@
-import uuid
 from typing import Any
 
 from django.conf import settings

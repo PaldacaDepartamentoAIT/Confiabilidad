@@ -1,4 +1,5 @@
 import pytest
+from django.db import IntegrityError
 
 from apps.observability.models import OperationalRecipient
 
@@ -16,7 +17,7 @@ def test_recipient_email_is_normalized_to_lowercase() -> None:
 def test_recipient_email_is_unique() -> None:
     OperationalRecipient.objects.create(email="ops@example.com")
 
-    with pytest.raises(Exception):
+    with pytest.raises(IntegrityError):
         OperationalRecipient.objects.create(email="ops@example.com")
 
 
