@@ -104,9 +104,7 @@ def status_view(request: HttpRequest) -> JsonResponse:
         "cache": check_cache(),
         "queue": check_queue(),
     }
-    dependencies = {
-        name: "up" if available else "down" for name, available in results.items()
-    }
+    dependencies = {name: "up" if available else "down" for name, available in results.items()}
     available = all(results.values())
     return JsonResponse(
         {
