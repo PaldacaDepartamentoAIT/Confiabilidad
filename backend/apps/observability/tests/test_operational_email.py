@@ -1,4 +1,5 @@
 import pytest
+from django.db import IntegrityError
 
 from apps.observability.models import OperationalEmailRequest
 
@@ -9,7 +10,7 @@ def test_email_request_dedup_key_is_unique() -> None:
         dedup_key="alert:db", kind=OperationalEmailRequest.Kind.ALERT
     )
 
-    with pytest.raises(Exception):
+    with pytest.raises(IntegrityError):
         OperationalEmailRequest.objects.create(
             dedup_key="alert:db", kind=OperationalEmailRequest.Kind.ALERT
         )
