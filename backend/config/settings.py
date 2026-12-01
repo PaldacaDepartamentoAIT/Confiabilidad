@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "simple_history",
     "apps.core",
     "apps.accounts",
+    "apps.observability",
     "apps.consents",
     "apps.emails",
     "apps.audit",
@@ -92,6 +93,7 @@ def _redis_url_with_db(url: str, db: int) -> str:
 
 CACHE_URL = env("CACHE_URL", default=_redis_url_with_db(REDIS_URL, 1))
 SESSION_CACHE_URL = env("SESSION_CACHE_URL", default=_redis_url_with_db(REDIS_URL, 2))
+OBSERVABILITY_MONITOR_TOKEN = env("OBSERVABILITY_MONITOR_TOKEN", default="")
 
 CACHES = {
     "default": {
