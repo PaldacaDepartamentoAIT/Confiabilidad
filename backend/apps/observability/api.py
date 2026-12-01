@@ -1,6 +1,6 @@
 import logging
 import secrets
-from typing import Any, ClassVar
+from typing import Any
 
 import redis
 from django.conf import settings
@@ -137,9 +137,9 @@ class IsSuperuser(BasePermission):
 
 
 class RecipientListCreateView(APIView):
-    authentication_classes: ClassVar[list[Any]] = [SessionAuthentication]
-    permission_classes: ClassVar[list[Any]] = [IsSuperuser]
-    parser_classes: ClassVar[list[Any]] = [JSONParser]
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
+    parser_classes = [JSONParser]
 
     def get(self, request: Request) -> Response:
         recipients = OperationalRecipient.objects.all()
@@ -168,8 +168,8 @@ class RecipientListCreateView(APIView):
 
 
 class RecipientDeleteView(APIView):
-    authentication_classes: ClassVar[list[Any]] = [SessionAuthentication]
-    permission_classes: ClassVar[list[Any]] = [IsSuperuser]
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
 
     def delete(self, request: Request, pk: int) -> Response:
         deleted, _ = OperationalRecipient.objects.filter(pk=pk).delete()
