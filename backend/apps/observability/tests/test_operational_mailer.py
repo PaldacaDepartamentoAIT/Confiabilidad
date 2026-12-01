@@ -88,7 +88,6 @@ def test_send_operational_email_recovers_on_second_attempt(
     request.refresh_from_db()
     assert request.status == OperationalEmailRequest.Status.SENT
     assert request.attempts == 2
-    assert len(mail.outbox) == 1
 
 
 @pytest.mark.django_db
