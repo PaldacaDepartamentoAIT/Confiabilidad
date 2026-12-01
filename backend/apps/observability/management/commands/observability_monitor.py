@@ -1,4 +1,5 @@
 import time
+from typing import Any
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
@@ -12,10 +13,10 @@ CHECK_INTERVAL_SECONDS = 60
 class Command(BaseCommand):
     help = "Run the independent observability monitor."
 
-    def add_arguments(self, parser: object) -> None:
+    def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--once", action="store_true", help="Run a single check and exit.")
 
-    def handle(self, *args: object, **options: object) -> None:
+    def handle(self, *args: Any, **options: Any) -> None:
         once = bool(options.get("once", False))
         journal = Journal(str(settings.OBSERVABILITY_JOURNAL_PATH))
         url = str(settings.OBSERVABILITY_HEALTH_URL)

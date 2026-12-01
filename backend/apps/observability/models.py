@@ -73,3 +73,6 @@ class HealthCheckResult(models.Model):
 
     class Meta:
         ordering: ClassVar[list[str]] = ["slot"]
+
+    def __str__(self) -> str:
+        return f"{self.slot} available={self.available}"

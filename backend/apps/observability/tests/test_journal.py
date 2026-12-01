@@ -1,5 +1,3 @@
-import sqlite3
-
 import pytest
 
 from apps.observability.journal import Journal

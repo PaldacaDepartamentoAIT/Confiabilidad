@@ -1,7 +1,8 @@
+import email.message
+import urllib.error
 from unittest import mock
 
 import pytest
-from django.utils import timezone
 
 from apps.observability.journal import Journal
 from apps.observability.models import HealthCheckResult
@@ -22,13 +23,11 @@ def test_probe_status_returns_available_on_200() -> None:
 
 
 def test_probe_status_returns_unavailable_on_503() -> None:
-    import urllib.error
-
     error = urllib.error.HTTPError(
         url="http://test/status",
         code=503,
         msg="Service Unavailable",
-        hdrs=None,
+        hdrs=email.message.Message(),
         fp=None,
     )
     error.read = lambda: b'{"status":"unavailable","dependencies":{"database":"down"}}'

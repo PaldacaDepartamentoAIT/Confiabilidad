@@ -41,9 +41,18 @@ class Journal:
     ) -> None:
         self._connection.execute(
             "INSERT OR REPLACE INTO health_checks "
-            "(slot, http_status, available, database_status, cache_status, queue_status, failure_kind, synced) "
+            "(slot, http_status, available, database_status, "
+            "cache_status, queue_status, failure_kind, synced) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
-            (slot, http_status, int(available), database_status, cache_status, queue_status, failure_kind),
+            (
+                slot,
+                http_status,
+                int(available),
+                database_status,
+                cache_status,
+                queue_status,
+                failure_kind,
+            ),
         )
         self._connection.commit()
 
@@ -55,7 +64,7 @@ class Journal:
             (limit,),
         )
         columns = [desc[0] for desc in cursor.description]
-        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
 
     def mark_synced(self, journal_ids: list[int]) -> None:
         self._connection.executemany(
