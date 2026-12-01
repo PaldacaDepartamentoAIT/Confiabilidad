@@ -63,7 +63,13 @@ del contenedor `backend`.
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #178, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-01.
+
+## Mutante
+
+Mutante: cambiar `_RETRY_DELAYS_SECONDS = (0, 5, 15)` por `(0,)`.
+Resultado: **muerto** — `test_send_operational_email_retries_three_times` falla porque solo
+hay un intento en lugar de tres.
 
 ## Marco teórico
 

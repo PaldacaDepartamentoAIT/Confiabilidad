@@ -20,15 +20,15 @@ Estado: aprobado
   RF: RF-018 | Depende de: T-003 | Archivos: 3
   Hecho cuando: `test_recipients_api.py` cubre consulta, alta, baja, duplicados y rechazo a no superadministradores.
 
-- [ ] T-005 Solicitudes deduplicadas de correo operativo
+- [x] T-005 Solicitudes deduplicadas de correo operativo
   RF: RF-013, RF-018 | Depende de: T-003 | Archivos: 3
   Hecho cuando: `test_operational_email.py` impide duplicar `dedup_key` y conserva estados e intentos.
 
-- [ ] T-006 Canal SMTP directo con presupuesto de reintentos
+- [x] T-006 Canal SMTP directo con presupuesto de reintentos
   RF: RF-013, RF-014 | Depende de: T-005 | Archivos: 2
   Hecho cuando: `test_operational_mailer.py` cubre éxito, tres intentos, esperas y fallo final sin usar Celery.
 
-- [ ] T-007 Envío de prueba visible por API
+- [x] T-007 Envío de prueba visible por API
   RF: RF-018 | Depende de: T-004, T-006 | Archivos: 3
   Hecho cuando: `test_operational_email_api.py` envía a la lista editable y deja el correo en el backend de memoria.
 
