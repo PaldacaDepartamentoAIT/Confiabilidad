@@ -1,14 +1,16 @@
 # Tareas: observabilidad-y-disponibilidad
 Estado: aprobado
 
-- [ ] T-001 Endpoint de estado para administradores
+- [x] T-001 Endpoint de estado para administradores
   RF: RF-002, RF-003 | Depende de: — | Archivos: 6
   Hecho cuando: `test_status.py` comprueba administradores, 200/503, estados individuales y ausencia de datos sensibles.
   Excepción: alta de la app, registro en settings/URLs y primer contrato API; el andamiaje no es divisible sin dejar una app inválida.
+  Decisiones: se usa `JsonResponse` en vez de DRF `Response` para evitar la resolución de usuario por middleware cuando el token del monitor es válido — Motivo: el middleware de sesión consulta BD y el monitor debe funcionar sin ella — Confianza: [Cierto] — Cómo revertirla: cambiar a `APIView` de DRF y quitar el chequeo manual de `_is_admin`.
 
-- [ ] T-002 Token de monitor sin base de datos
+- [x] T-002 Token de monitor sin base de datos
   RF: RF-001 | Depende de: T-001 | Archivos: 2
   Hecho cuando: `test_status.py::test_monitor_token_does_not_need_database` pasa y el token queda rechazado en cualquier otra ruta.
+  Decisiones: se usa cabecera `Authorization: Bearer` en vez de `X-Session-Token` o JWT — Motivo: el token de sesión consulta BD y JWT sería una dependencia nueva — Confianza: [Cierto] — Cómo revertirla: cambiar `_bearer_token` por un header propio.
 
 - [ ] T-003 Modelo y arranque de destinatarios operativos
   RF: RF-018 | Depende de: T-001 | Archivos: 3

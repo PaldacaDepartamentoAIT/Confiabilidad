@@ -13,6 +13,7 @@ solo se acepta en esa ruta. El liveness público `/api/health/` se conserva inta
 
 - T-001 (endpoint de estado para administradores) — commit `ea9cc88`.
 - T-002 (token de monitor sin base de datos) — commit `04ee79a`.
+- Correcciones de CI: `3707a68` (json.loads), `b1a6a77` (mypy patches), `651eecb` (black), `973b8e0` (mypy json.loads).
 
 ## Cómo ejecutarlo y probarlo
 
@@ -72,9 +73,14 @@ Sin token ni sesión, deberías recibir `401` con `{"code": "unauthenticated"}`.
 
 ## Líneas reales
 
-385 (código y tests, contra `feat/observabilidad-y-disponibilidad`).
+372 (código y tests, contra `feat/observabilidad-y-disponibilidad`).
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en un entorno con Docker y confirme
-que se puede abrir el PR de esta entrega.
+PR #176, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-01.
+
+## Mutante
+
+Mutante: cambiar `status=200 if available else 503` por `status=200` en `api.py`.
+Resultado: **muerto** — al menos 3 tests fallan (los que esperan 503 con dependencias caídas).
+Revertido antes del merge; el PR no contiene el mutante.
