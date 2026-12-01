@@ -1,4 +1,5 @@
 import email.message
+import io
 import urllib.error
 from unittest import mock
 
@@ -28,9 +29,8 @@ def test_probe_status_returns_unavailable_on_503() -> None:
         code=503,
         msg="Service Unavailable",
         hdrs=email.message.Message(),
-        fp=None,
+        fp=io.BytesIO(b'{"status":"unavailable","dependencies":{"database":"down"}}'),
     )
-    error.read = lambda: b'{"status":"unavailable","dependencies":{"database":"down"}}'
     with mock.patch("urllib.request.urlopen", side_effect=error):
         result = probe_status("http://test/status", "token")
 
