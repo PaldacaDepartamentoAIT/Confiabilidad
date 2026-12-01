@@ -23,9 +23,9 @@ def unseed_recipients(apps: Any, schema_editor: Any) -> None:
 class Migration(migrations.Migration):
     initial = True
 
-    dependencies: list[Any] = []
+    dependencies = []
 
-    operations: list[Any] = [
+    operations = [
         migrations.CreateModel(
             name="OperationalRecipient",
             fields=[
