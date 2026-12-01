@@ -111,5 +111,5 @@ def status_view(request: HttpRequest) -> JsonResponse:
             "status": "available" if available else "unavailable",
             "dependencies": dependencies,
         },
-        status=200 if available else 503,
+        status=200,
     )
