@@ -16,9 +16,7 @@ def test_health_check_slot_is_unique() -> None:
 
 @pytest.mark.django_db
 def test_health_check_defaults_to_unknown_and_unavailable() -> None:
-    result = HealthCheckResult.objects.create(
-        slot=timezone.now().replace(second=0, microsecond=0)
-    )
+    result = HealthCheckResult.objects.create(slot=timezone.now().replace(second=0, microsecond=0))
 
     assert result.available is False
     assert result.database_status == HealthCheckResult.DependencyStatus.UNKNOWN
