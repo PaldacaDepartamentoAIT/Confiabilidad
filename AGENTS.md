@@ -176,6 +176,9 @@ Secretos:
   Si una entrega ya implementada rebasa `sdd.max_lineas_pr`, se divide en dos (`E-XX` y `E-XXb`)
   sin volver a preguntar, procurando que ambas muestren algo de funcionalidad (algo que se pueda
   ver o probar) y no solo una la parte visible y la otra la parte interna.
+  **Cada división de entrega también crea su propio
+  `specs/<feature>/entregas/E-XX[a|b]-<descripcion>/resumen.md` antes de pedir al usuario que la
+  pruebe; nunca se entrega una división sin su resumen.**
   La siguiente rama sale de la rama de integración **solo después de que la entrega anterior se
   haya fusionado (merge) en ella**; nunca se continúa con la entrega o tarea siguiente sin que se
   haya hecho merge de la anterior (no se crean PR apilados). La descripción de cada PR incluye
