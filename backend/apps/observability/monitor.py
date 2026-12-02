@@ -113,6 +113,7 @@ def run_cycle(journal: Journal, url: str, token: str) -> dict[str, Any]:
     evaluations = evaluations_from_probe(result)
     evaluations["api_error_rate"] = metric_alerts.evaluate_api_error_rate()
     evaluations["auth_latency"] = metric_alerts.evaluate_auth_latency()
+    evaluations["email_failures"] = metric_alerts.evaluate_email_failures()
     for key, evaluation in evaluations.items():
         try:
             notifications.notify_evaluation(key, evaluation, journal=journal)
