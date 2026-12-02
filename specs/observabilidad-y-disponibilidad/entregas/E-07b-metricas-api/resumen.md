@@ -42,7 +42,15 @@ tenga muestras.
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #185, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `MetricsView.get`, responder con nulos cuando la agregación falla
+en lugar de `503 metrics_unavailable`.
+Resultado: **muerto** — `test_metrics_unavailable_when_redis_fails` falla
+porque espera 503 con `{"code": "metrics_unavailable"}` y recibe 200 con la
+ventana vacía.
 
 ## Marco teórico
 

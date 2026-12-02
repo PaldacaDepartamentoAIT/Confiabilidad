@@ -97,7 +97,7 @@ Estado: aprobado
   RF: RF-004, RF-005 | Depende de: T-022 | Archivos: 3
   Hecho cuando: `test_metric_aggregation.py` calcula tasa y p95 exacto en cinco minutos y la configuración activa el middleware.
 
-- [ ] T-024 API de métricas actuales
+- [x] T-024 API de métricas actuales
   RF: RF-004, RF-005 | Depende de: T-014, T-023 | Archivos: 3
   Hecho cuando: `test_metrics_api.py` expone totales, tasa, muestras y p95 solo a administradores.
 
