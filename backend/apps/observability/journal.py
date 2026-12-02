@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,10 @@ CREATE TABLE IF NOT EXISTS health_checks (
     queue_status TEXT NOT NULL DEFAULT 'unknown',
     failure_kind TEXT NOT NULL DEFAULT '',
     synced INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS recipient_copies (
+    copy_id INTEGER PRIMARY KEY CHECK (copy_id = 1),
+    emails_json TEXT NOT NULL
 );
 """
 
@@ -72,3 +77,20 @@ class Journal:
             [(journal_id,) for journal_id in journal_ids],
         )
         self._connection.commit()
+
+    def save_recipients(self, emails: list[str]) -> None:
+        self._connection.execute(
+            "INSERT OR REPLACE INTO recipient_copies (copy_id, emails_json) VALUES (1, ?)",
+            (json.dumps(emails),),
+        )
+        self._connection.commit()
+
+    def load_recipients(self) -> list[str]:
+        cursor = self._connection.execute(
+            "SELECT emails_json FROM recipient_copies WHERE copy_id = 1"
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return []
+        emails: list[str] = json.loads(row[0])
+        return emails
