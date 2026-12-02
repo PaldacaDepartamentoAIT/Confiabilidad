@@ -37,16 +37,21 @@ docker compose -f docker/docker-compose.yml exec backend pytest apps/observabili
 ```
 
 Deberías ver 16 tests pasando. El middleware ya está activo: genera algo de
-tráfico real contra la API (por ejemplo, un inicio de sesión) y comprueba en
-Redis que las series del minuto quedaron escritas:
+tráfico real contra la API y comprueba en Redis que las series del minuto
+quedaron escritas. Las métricas usan el índice de la caché (`CACHE_URL`,
+derivado a `/1`), así que la consulta lleva `-n 1`:
 
 ```bash
-docker compose -f docker/docker-compose.yml exec redis redis-cli KEYS "observability:metrics:*"
+curl -s -o /dev/null http://localhost:8001/api/app/v1/auth/session
 ```
 
-Deberías ver las claves `:total` del minuto actual y, si la ruta fue de
-autenticación, su clave `:auth` con la muestra de latencia (`LRANGE` de la
-clave muestra los segundos).
+```bash
+docker compose -f docker/docker-compose.yml exec redis redis-cli -n 1 KEYS "observability:metrics:*"
+```
+
+Deberías ver la clave `:total` del minuto actual y la de `:auth` con la
+muestra de latencia de la sesión (`redis-cli -n 1 LRANGE <clave-auth> 0 -1`
+muestra los segundos).
 
 ## Líneas reales
 
