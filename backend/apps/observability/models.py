@@ -99,7 +99,7 @@ class MaintenanceWindow(models.Model):
         ordering: ClassVar[list[str]] = ["start_at"]
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.CheckConstraint(
-                check=models.Q(end_at__gt=models.F("start_at")),
+                condition=models.Q(end_at__gt=models.F("start_at")),
                 name="maintenance_end_after_start",
             ),
             models.UniqueConstraint(

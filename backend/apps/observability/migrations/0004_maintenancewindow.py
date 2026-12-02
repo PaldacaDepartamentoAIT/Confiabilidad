@@ -37,7 +37,7 @@ class Migration(migrations.Migration):
                 "ordering": ["start_at"],
                 "constraints": [
                     models.CheckConstraint(
-                        check=models.Q(end_at__gt=models.F("start_at")),
+                        condition=models.Q(end_at__gt=models.F("start_at")),
                         name="maintenance_end_after_start",
                     ),
                     models.UniqueConstraint(
