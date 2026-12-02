@@ -73,15 +73,15 @@ Estado: aprobado
   RF: RF-008, RF-013 | Depende de: T-010, T-016 | Archivos: 3
   Hecho cuando: `test_incident_command.py` abre y cierra incidentes simulados sin endpoint público de chaos.
 
-- [ ] T-018 Alertas y recuperaciones por correo
+- [x] T-018 Alertas y recuperaciones por correo
   RF: RF-008, RF-013 | Depende de: T-006, T-017 | Archivos: 2
   Hecho cuando: `test_incident_notifications.py` envía una apertura y una recuperación, sin duplicados mientras sigue abierta.
 
-- [ ] T-019 Copias Redis y SQLite de destinatarios
+- [x] T-019 Copias Redis y SQLite de destinatarios
   RF: RF-013, RF-018 | Depende de: T-004, T-009 | Archivos: 3
   Hecho cuando: `test_recipient_snapshots.py` demuestra uso de la última lista con BD/Redis caídos y arranque de contingencia.
 
-- [ ] T-020 Caída simulada de BD extremo a extremo
+- [x] T-020 Caída simulada de BD extremo a extremo
   RF: RF-001, RF-003, RF-008, RF-013, RF-017 | Depende de: T-018, T-019 | Archivos: 3
   Hecho cuando: `test_database_outage_e2e.py` obtiene 503 y correo en menos de 120 s y recuperación tras tres sanas.
 

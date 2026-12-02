@@ -85,7 +85,15 @@ escenario que las justifica. Está dentro de
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #183, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `evaluations_from_probe`, interpretar `down` como evaluación sana
+(invertir BREACH y HEALTHY).
+Resultado: **muerto** — `test_evaluations_from_probe_map_statuses` falla al
+comparar el mapa exacto, y el E2E `test_database_outage_alerts_and_recovers`
+falla porque la caída de la base de datos no abre incidente ni envía correo.
 
 ## Marco teórico
 
