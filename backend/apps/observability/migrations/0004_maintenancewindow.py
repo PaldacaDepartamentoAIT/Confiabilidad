@@ -36,11 +36,11 @@ class Migration(migrations.Migration):
             options={
                 "ordering": ["start_at"],
                 "constraints": [
-                    migrations.CheckConstraint(
+                    models.CheckConstraint(
                         check=models.Q(end_at__gt=models.F("start_at")),
                         name="maintenance_end_after_start",
                     ),
-                    migrations.UniqueConstraint(
+                    models.UniqueConstraint(
                         condition=models.Q(status="scheduled"),
                         fields=["status"],
                         name="maintenance_single_scheduled",
