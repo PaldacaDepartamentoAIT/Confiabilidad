@@ -65,7 +65,15 @@ esta, igual que se dividió E-04.
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #184, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `MetricsMiddleware._register`, cambiar el umbral de error a
+`response.status_code >= 400` (contar los 4xx como errores).
+Resultado: **muerto** — `test_middleware_ignores_4xx_as_errors` falla porque
+un 404 pasa de un solo `incr` (total) a dos (total y errores), y
+`test_middleware_counts_5xx_as_errors` deja de distinguir unos de otros.
 
 ## Marco teórico
 

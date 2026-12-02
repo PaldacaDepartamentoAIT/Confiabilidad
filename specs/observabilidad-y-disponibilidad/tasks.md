@@ -85,15 +85,15 @@ Estado: aprobado
   RF: RF-001, RF-003, RF-008, RF-013, RF-017 | Depende de: T-018, T-019 | Archivos: 3
   Hecho cuando: `test_database_outage_e2e.py` obtiene 503 y correo en menos de 120 s y recuperación tras tres sanas.
 
-- [ ] T-021 Series Redis de peticiones y latencias
+- [x] T-021 Series Redis de peticiones y latencias
   RF: RF-004, RF-005 | Depende de: T-002 | Archivos: 2
   Hecho cuando: `test_metric_store.py` conserva contadores y muestras por minuto con TTL.
 
-- [ ] T-022 Middleware de API y autenticación
+- [x] T-022 Middleware de API y autenticación
   RF: RF-004, RF-005 | Depende de: T-021 | Archivos: 2
   Hecho cuando: `test_metrics_middleware.py` clasifica rutas, excluye observabilidad, ignora 4xx y registra duraciones.
 
-- [ ] T-023 Agregación móvil y registro del middleware
+- [x] T-023 Agregación móvil y registro del middleware
   RF: RF-004, RF-005 | Depende de: T-022 | Archivos: 3
   Hecho cuando: `test_metric_aggregation.py` calcula tasa y p95 exacto en cinco minutos y la configuración activa el middleware.
 
