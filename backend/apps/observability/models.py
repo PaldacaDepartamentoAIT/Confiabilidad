@@ -109,8 +109,8 @@ class MaintenanceWindow(models.Model):
             ),
         ]
 
-    def covers(self, moment: datetime) -> bool:
-        return self.start_at <= moment < self.end_at
-
     def __str__(self) -> str:
         return f"{self.get_status_display()} {self.start_at}..{self.end_at}"
+
+    def covers(self, moment: datetime) -> bool:
+        return self.start_at <= moment < self.end_at
