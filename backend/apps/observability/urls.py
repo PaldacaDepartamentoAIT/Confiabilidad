@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.observability.api import (
+    AvailabilityView,
     RecipientDeleteView,
     RecipientListCreateView,
     TestEmailView,
@@ -9,6 +10,11 @@ from apps.observability.api import (
 
 urlpatterns = [
     path("status/", status_view, name="observability-status"),
+    path(
+        "availability/",
+        AvailabilityView.as_view(),
+        name="observability-availability",
+    ),
     path("recipients/", RecipientListCreateView.as_view(), name="observability-recipients"),
     path(
         "recipients/<int:pk>/",
