@@ -49,11 +49,11 @@ Estado: aprobado
   RF: RF-017 | Depende de: T-010 | Archivos: 3
   Hecho cuando: `docker compose config` contiene `observability-monitor`, `observabilitydata` y las variables de la sonda.
 
-- [ ] T-012 Modelo histórico de ventanas de mantenimiento
+- [x] T-012 Modelo histórico de ventanas de mantenimiento
   RF: RF-015, RF-017, RF-019 | Depende de: T-008 | Archivos: 3
   Hecho cuando: `test_maintenance_window.py` valida orden, estados, unicidad futura e intervalos `[inicio, fin)`.
 
-- [ ] T-013 Cálculo mensual y comando de disponibilidad
+- [x] T-013 Cálculo mensual y comando de disponibilidad
   RF: RF-017, RF-019 | Depende de: T-010, T-012 | Archivos: 3
   Hecho cuando: `test_availability.py` cubre 99,5 %, huecos, activación, mantenimiento y `no_data` mediante el comando.
 

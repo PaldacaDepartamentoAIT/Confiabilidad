@@ -69,9 +69,15 @@ dejaría un PR de solo-modelos, que las reglas prohíben. Está dentro de
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS. La
-mitad restante (E-04b, API administrativa de disponibilidad, T-014) sale de la
-rama de integración después del merge de esta entrega.
+PR #180, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `availability._expected_minutes`, eliminar el bucle que resta los
+minutos de las ventanas de mantenimiento (dejar de excluir `[inicio, fin)`).
+Resultado: **muerto** — `test_availability_excludes_scheduled_maintenance`
+falla porque `expected` pasa de 140 a 200 y la disponibilidad de 100,0 pasa a
+70,0.
 
 ## Marco teórico
 
