@@ -32,7 +32,8 @@ def _record(slots: list[datetime], available: bool = True) -> None:
 def _report(month: str) -> dict[str, Any]:
     out = StringIO()
     call_command("observability_availability", month=month, stdout=out)
-    return json.loads(out.getvalue())
+    report: dict[str, Any] = json.loads(out.getvalue())
+    return report
 
 
 @pytest.mark.django_db
@@ -71,6 +72,7 @@ def test_availability_excludes_scheduled_maintenance() -> None:
     MaintenanceWindow.objects.create(
         start_at=start, end_at=start + timedelta(minutes=60), time_zone="UTC"
     )
+    _record([start], available=False)
     _record([start + timedelta(minutes=20)], available=False)
     _record(_minutes(start + timedelta(minutes=60), 140))
 
@@ -96,6 +98,7 @@ def test_availability_ignores_cancelled_maintenance() -> None:
         time_zone="UTC",
         status=MaintenanceWindow.Status.CANCELLED,
     )
+    _record([start], available=False)
     _record([start + timedelta(minutes=20)], available=False)
     _record(_minutes(start + timedelta(minutes=60), 140))
 
