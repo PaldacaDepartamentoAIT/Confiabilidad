@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
+from apps.observability import engine, notifications
 from apps.observability.journal import Journal
 from apps.observability.models import HealthCheckResult
 
@@ -88,3 +89,34 @@ def sync_to_postgres(journal: Journal) -> int:
     if synced_ids:
         journal.mark_synced(synced_ids)
     return len(synced_ids)
+
+
+def evaluations_from_probe(probe: dict[str, Any]) -> dict[str, str]:
+    """Convierte el estado de cada dependencia en una evaluación del motor."""
+    evaluations: dict[str, str] = {}
+    for key in ("database", "cache", "queue"):
+        status = probe.get(f"{key}_status")
+        if status == "up":
+            evaluations[key] = engine.HEALTHY
+        elif status == "down":
+            evaluations[key] = engine.BREACH
+        else:
+            evaluations[key] = engine.UNKNOWN
+    return evaluations
+
+
+def run_cycle(journal: Journal, url: str, token: str) -> dict[str, Any]:
+    """Un ciclo completo del monitor: sonda, diario, sincronización e
+    incidencias con su notificación."""
+    result = run_check(journal, url, token)
+    synced = sync_to_postgres(journal)
+    for key, evaluation in evaluations_from_probe(result).items():
+        try:
+            notifications.notify_evaluation(key, evaluation, journal=journal)
+        except Exception:
+            logger.warning("Incident notification failed for %s", key, exc_info=True)
+    return {
+        "available": result["available"],
+        "http_status": result["http_status"],
+        "synced": synced,
+    }

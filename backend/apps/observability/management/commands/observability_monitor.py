@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from apps.observability.journal import Journal
-from apps.observability.monitor import run_check, sync_to_postgres
+from apps.observability.monitor import run_cycle
 
 CHECK_INTERVAL_SECONDS = 60
 
@@ -23,12 +23,11 @@ class Command(BaseCommand):
         token = str(settings.OBSERVABILITY_MONITOR_TOKEN)
         try:
             while True:
-                result = run_check(journal, url, token)
-                synced = sync_to_postgres(journal)
+                summary = run_cycle(journal, url, token)
                 self.stdout.write(
-                    f"available={result['available']} "
-                    f"http={result['http_status']} "
-                    f"synced={synced}"
+                    f"available={summary['available']} "
+                    f"http={summary['http_status']} "
+                    f"synced={summary['synced']}"
                 )
                 if once:
                     break
