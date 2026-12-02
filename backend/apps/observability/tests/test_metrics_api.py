@@ -5,6 +5,7 @@ import pytest
 from django.test import Client
 
 from apps.accounts.models import User
+from apps.observability.models import EmailFailureEvent
 
 
 @pytest.fixture
@@ -49,7 +50,28 @@ def test_superuser_reads_current_metrics(superuser: User) -> None:
         "rate": 0.05,
         "samples": 40,
         "p95": 1.2,
+        "email_failures": {"total": 0, "by_origin": {}},
     }
+
+
+@pytest.mark.django_db
+def test_metrics_expose_the_email_failure_breakdown(superuser: User) -> None:
+    EmailFailureEvent.objects.create(origin=EmailFailureEvent.Origin.PURGE, error_type="OSError")
+    EmailFailureEvent.objects.create(
+        origin=EmailFailureEvent.Origin.ALERT, error_type="TimeoutError"
+    )
+    client = Client()
+    client.force_login(superuser)
+
+    with (
+        mock.patch("apps.observability.metrics.error_rate", return_value=None),
+        mock.patch("apps.observability.metrics.auth_p95", return_value=None),
+    ):
+        response = client.get("/api/observability/metrics/")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["email_failures"] == {"total": 2, "by_origin": {"purge": 1, "alert": 1}}
 
 
 @pytest.mark.django_db
@@ -71,6 +93,7 @@ def test_metrics_report_nulls_without_data(superuser: User) -> None:
         "rate": None,
         "samples": 0,
         "p95": None,
+        "email_failures": {"total": 0, "by_origin": {}},
     }
 
 

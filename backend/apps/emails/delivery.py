@@ -15,6 +15,8 @@ from apps.emails import rendering
 from apps.emails.errors import Failure, classify
 from apps.emails.models import EmailTemplate, OutboundEmail
 from apps.emails.outbox import DELIVER_TASK
+from apps.observability import failures
+from apps.observability.models import EmailFailureEvent
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +98,7 @@ def _record_failure(email: OutboundEmail, error: BaseException, code: str | None
     if classify(error) is Failure.PERMANENT or _window_is_over(email):
         email.status = OutboundEmail.Status.FAILED
         _forget_code(email)
+        failures.record_failure(EmailFailureEvent.Origin.ACCOUNT, type(error).__name__)
     else:
         email.next_attempt_at = timezone.now() + _wait(email.attempts)
     email.save(

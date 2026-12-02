@@ -15,7 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.observability import availability, mailer, metrics, recipients
+from apps.observability import availability, failures, mailer, metrics, recipients
 from apps.observability.models import OperationalEmailRequest, OperationalRecipient
 
 logger = logging.getLogger(__name__)
@@ -213,6 +213,7 @@ class MetricsView(APIView):
         try:
             rate = metrics.error_rate()
             latency = metrics.auth_p95()
+            email_total, by_origin = failures.email_failure_summary()
         except Exception:
             logger.warning("Metrics aggregation failed", exc_info=True)
             return Response({"code": "metrics_unavailable"}, status=503)
@@ -226,5 +227,6 @@ class MetricsView(APIView):
                 "rate": api_rate,
                 "samples": samples,
                 "p95": p95,
+                "email_failures": {"total": email_total, "by_origin": by_origin},
             }
         )

@@ -151,3 +151,26 @@ class OperationalIncident(models.Model):
 
     def __str__(self) -> str:
         return f"{self.incident_key}:{self.state}"
+
+
+class EmailFailureEvent(models.Model):
+    class Origin(models.TextChoices):
+        ACCOUNT = "account", _("Account")
+        PURGE = "purge", _("Purge")
+        ALERT = "alert", _("Alert")
+        RECOVERY = "recovery", _("Recovery")
+        MAINTENANCE = "maintenance", _("Maintenance")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    failed_at = models.DateTimeField(auto_now_add=True)
+    origin = models.CharField(max_length=11, choices=Origin.choices)
+    error_type = models.CharField(max_length=63)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["-failed_at"]
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["failed_at"], name="email_failure_failed_at"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.origin}:{self.error_type}"
