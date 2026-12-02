@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Any, ClassVar
 
 from django.db import models
@@ -76,3 +77,40 @@ class HealthCheckResult(models.Model):
 
     def __str__(self) -> str:
         return f"{self.slot} available={self.available}"
+
+
+class MaintenanceWindow(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", _("Scheduled")
+        ACTIVE = "active", _("Active")
+        COMPLETED = "completed", _("Completed")
+        CANCELLED = "cancelled", _("Cancelled")
+
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+    time_zone = models.CharField(max_length=63)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.SCHEDULED)
+    announced_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["start_at"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(end_at__gt=models.F("start_at")),
+                name="maintenance_end_after_start",
+            ),
+            models.UniqueConstraint(
+                fields=["status"],
+                condition=models.Q(status="scheduled"),
+                name="maintenance_single_scheduled",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_status_display()} {self.start_at}..{self.end_at}"
+
+    def covers(self, moment: datetime) -> bool:
+        return self.start_at <= moment < self.end_at
