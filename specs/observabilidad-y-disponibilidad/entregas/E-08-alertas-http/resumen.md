@@ -67,7 +67,19 @@ Deberías ver en la quinta ejecución el correo de alerta con
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #186, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+Verificado en vivo en el VPS: una ventana inyectada a mano (21 peticiones, 11
+errores) abrió el incidente `api_error_rate` por el daemon y los ciclos
+manuales; el correo solo faltaba porque la tabla de destinatarios estaba
+vacía.
+
+## Mutante
+
+Mutante: en `evaluate_api_error_rate`, cambiar el mínimo de muestra a
+`totals < 1` (alertar con cualquier ventana).
+Resultado: **muerto** — `test_alert_ignores_windows_below_minimum_requests`
+falla porque una ventana de 19 peticiones pasa de `unknown` a `breach` y el
+incidente se abre tras cinco ciclos que antes ni iniciaban el ciclo.
 
 ## Marco teórico
 

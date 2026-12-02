@@ -101,11 +101,11 @@ Estado: aprobado
   RF: RF-004, RF-005 | Depende de: T-014, T-023 | Archivos: 3
   Hecho cuando: `test_metrics_api.py` expone totales, tasa, muestras y p95 solo a administradores.
 
-- [ ] T-025 Alerta por cinco ventanas de errores API
+- [x] T-025 Alerta por cinco ventanas de errores API
   RF: RF-009, RF-013 | Depende de: T-016, T-024 | Archivos: 3
   Hecho cuando: `test_api_error_alert.py` exige cinco cálculos válidos consecutivos, veinte peticiones y más del 5 %.
 
-- [ ] T-026 Alerta por cinco ventanas de latencia
+- [x] T-026 Alerta por cinco ventanas de latencia
   RF: RF-010, RF-013 | Depende de: T-016, T-024 | Archivos: 3
   Hecho cuando: `test_auth_latency_alert.py` exige cinco cálculos válidos, diez muestras y p95 superior a un segundo.
 
