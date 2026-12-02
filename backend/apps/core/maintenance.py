@@ -10,6 +10,8 @@ from django.utils import timezone
 from redis.exceptions import LockError
 
 from apps.core.models import MaintenanceAlert, MaintenanceTaskName, MaintenanceTaskStatus
+from apps.observability import failures
+from apps.observability.models import EmailFailureEvent
 
 logger = logging.getLogger(__name__)
 MAX_ERROR_SUMMARY_LENGTH = 500
@@ -74,8 +76,9 @@ def _send_alert_email(task_name: MaintenanceTaskName, occurred_at: datetime, sum
     body = f"Task: {task_name.value}\n" f"Time: {occurred_at.isoformat()}\n" f"Error: {summary}\n"
     try:
         EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, recipients).send()
-    except Exception:
+    except Exception as error:
         logger.exception("Failed to send maintenance alert email for %s.", task_name)
+        failures.record_failure(EmailFailureEvent.Origin.PURGE, type(error).__name__)
 
 
 def _record_failure(
