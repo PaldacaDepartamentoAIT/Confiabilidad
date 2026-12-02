@@ -109,19 +109,19 @@ Estado: aprobado
   RF: RF-010, RF-013 | Depende de: T-016, T-024 | Archivos: 3
   Hecho cuando: `test_auth_latency_alert.py` exige cinco cálculos válidos, diez muestras y p95 superior a un segundo.
 
-- [ ] T-027 Modelo de fallos definitivos de correo
+- [x] T-027 Modelo de fallos definitivos de correo
   RF: RF-006 | Depende de: T-005 | Archivos: 3
   Hecho cuando: `test_email_failure_event.py` valida fecha, origen, UUID y ausencia de destinatario/contenido.
 
-- [ ] T-028 Hook del fallo final del outbox
+- [x] T-028 Hook del fallo final del outbox
   RF: RF-006 | Depende de: T-027 | Archivos: 3
   Hecho cuando: `test_delivery_failure_metric.py` registra solo el fallo final, no los reintentos temporales.
 
-- [ ] T-029 Métrica de purgas y agregación de cinco minutos
+- [x] T-029 Métrica de purgas y agregación de cinco minutos
   RF: RF-006 | Depende de: T-028 | Archivos: 3
   Hecho cuando: `test_email_failure_aggregation.py` incluye purgas y operativos y excluye eventos fuera de ventana.
 
-- [ ] T-030 API de fallos de correo
+- [x] T-030 API de fallos de correo
   RF: RF-006 | Depende de: T-024, T-029 | Archivos: 3
   Hecho cuando: `test_metrics_api.py` expone el total móvil y el desglose seguro por origen.
 

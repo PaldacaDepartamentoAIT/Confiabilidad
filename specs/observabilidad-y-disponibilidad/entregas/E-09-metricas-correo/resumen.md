@@ -55,7 +55,16 @@ minutos quedan excluidos y la API expone el desglose solo a administradores.
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #187, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `delivery._record_failure`, llamar a `record_failure` en la rama
+de reintento temporal en lugar de la rama de fallo definitivo.
+Resultado: **muerto** — `test_temporary_retry_records_no_metric_event` falla
+porque un envío que queda `PENDING` crea un evento, y
+`test_final_failure_records_a_metric_event` falla porque el definitivo ya no
+crea ninguno.
 
 ## Marco teórico
 
