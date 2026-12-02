@@ -114,3 +114,40 @@ class MaintenanceWindow(models.Model):
 
     def covers(self, moment: datetime) -> bool:
         return self.start_at <= moment < self.end_at
+
+
+class OperationalIncident(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending", _("Pending")
+        OPEN = "open", _("Open")
+        CLOSED = "closed", _("Closed")
+
+    class Category(models.TextChoices):
+        DEPENDENCY = "dependency", _("Dependency")
+        METRIC = "metric", _("Metric")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    incident_key = models.CharField(max_length=30)
+    category = models.CharField(max_length=11, choices=Category.choices)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.PENDING)
+    opened_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    breach_streak = models.PositiveIntegerField(default=0)
+    healthy_streak = models.PositiveIntegerField(default=0)
+    last_value = models.JSONField(null=True, blank=True)
+    alerted_at = models.DateTimeField(null=True, blank=True)
+    recovery_notified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["-created_at"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["incident_key"],
+                condition=models.Q(state="open"),
+                name="incident_single_open_per_key",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.incident_key}:{self.state}"
