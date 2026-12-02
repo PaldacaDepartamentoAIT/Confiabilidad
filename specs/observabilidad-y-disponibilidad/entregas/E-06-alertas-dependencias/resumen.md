@@ -41,24 +41,35 @@ Deberías ver 12 tests pasando, incluido el presupuesto:
 `test_alert_budget_fits_two_minutes` afirma que 60 + 5 + (3 × `EMAIL_TIMEOUT`
 + 20) ≤ 120 segundos.
 
-Prueba de humo con el monitor real y la vista real: detén la base de datos,
-sondea una vez y comprueba el 503 con su correo en consola:
+Prueba de humo con el monitor real y la vista real: detén la caché, sondea
+una vez y comprueba el 503 con sus correos en consola:
 
 ```bash
-docker compose -f docker/docker-compose.yml stop db
+docker compose -f docker/docker-compose.yml stop redis
 ```
 
 ```bash
 docker compose -f docker/docker-compose.yml exec backend python manage.py observability_monitor --once
 ```
 
-Deberías ver `available=False http=503` y, en la salida, el correo operativo
-impreso por el backend de consola con `incident_key: database`. Arranca de
-nuevo la base de datos y repite para ver la recuperación tras tres sanas:
+Deberías ver `available=False http=503` y, en la salida, dos correos
+operativos (caché y cola) impresos por el backend de consola. Arranca Redis
+de nuevo y sondea tres veces para ver las recuperaciones tras tres sanas:
 
 ```bash
-docker compose -f docker/docker-compose.yml start db
+docker compose -f docker/docker-compose.yml start redis
 ```
+
+```bash
+docker compose -f docker/docker-compose.yml exec backend python manage.py observability_monitor --once
+```
+
+La caída de la propia base de datos se verifica con el fallo inyectado en el
+comprobador (el E2E de arriba), como define la estrategia de tests del plan:
+con PostgreSQL detenido por completo, el motor de incidentes y las solicitudes
+de correo no tienen dónde escribir; por eso la prueba de humo usa una
+dependencia distinta, que es exactamente el caso que RF-008 exige que no
+impida el envío.
 
 ## Líneas reales
 
@@ -78,15 +89,15 @@ Pendiente: a la espera de que el usuario verifique la suite en el VPS.
 
 ## Marco teórico
 
-**¿Por qué cuatro fuentes de destinatarios?** Durante una caída de PostgreSQL
-la lista editable no se puede consultar, pero la alerta de esa misma caída
-debe salir. Por eso cada cambio de la lista deja una copia en Redis (rápida,
-compartida) y el monitor conserva la última que vio en su diario SQLite
-(local e independiente de todo servicio). Solo si el monitor nunca pudo
-obtener ninguna lista usa el arranque de entorno: es contingencia, no fuente,
-porque editarla exigiría desplegar de nuevo. La copia no se actualiza cuando
-la base de datos está caída: se usa la última conocida, que es mejor que no
-alertar a nadie.
+**¿Por qué cuatro fuentes de destinatarios?** La lista editable vive en
+PostgreSQL, pero el correo de una caída no debería depender de que la base de
+datos responda. Por eso cada cambio de la lista deja una copia en Redis
+(rápida, compartida) y el monitor conserva la última que vio en su diario
+SQLite (local e independiente de todo servicio). Solo si el monitor nunca
+pudo obtener ninguna lista usa el arranque de entorno: es contingencia, no
+fuente, porque editarla exigiría desplegar de nuevo. La copia no se actualiza
+cuando la base de datos está caída: se usa la última conocida, que es mejor
+que no alertar a nadie.
 
 **¿Por qué el presupuesto se afirma y no se mide?** El test del presupuesto
 suma los peores casos constantes (intervalo de comprobación, timeout HTTP y
