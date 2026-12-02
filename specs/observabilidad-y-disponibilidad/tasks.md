@@ -57,7 +57,7 @@ Estado: aprobado
   RF: RF-017, RF-019 | Depende de: T-010, T-012 | Archivos: 3
   Hecho cuando: `test_availability.py` cubre 99,5 %, huecos, activación, mantenimiento y `no_data` mediante el comando.
 
-- [ ] T-014 API administrativa de disponibilidad
+- [x] T-014 API administrativa de disponibilidad
   RF: RF-017 | Depende de: T-013 | Archivos: 3
   Hecho cuando: `test_availability_api.py` expone porcentaje, objetivo y `no_data` solo a administradores.
 

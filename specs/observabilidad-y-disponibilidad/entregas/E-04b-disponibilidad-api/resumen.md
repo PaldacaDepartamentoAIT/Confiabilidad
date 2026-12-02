@@ -39,7 +39,15 @@ normal sin permiso y anónimo sin permiso.
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #181, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `AvailabilityView`, dejar `permission_classes = []` (sin exigir
+superadministrador).
+Resultado: **muerto** — `test_regular_user_cannot_read_availability` y
+`test_anonymous_cannot_read_availability` fallan porque ambos pasan de 403 a
+200 con el informe completo.
 
 ## Marco teórico
 
