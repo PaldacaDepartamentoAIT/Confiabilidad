@@ -74,9 +74,7 @@ def _expected_minutes(
 
 def monthly_availability(year: int, month: int) -> MonthlyAvailability:
     start, end = _month_bounds(year, month)
-    activation = (
-        HealthCheckResult.objects.order_by("slot").values_list("slot", flat=True).first()
-    )
+    activation = HealthCheckResult.objects.order_by("slot").values_list("slot", flat=True).first()
     windows = list(
         MaintenanceWindow.objects.exclude(status=MaintenanceWindow.Status.CANCELLED).filter(
             end_at__gt=start, start_at__lt=end
