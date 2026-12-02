@@ -74,9 +74,16 @@ reglas prohíben. Está dentro de `sdd.max_lineas_pr_excepcion` (500).
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS. Las
-alertas por correo de estos incidentes llegan en E-06 (T-018), fuera de esta
-entrega.
+PR #182, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `engine.py`, cambiar `HEALTHY_TO_CLOSE = 3` por `4` (exigir una
+evaluación sana extra antes de cerrar).
+Resultado: **muerto** — `test_engine_closes_after_three_consecutive_healthy`
+falla porque la tercera sana devuelve `updated` en vez de `closed`, y
+`test_incident_command_closes_after_three_healthy` falla porque el comando
+deja el incidente abierto.
 
 ## Marco teórico
 

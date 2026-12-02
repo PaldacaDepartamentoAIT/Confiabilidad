@@ -61,15 +61,15 @@ Estado: aprobado
   RF: RF-017 | Depende de: T-013 | Archivos: 3
   Hecho cuando: `test_availability_api.py` expone porcentaje, objetivo y `no_data` solo a administradores.
 
-- [ ] T-015 Modelo de incidentes operativos
+- [x] T-015 Modelo de incidentes operativos
   RF: RF-013 | Depende de: T-008 | Archivos: 3
   Hecho cuando: `test_incidents.py` impide dos incidentes abiertos con la misma clave y admite uno nuevo tras cerrar.
 
-- [ ] T-016 Motor de rachas y recuperación
+- [x] T-016 Motor de rachas y recuperación
   RF: RF-009, RF-010, RF-011, RF-012, RF-013 | Depende de: T-015 | Archivos: 2
   Hecho cuando: `test_incident_engine.py` cubre apertura, cinco/diez incumplimientos, tres sanas, `unknown` y deduplicación.
 
-- [ ] T-017 Simulación CLI de incidentes de dependencias
+- [x] T-017 Simulación CLI de incidentes de dependencias
   RF: RF-008, RF-013 | Depende de: T-010, T-016 | Archivos: 3
   Hecho cuando: `test_incident_command.py` abre y cierra incidentes simulados sin endpoint público de chaos.
 
