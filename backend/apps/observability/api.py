@@ -15,7 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.observability import availability, mailer, recipients
+from apps.observability import availability, mailer, metrics, recipients
 from apps.observability.models import OperationalEmailRequest, OperationalRecipient
 
 logger = logging.getLogger(__name__)
@@ -203,3 +203,28 @@ class AvailabilityView(APIView):
             return Response({"code": "invalid_month"}, status=400)
         result = availability.monthly_availability(*resolved)
         return Response(availability.payload(result))
+
+
+class MetricsView(APIView):
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
+
+    def get(self, request: Request) -> Response:
+        try:
+            rate = metrics.error_rate()
+            latency = metrics.auth_p95()
+        except Exception:
+            logger.warning("Metrics aggregation failed", exc_info=True)
+            return Response({"code": "metrics_unavailable"}, status=503)
+        totals, errors, api_rate = rate if rate is not None else (0, 0, None)
+        samples, p95 = latency if latency is not None else (0, None)
+        return Response(
+            {
+                "window_minutes": metrics.WINDOW_MINUTES,
+                "totals": totals,
+                "errors": errors,
+                "rate": api_rate,
+                "samples": samples,
+                "p95": p95,
+            }
+        )
