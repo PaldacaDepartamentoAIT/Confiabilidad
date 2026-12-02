@@ -53,6 +53,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
     "apps.audit.middleware.CurrentRequestMiddleware",
+    "apps.observability.middleware.MetricsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
