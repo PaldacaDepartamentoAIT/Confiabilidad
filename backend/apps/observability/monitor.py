@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-from apps.observability import engine, notifications
+from apps.observability import engine, metric_alerts, notifications
 from apps.observability.journal import Journal
 from apps.observability.models import HealthCheckResult
 
@@ -110,7 +110,9 @@ def run_cycle(journal: Journal, url: str, token: str) -> dict[str, Any]:
     incidencias con su notificación."""
     result = run_check(journal, url, token)
     synced = sync_to_postgres(journal)
-    for key, evaluation in evaluations_from_probe(result).items():
+    evaluations = evaluations_from_probe(result)
+    evaluations["api_error_rate"] = metric_alerts.evaluate_api_error_rate()
+    for key, evaluation in evaluations.items():
         try:
             notifications.notify_evaluation(key, evaluation, journal=journal)
         except Exception:
