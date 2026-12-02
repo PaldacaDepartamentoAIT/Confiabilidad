@@ -15,7 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.observability import mailer
+from apps.observability import availability, mailer
 from apps.observability.models import OperationalEmailRequest, OperationalRecipient
 
 logger = logging.getLogger(__name__)
@@ -188,3 +188,16 @@ class TestEmailView(APIView):
         if email_request.status == OperationalEmailRequest.Status.SENT:
             return Response({"status": "sent"}, status=200)
         return Response({"status": "failed", "code": "send_failed"}, status=502)
+
+
+class AvailabilityView(APIView):
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
+
+    def get(self, request: Request) -> Response:
+        raw: str | None = request.query_params.get("month")
+        resolved = availability.resolve_month(raw)
+        if resolved is None:
+            return Response({"code": "invalid_month"}, status=400)
+        result = availability.monthly_availability(*resolved)
+        return Response(availability.payload(result))
