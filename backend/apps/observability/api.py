@@ -15,7 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.observability import availability, mailer
+from apps.observability import availability, mailer, recipients
 from apps.observability.models import OperationalEmailRequest, OperationalRecipient
 
 logger = logging.getLogger(__name__)
@@ -165,6 +165,7 @@ class RecipientListCreateView(APIView):
         if not created:
             return Response({"code": "already_exists"}, status=409)
         recipient = OperationalRecipient.objects.get(email=email)
+        recipients.update_redis_copy(recipients.from_database())
         return Response({"id": recipient.pk, "email": recipient.email}, status=201)
 
 
@@ -176,6 +177,7 @@ class RecipientDeleteView(APIView):
         deleted, _ = OperationalRecipient.objects.filter(pk=pk).delete()
         if deleted == 0:
             return Response({"code": "not_found"}, status=404)
+        recipients.update_redis_copy(recipients.from_database())
         return Response(status=204)
 
 

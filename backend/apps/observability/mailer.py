@@ -4,7 +4,9 @@ import time
 from django.core import mail
 from django.utils import timezone
 
-from apps.observability.models import OperationalEmailRequest, OperationalRecipient
+from apps.observability.journal import Journal
+from apps.observability.models import OperationalEmailRequest
+from apps.observability.recipients import current_recipients
 
 logger = logging.getLogger(__name__)
 
@@ -24,8 +26,10 @@ def _body_for(request: OperationalEmailRequest) -> str:
     return "\n".join(lines)
 
 
-def send_operational_email(request: OperationalEmailRequest) -> bool:
-    recipients = list(OperationalRecipient.objects.values_list("email", flat=True))
+def send_operational_email(
+    request: OperationalEmailRequest, journal: Journal | None = None
+) -> bool:
+    recipients = current_recipients(journal)
     if not recipients:
         logger.warning("No operational recipients configured")
         request.status = OperationalEmailRequest.Status.FAILED
