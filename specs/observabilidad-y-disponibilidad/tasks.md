@@ -125,11 +125,11 @@ Estado: aprobado
   RF: RF-006 | Depende de: T-024, T-029 | Archivos: 3
   Hecho cuando: `test_metrics_api.py` expone el total móvil y el desglose seguro por origen.
 
-- [ ] T-031 Alerta por tres fallos de correo
+- [x] T-031 Alerta por tres fallos de correo
   RF: RF-011, RF-013 | Depende de: T-016, T-030 | Archivos: 3
   Hecho cuando: `test_email_failure_alert.py` abre con tres fallos elegibles y no abre con dos.
 
-- [ ] T-032 Registro antirrecursivo del canal de alertas
+- [x] T-032 Registro antirrecursivo del canal de alertas
   RF: RF-006, RF-014 | Depende de: T-006, T-031 | Archivos: 3
   Hecho cuando: `test_alert_email_failure.py` contabiliza el fallo de una alerta sin crear otra alerta.
 

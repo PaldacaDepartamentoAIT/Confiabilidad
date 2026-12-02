@@ -43,7 +43,16 @@ un aviso se registra sin generar la alerta nueva.
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #188, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-02.
+
+## Mutante
+
+Mutante: en `evaluate_email_failures`, contar todos los fallos como
+elegibles (eliminar la exclusión del origen `alert`).
+Resultado: **muerto** — `test_alert_origin_failures_count_but_do_not_alert`
+falla porque tres fallos de origen `alert` pasan de sana a incumplimiento, y
+`test_failed_alert_email_counts_without_opening_a_new_alert` falla porque el
+incidente se abre tras el fallo del propio aviso.
 
 ## Marco teórico
 
