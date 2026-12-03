@@ -39,6 +39,7 @@ def test_superuser_reads_current_metrics(superuser: User) -> None:
     with (
         mock.patch("apps.observability.metrics.error_rate", return_value=(120, 6, 0.05)),
         mock.patch("apps.observability.metrics.auth_p95", return_value=(40, 1.2)),
+        mock.patch("apps.observability.inventory.unfinished_count", return_value=0),
     ):
         response = client.get("/api/observability/metrics/")
 
@@ -51,6 +52,7 @@ def test_superuser_reads_current_metrics(superuser: User) -> None:
         "samples": 40,
         "p95": 1.2,
         "email_failures": {"total": 0, "by_origin": {}},
+        "unfinished_tasks": 0,
     }
 
 
@@ -66,6 +68,7 @@ def test_metrics_expose_the_email_failure_breakdown(superuser: User) -> None:
     with (
         mock.patch("apps.observability.metrics.error_rate", return_value=None),
         mock.patch("apps.observability.metrics.auth_p95", return_value=None),
+        mock.patch("apps.observability.inventory.unfinished_count", return_value=0),
     ):
         response = client.get("/api/observability/metrics/")
 
@@ -82,6 +85,7 @@ def test_metrics_report_nulls_without_data(superuser: User) -> None:
     with (
         mock.patch("apps.observability.metrics.error_rate", return_value=None),
         mock.patch("apps.observability.metrics.auth_p95", return_value=None),
+        mock.patch("apps.observability.inventory.unfinished_count", return_value=0),
     ):
         response = client.get("/api/observability/metrics/")
 
@@ -94,6 +98,7 @@ def test_metrics_report_nulls_without_data(superuser: User) -> None:
         "samples": 0,
         "p95": None,
         "email_failures": {"total": 0, "by_origin": {}},
+        "unfinished_tasks": 0,
     }
 
 

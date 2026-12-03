@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from apps.observability import engine, failures, metrics
+from apps.observability import engine, failures, inventory, metrics
 from apps.observability.models import EmailFailureEvent
 
 logger = logging.getLogger(__name__)
@@ -11,6 +11,7 @@ API_ERROR_RATE_THRESHOLD = 0.05
 AUTH_LATENCY_MIN_SAMPLES = 10
 AUTH_LATENCY_SECONDS_THRESHOLD = 1.0
 EMAIL_FAILURES_THRESHOLD = 3
+TASK_BACKLOG_THRESHOLD = 100
 
 
 def evaluate_api_error_rate(now: datetime | None = None) -> str:
@@ -60,5 +61,18 @@ def evaluate_email_failures(now: datetime | None = None) -> str:
         return engine.UNKNOWN
     eligible = total - by_origin.get(EmailFailureEvent.Origin.ALERT, 0)
     if eligible >= EMAIL_FAILURES_THRESHOLD:
+        return engine.BREACH
+    return engine.HEALTHY
+
+
+def evaluate_task_backlog() -> str:
+    """BREACH con más de cien tareas no terminadas; con Redis caído la
+    métrica queda desconocida."""
+    try:
+        count = inventory.unfinished_count()
+    except Exception:
+        logger.warning("Task backlog evaluation failed", exc_info=True)
+        return engine.UNKNOWN
+    if count > TASK_BACKLOG_THRESHOLD:
         return engine.BREACH
     return engine.HEALTHY
