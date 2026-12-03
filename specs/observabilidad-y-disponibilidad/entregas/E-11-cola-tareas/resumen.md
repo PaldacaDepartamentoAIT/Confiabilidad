@@ -47,18 +47,18 @@ docker compose -f docker/docker-compose.yml exec backend pytest apps/observabili
 Publica una tarea real y mira cómo entra y sale del inventario:
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend python manage.py shell -c "from apps.core.tasks import record_ping; from datetime import timedelta; from django.utils import timezone; r = record_ping.apply_async(args=('demo',), eta=timezone.now() + timedelta(minutes=30)); print(r.id)"
+docker compose -f docker/docker-compose.yml exec backend python manage.py shell -c "from apps.core.tasks import record_ping; print(record_ping.apply_async(args=('demo',), countdown=3).id)"
 ```
 
 ```bash
 docker compose -f docker/docker-compose.yml exec redis redis-cli -n 1 HGETALL observability:tasks
 ```
 
-Deberías ver tu UUID con estado `scheduled`. Revócala para limpiar:
-
-```bash
-docker compose -f docker/docker-compose.yml exec backend python manage.py shell -c "from config.celery import app; app.control.revoke('<UUID>')"
-```
+Deberías ver tu UUID con estado `scheduled` si consultas rápido y, a los
+pocos segundos, el hash vacío: el worker ejecutó la tarea y `task_postrun`
+la retiró del inventario. La forma del one-liner (imprimir el id sin retener
+el `AsyncResult`) evita el ruido del destructor al cerrar el shell, explicado
+abajo.
 
 ## Líneas reales
 
@@ -107,6 +107,7 @@ y su `__del__` falla. El propio mensaje lo califica como «Exception
 ignored»: los errores dentro de un destructor no se propagan por diseño, y
 la tarea ya estaba publicada (el UUID se imprimió y la entrada apareció en el
 hash). No afecta al envío ni a la métrica; en procesos de larga vida no
-ocurre. Si molesta en una demo, termina el one-liner con `r.forget()`, que
-retira la entrada de la contabilidad antes del apagado.
+ocurre. Para que no aparezca, deja que el objeto muera dentro del script —
+imprimiendo el id sin retener el resultado o con `del r` tras imprimir — o
+usa `r.forget()`, que retira la entrada de la contabilidad antes del apagado.
 
