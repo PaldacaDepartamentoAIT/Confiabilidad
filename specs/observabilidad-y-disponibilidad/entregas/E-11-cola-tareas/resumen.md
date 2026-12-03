@@ -96,3 +96,17 @@ empieza a reflejar la realidad a medida que las tareas viejas terminan o se
 revocan, y las nuevas nacen con UUID frescos. Es el mismo criterio de la
 activación de disponibilidad: no inventar limpieza a costa de perder
 evidencia.
+
+**¿Por qué aparece `TypeError: 'NoneType' object is not callable` al salir
+del shell de las demos?** `apply_async` devuelve un `AsyncResult` que se
+registra en la contabilidad de resultados pendientes del backend de Celery.
+En un one-liner (`manage.py shell -c "..."`), el intérprete se apaga justo
+después de imprimir el UUID y desmonta los módulos: el recolector recoge el
+`AsyncResult` cuando la maquinaria que limpiaría su entrada ya vale `None`,
+y su `__del__` falla. El propio mensaje lo califica como «Exception
+ignored»: los errores dentro de un destructor no se propagan por diseño, y
+la tarea ya estaba publicada (el UUID se imprimió y la entrada apareció en el
+hash). No afecta al envío ni a la métrica; en procesos de larga vida no
+ocurre. Si molesta en una demo, termina el one-liner con `r.forget()`, que
+retira la entrada de la contabilidad antes del apagado.
+
