@@ -149,11 +149,11 @@ Estado: aprobado
   RF: RF-012, RF-013 | Depende de: T-016, T-035 | Archivos: 3
   Hecho cuando: `test_queue_alert.py` exige diez muestras consecutivas por encima de cien y recupera tras tres sanas.
 
-- [ ] T-037 Servicio de validación del mantenimiento
+- [x] T-037 Servicio de validación del mantenimiento
   RF: RF-015 | Depende de: T-012 | Archivos: 2
   Hecho cuando: `test_maintenance_service.py` cubre 24 h exactas, antelación insuficiente, orden, zona y ventana activa inmutable.
 
-- [ ] T-038 API de una única ventana futura
+- [x] T-038 API de una única ventana futura
   RF: RF-015 | Depende de: T-037 | Archivos: 3
   Hecho cuando: `test_maintenance_api.py` crea, edita y cancela con permisos y conserva el estado anterior ante rechazo.
 

@@ -58,9 +58,15 @@ Dividirla dejaría la mitad interna sin consumidor. Está dentro de
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS. La
-mitad restante (E-12b, APIs de acceso y próxima ventana, T-039) sale de la
-rama de integración tras el merge de esta, igual que E-04 y E-07.
+PR #190, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-03.
+
+## Mutante
+
+Mutante: en `_validate`, cambiar la comparación de antelación a
+`start_at <= now + 24 h` (rechazar también las 24 horas exactas).
+Resultado: **muerto** — `test_schedule_accepts_exactly_twenty_four_hours`
+falla porque la ventana válida queda rechazada, y
+`test_schedule_rejects_insufficient_lead` deja de distinguir el límite.
 
 ## Marco teórico
 
