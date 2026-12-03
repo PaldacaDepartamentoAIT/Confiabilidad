@@ -1,5 +1,6 @@
 import logging
 import secrets
+from datetime import datetime
 from typing import Any
 
 import redis
@@ -16,7 +17,18 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.observability import availability, failures, inventory, mailer, metrics, recipients
-from apps.observability.models import OperationalEmailRequest, OperationalRecipient
+from apps.observability.maintenance_service import (
+    MaintenanceRejected,
+    cancel_window,
+    modify_window,
+    schedule_window,
+    scheduled_window,
+)
+from apps.observability.models import (
+    MaintenanceWindow,
+    OperationalEmailRequest,
+    OperationalRecipient,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -232,3 +244,74 @@ class MetricsView(APIView):
                 "unfinished_tasks": unfinished,
             }
         )
+
+
+def _window_payload(window: MaintenanceWindow) -> dict[str, Any]:
+    return {
+        "id": window.pk,
+        "start_at": window.start_at.isoformat(),
+        "end_at": window.end_at.isoformat(),
+        "time_zone": window.time_zone,
+        "status": window.status,
+    }
+
+
+class MaintenanceView(APIView):
+    """La única ventana futura: consulta, alta, edición y cancelación."""
+
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsSuperuser]
+    parser_classes = [JSONParser]
+
+    def get(self, request: Request) -> Response:
+        window = scheduled_window()
+        if window is None:
+            return Response({"window": None})
+        return Response({"window": _window_payload(window)})
+
+    def post(self, request: Request) -> Response:
+        fields = _window_fields(request)
+        if fields is None:
+            return Response({"code": "invalid_body"}, status=400)
+        try:
+            window = schedule_window(**fields)
+        except MaintenanceRejected as error:
+            return Response({"code": error.code}, status=400)
+        return Response({"window": _window_payload(window)}, status=201)
+
+    def patch(self, request: Request) -> Response:
+        window = scheduled_window()
+        if window is None:
+            return Response({"code": "not_found"}, status=404)
+        fields = _window_fields(request)
+        if fields is None:
+            return Response({"code": "invalid_body"}, status=400)
+        try:
+            modify_window(window, **fields)
+        except MaintenanceRejected as error:
+            return Response({"code": error.code}, status=400)
+        return Response({"window": _window_payload(window)})
+
+    def delete(self, request: Request) -> Response:
+        window = scheduled_window()
+        if window is None:
+            return Response({"code": "not_found"}, status=404)
+        try:
+            cancel_window(window)
+        except MaintenanceRejected as error:
+            return Response({"code": error.code}, status=400)
+        window.refresh_from_db()
+        return Response({"window": _window_payload(window)})
+
+
+def _window_fields(request: Request) -> dict[str, Any] | None:
+    body = request.data
+    if not isinstance(body, dict):
+        return None
+    try:
+        start_at = datetime.fromisoformat(str(body["start_at"]))
+        end_at = datetime.fromisoformat(str(body["end_at"]))
+        time_zone = str(body["time_zone"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {"start_at": start_at, "end_at": end_at, "time_zone": time_zone}
