@@ -133,19 +133,19 @@ Estado: aprobado
   RF: RF-006, RF-014 | Depende de: T-006, T-031 | Archivos: 3
   Hecho cuando: `test_alert_email_failure.py` contabiliza el fallo de una alerta sin crear otra alerta.
 
-- [ ] T-033 Inventario Redis por señales Celery
+- [x] T-033 Inventario Redis por señales Celery
   RF: RF-007 | Depende de: T-021 | Archivos: 2
   Hecho cuando: `test_task_inventory.py` cubre publicación, ETA, ejecución, reintento, final y revocación por UUID.
 
-- [ ] T-034 Registro de señales y worker real
+- [x] T-034 Registro de señales y worker real
   RF: RF-007 | Depende de: T-033 | Archivos: 3
   Hecho cuando: `test_task_inventory_worker.py` publica tareas reales y comprueba que cada instancia cuenta una sola vez.
 
-- [ ] T-035 Métrica de tareas no terminadas
+- [x] T-035 Métrica de tareas no terminadas
   RF: RF-007 | Depende de: T-024, T-034 | Archivos: 3
   Hecho cuando: `test_queue_metric.py` incluye listas, programadas, activas y reintentos, sin outbox ni periódicas adicionales.
 
-- [ ] T-036 Alerta por diez evaluaciones de acumulación
+- [x] T-036 Alerta por diez evaluaciones de acumulación
   RF: RF-012, RF-013 | Depende de: T-016, T-035 | Archivos: 3
   Hecho cuando: `test_queue_alert.py` exige diez muestras consecutivas por encima de cien y recupera tras tres sanas.
 

@@ -72,7 +72,17 @@ Está dentro de `sdd.max_lineas_pr_excepcion` (500).
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #189, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-03.
+Verificado en vivo en el VPS con el worker reiniciado: una tarea publicada
+entró al hash como `scheduled` y salió sola al ejecutarla el worker.
+
+## Mutante
+
+Mutante: en `_on_postrun`, retirar la entrada también cuando el estado es
+`RETRY` (tratar un reintento como finalización).
+Resultado: **muerto** — `test_postrun_keeps_the_entry_on_retry` falla porque
+la entrada desaparece en vez de conservarse, y el test de worker real falla
+al no encontrar la transición completa de una tarea con reintento.
 
 ## Marco teórico
 
