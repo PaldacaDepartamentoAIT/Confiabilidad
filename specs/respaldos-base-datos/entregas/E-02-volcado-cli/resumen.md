@@ -1,6 +1,7 @@
 # Entrega E-02 · Volcado, restauración manual en entorno limpio y CLI inicial
 
-Rama: `feat/respaldos-base-datos-volcado-cli` · PR: pendiente ·
+Rama: `feat/respaldos-base-datos-volcado-cli` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#194](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/194) ·
 Líneas de código y tests: 495 (límite: 400; excepción hasta 500 justificada en `tasks.md` por agrupar servicio y CLI verificable sin cortar por capas).
 
 ## Qué se hizo
