@@ -1,7 +1,7 @@
 # Entrega E-04b · Tareas Celery Beat, disparo asíncrono CLI y panel Admin de solo lectura
 
 Rama: `feat/respaldos-base-datos-celery-y-admin` · PR: pendiente de apertura ·
-Líneas de código y tests: 385 (límite: 400).
+Líneas de código y tests: 396 (límite: 400).
 
 ## Qué se hizo
 - **Tareas Celery de respaldos y vigilancia** (`RF-001`, `RF-006`, `RF-007`): se creó `backend/apps/backups/tasks.py` con `run_scheduled_backup`, `run_scheduled_restore_verification` y `check_backup_windows`.
