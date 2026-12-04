@@ -18,6 +18,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser: CommandParser) -> None:
         sub = parser.add_subparsers(dest="action", required=True)
         sub.add_parser("backup", help="Create and upload a new encrypted backup.")
+        sub.add_parser("apply-retention", help="Apply staggered retention policy.")
         list_cmd = sub.add_parser("list", help="List backups discovered in external storage.")
         list_cmd.add_argument("--source", choices=("external",), default="external")
         restore_cmd = sub.add_parser("restore", help="Restore an encrypted backup to a target DB.")
@@ -34,6 +35,12 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f"Backup created: {m.backup_id} ({m.size_bytes} bytes, key={m.key_id})"
                 )
+                return
+            if action == "apply-retention":
+                from apps.backups.retention import apply_retention
+
+                deleted = apply_retention()
+                self.stdout.write(f"Retention purged {len(deleted)} backup(s).")
                 return
             if action == "list":
                 manifests = list_external_backups()

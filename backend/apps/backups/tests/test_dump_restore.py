@@ -9,6 +9,8 @@ from apps.backups.crypto import BackupKeyRing
 from apps.backups.services import BackupOperationError, create_backup, restore_backup
 from apps.backups.storage import FilesystemBackupStorage
 
+_ISOLATED = {"use_lock": False, "sync_record": False, "apply_retention_policy": False}
+
 
 def _ring(key_id: str = "k1", byte_val: int = 7) -> BackupKeyRing:
     return BackupKeyRing.from_config(
@@ -30,11 +32,13 @@ def test_create_backup_encrypts_stores_and_cleans_temp_files(tmp_path: Path) -> 
         patch("apps.backups.services.run_pg_dump", side_effect=fake_dump),
     ):
         manifest = create_backup(
-            storage=storage, key_ring=ring, db_url="postgres://u:secret@db:5432/prod_db"
+            storage=storage,
+            key_ring=ring,
+            db_url="postgres://u:secret@db:5432/prod_db",
+            **_ISOLATED,
         )
 
-    assert manifest.key_id == "k1"
-    assert manifest.expected_tables == ("accounts_user",)
+    assert manifest.key_id == "k1" and manifest.expected_tables == ("accounts_user",)
     assert b"PGDMP-PLAINTEXT-PAYLOAD" not in Path(manifest.storage_location).read_bytes()
     assert [m.backup_id for m in storage.list_manifests()] == [manifest.backup_id]
     assert seen == ["postgres://u:secret@db:5432/prod_db"]
@@ -54,7 +58,9 @@ def test_create_backup_cleans_up_if_upload_fails(tmp_path: Path) -> None:
         patch.object(storage, "upload_backup", side_effect=RuntimeError("network down")),
         pytest.raises(RuntimeError, match="network down"),
     ):
-        create_backup(storage=storage, key_ring=_ring(), db_url="postgres://u:p@db:5432/prod_db")
+        create_backup(
+            storage=storage, key_ring=_ring(), db_url="postgres://u:p@db:5432/prod_db", **_ISOLATED
+        )
 
     assert len(work_dirs) == 1 and not work_dirs[0].exists()
     assert storage.list_manifests() == []
@@ -71,7 +77,7 @@ def test_restore_backup_discovers_external_and_enforces_target_safeguards(tmp_pa
         ),
     ):
         created = create_backup(
-            storage=storage, key_ring=ring, db_url="postgres://u:p@db:5432/prod_db"
+            storage=storage, key_ring=ring, db_url="postgres://u:p@db:5432/prod_db", **_ISOLATED
         )
 
     with pytest.raises(BackupOperationError) as prod_err:
@@ -116,5 +122,4 @@ def test_restore_backup_discovers_external_and_enforces_target_safeguards(tmp_pa
             key_ring=rotated,
         )
 
-    assert restored.backup_id == created.backup_id
-    assert restored_bytes == [b"PGDMP-RESTORE-BYTES"]
+    assert restored.backup_id == created.backup_id and restored_bytes == [b"PGDMP-RESTORE-BYTES"]

@@ -106,7 +106,23 @@ def create_backup(
     storage: BackupStorage | None = None,
     key_ring: BackupKeyRing | None = None,
     db_url: str | None = None,
+    use_lock: bool = True,
+    sync_record: bool = True,
+    apply_retention_policy: bool = True,
 ) -> BackupManifest:
+    if use_lock:
+        from apps.backups.retention import backup_and_retention_lock
+
+        with backup_and_retention_lock():
+            return create_backup(
+                storage=storage,
+                key_ring=key_ring,
+                db_url=db_url,
+                use_lock=False,
+                sync_record=sync_record,
+                apply_retention_policy=apply_retention_policy,
+            )
+
     resolved_storage = storage or build_storage_from_settings()
     resolved_ring = key_ring or BackupKeyRing.from_settings()
     resolved_db_url = db_url or database_url_from_settings()
@@ -131,7 +147,26 @@ def create_backup(
             expected_tables=expected_tables,
             storage_location="",
         )
-        return resolved_storage.upload_backup(enc_path, manifest)
+        stored = resolved_storage.upload_backup(enc_path, manifest)
+
+    if sync_record:
+        from apps.backups.models import BackupRecord
+
+        BackupRecord.objects.update_or_create(
+            backup_id=stored.backup_id,
+            defaults={
+                "created_at": datetime.fromisoformat(stored.created_at),
+                "size_bytes": stored.size_bytes,
+                "sha256": stored.sha256,
+                "key_id": stored.key_id,
+                "storage_location": stored.storage_location,
+            },
+        )
+    if apply_retention_policy:
+        from apps.backups.retention import apply_retention
+
+        apply_retention(storage=resolved_storage, use_lock=False)
+    return stored
 
 
 def list_external_backups(*, storage: BackupStorage | None = None) -> list[BackupManifest]:
