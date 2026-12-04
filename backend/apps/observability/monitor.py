@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-from apps.observability import engine, metric_alerts, notifications
+from apps.observability import engine, maintenance_service, metric_alerts, notifications
 from apps.observability.journal import Journal
 from apps.observability.models import HealthCheckResult
 
@@ -106,10 +106,11 @@ def evaluations_from_probe(probe: dict[str, Any]) -> dict[str, str]:
 
 
 def run_cycle(journal: Journal, url: str, token: str) -> dict[str, Any]:
-    """Un ciclo completo del monitor: sonda, diario, sincronización e
-    incidencias con su notificación."""
+    """Un ciclo completo del monitor: sonda, diario, sincronización,
+    transiciones de mantenimiento e incidencias con su notificación."""
     result = run_check(journal, url, token)
     synced = sync_to_postgres(journal)
+    maintenance_service.transition_windows()
     evaluations = evaluations_from_probe(result)
     evaluations["api_error_rate"] = metric_alerts.evaluate_api_error_rate()
     evaluations["auth_latency"] = metric_alerts.evaluate_auth_latency()
