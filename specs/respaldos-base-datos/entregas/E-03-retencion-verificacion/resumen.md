@@ -1,6 +1,7 @@
 # Entrega E-03 · Inventario interno, exclusión mutua en Redis y retención escalonada GFS
 
-Rama: `feat/respaldos-base-datos-retencion-verificacion` · PR: pendiente ·
+Rama: `feat/respaldos-base-datos-retencion-verificacion` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#195](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/195) ·
 Líneas de código y tests: 487 (límite: 400; excepción hasta 500 justificada en `tasks.md` por incluir `0001_initial.py` y `apply-retention` CLI).
 
 ## Qué se hizo
