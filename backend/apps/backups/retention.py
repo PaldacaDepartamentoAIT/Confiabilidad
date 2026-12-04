@@ -82,8 +82,26 @@ def apply_retention(
     weekly: int | None = None,
     monthly: int | None = None,
     use_lock: bool = True,
+    record_execution: bool = True,
 ) -> list[str]:
     """Delete expired unverified backups while always preserving the latest verified copy."""
+    if record_execution:
+        from apps.backups.alerts import track_operation
+        from apps.backups.models import BackupExecution
+
+        return track_operation(
+            operation=BackupExecution.Operation.RETENTION,
+            condition=None,
+            action=lambda: apply_retention(
+                storage=storage,
+                daily=daily,
+                weekly=weekly,
+                monthly=monthly,
+                use_lock=use_lock,
+                record_execution=False,
+            ),
+        )
+
     resolved_storage = storage or build_storage_from_settings()
     d = settings.BACKUP_RETENTION_DAILY if daily is None else daily
     w = settings.BACKUP_RETENTION_WEEKLY if weekly is None else weekly

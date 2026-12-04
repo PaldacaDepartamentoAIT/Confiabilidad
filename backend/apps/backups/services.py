@@ -111,7 +111,27 @@ def create_backup(
     use_lock: bool = True,
     sync_record: bool = True,
     apply_retention_policy: bool = True,
+    record_execution: bool | None = None,
 ) -> BackupManifest:
+    if record_execution is None and sync_record:
+        from apps.backups.alerts import track_operation
+        from apps.backups.models import BackupAlert, BackupExecution
+
+        return track_operation(
+            operation=BackupExecution.Operation.BACKUP,
+            condition=BackupAlert.Condition.BACKUP_EXECUTION,
+            action=lambda: create_backup(
+                storage=storage,
+                key_ring=key_ring,
+                db_url=db_url,
+                use_lock=use_lock,
+                sync_record=sync_record,
+                apply_retention_policy=apply_retention_policy,
+                record_execution=False,
+            ),
+            backup_id_getter=lambda m: m.backup_id,
+        )
+
     if use_lock:
         from apps.backups.retention import backup_and_retention_lock
 
@@ -123,6 +143,7 @@ def create_backup(
                 use_lock=False,
                 sync_record=sync_record,
                 apply_retention_policy=apply_retention_policy,
+                record_execution=False,
             )
 
     resolved_storage = storage or build_storage_from_settings()
@@ -298,9 +319,11 @@ def run_restore_verification(
 ) -> BackupManifest:
     from django.conf import settings
 
-    from apps.backups.models import BackupRecord
+    from apps.backups.alerts import record_operation_failure, record_operation_success
+    from apps.backups.models import BackupAlert, BackupExecution, BackupRecord
     from apps.core.maintenance import summarize_error
 
+    started_at = timezone.now()
     resolved_storage = storage or build_storage_from_settings()
     resolved_ring = key_ring or BackupKeyRing.from_settings()
     resolved_prod = production_db_url or database_url_from_settings()
@@ -310,7 +333,14 @@ def run_restore_verification(
     manifests = resolved_storage.list_manifests()
     candidates = [m for m in manifests if m.backup_id == backup_id] if backup_id else manifests
     if not candidates:
-        raise BackupOperationError(_("No backups available to verify."))
+        err = BackupOperationError(_("No backups available to verify."))
+        record_operation_failure(
+            operation=BackupExecution.Operation.RESTORE_VERIFY,
+            condition=BackupAlert.Condition.RESTORE_VERIFY_EXECUTION,
+            started_at=started_at,
+            exc=err,
+        )
+        raise err
 
     last_error: Exception | None = None
     for candidate in candidates:
@@ -326,6 +356,12 @@ def run_restore_verification(
             )
             _check_restored_integrity(temp_url, candidate.expected_tables)
             _sync_verification_status(candidate, status=BackupRecord.VerificationStatus.VERIFIED)
+            record_operation_success(
+                operation=BackupExecution.Operation.RESTORE_VERIFY,
+                condition=BackupAlert.Condition.RESTORE_VERIFY_EXECUTION,
+                started_at=started_at,
+                backup_id=candidate.backup_id,
+            )
             return candidate
         except Exception as exc:
             last_error = exc
@@ -337,9 +373,16 @@ def run_restore_verification(
         finally:
             _drop_temp_database(resolved_server, temp_dbname)
 
-    raise BackupOperationError(
+    final_err = BackupOperationError(
         format_lazy(
             _("Restore verification failed for all candidate backups: {detail}"),
             detail=summarize_error(last_error) if last_error else "",
         )
-    ) from last_error
+    )
+    record_operation_failure(
+        operation=BackupExecution.Operation.RESTORE_VERIFY,
+        condition=BackupAlert.Condition.RESTORE_VERIFY_EXECUTION,
+        started_at=started_at,
+        exc=final_err,
+    )
+    raise final_err from last_error

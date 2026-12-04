@@ -39,9 +39,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/backups/tests/test_restore_verify.py` pasa demostrando restauración en BD temporal limpia (admitiendo 0 filas en tablas vacías), verificación de tablas esperadas e integridad referencial, limpieza garantizada de la BD temporal, fallback automático a copias anteriores cuando la más reciente falla, distinción entre respaldos generados y verificados, y ejecución vía `manage.py db_backup verify-restore` y `apply-retention`.
   Decisiones: importar `summarize_error` de `apps.core.maintenance` de forma perezosa dentro de `run_restore_verification` (Motivo: mantener `services.py` desacoplado de modelos al importar fuera de Django; Confianza: [Cierto]; Reversión: mover a import superior); validar integridad referencial consultando `pg_constraint WHERE NOT convalidated` y lectura `SELECT EXISTS` por tabla (Motivo: comprobar esquema y restricciones admitiendo 0 filas en tablas vacías; Confianza: [Cierto]; Reversión: ajustar `_check_restored_integrity` en `services.py`).
 
-- [ ] T-008 Implementar trazabilidad de ejecuciones, alertas operativas, vigilancia de ventanas y supresión/resolución automática
-  RF: RF-007 | Depende de: T-006, T-007 | Archivos: 3
+- [x] T-008 Implementar trazabilidad de ejecuciones, alertas operativas, vigilancia de ventanas y supresión/resolución automática
+  RF: RF-007 | Depende de: T-006, T-007 | Archivos: 5
   Hecho cuando: `pytest apps/backups/tests/test_alerts_and_windows.py` pasa verificando registro en `BackupExecution`, apertura de `BackupAlert` y envío único de correo al abrirse la alerta (suprimiendo repetidos mientras siga abierta), tolerancia si la BD está caída (solo logs), detección de ventanas vencidas `rpo_overdue` y `restore_verify_overdue` con margen de gracia y resolución automática tras ejecución exitosa.
+  Excepción: incluye la conexión de alertas en `services.py` y `retention.py` y los subcomandos `status`/`check-windows` en `db_backup.py` para ofrecer verificación real por consola en `E-04`.
+  Decisiones: redactar contraseñas en URLs PostgreSQL mediante regex antes de truncar en `sanitize_error` (Motivo: impedir exposición de credenciales en `BackupExecution`, `BackupAlert` y correos; Confianza: [Cierto]; Reversión: delegar directo a `summarize_error`); abrir alerta de ventana vencida cuando no existe ningún éxito previo dentro del margen (Motivo: detectar instalaciones donde las tareas nunca han llegado a ejecutarse; Confianza: [Probable]; Reversión: exigir al menos una ejecución previa antes de alertar en `check_overdue_windows`).
 
 - [ ] T-009 Implementar tareas Celery (`run_scheduled_backup`, `run_scheduled_restore_verification`, `check_backup_windows`) y panel Admin de solo lectura
   RF: RF-001, RF-005, RF-006, RF-007, RF-008 | Depende de: T-008 | Archivos: 3
@@ -80,9 +82,14 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Tareas: T-007 | Líneas reales: 361 | Rama: feat/respaldos-base-datos-verificacion-restauracion
   Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup list` (distinguiendo respaldos verificados de no probados) y `pytest apps/backups/tests/test_restore_verify.py`.
 
-- E-04 Alertas operativas, vigilancia de ventanas, Celery Beat y panel Admin
-  Tareas: T-008, T-009, T-010 | Líneas estimadas: 340 | Rama: feat/respaldos-base-datos-alertas-beat-admin
-  Cómo probarlo: ejecutar `python manage.py db_backup status`, `python manage.py db_backup check-windows`, disparar `db_backup backup --async` y `db_backup verify-restore --async` con `worker` y `beat` activos en Compose con intervalos reducidos, consultar el panel Admin interno y correr la demostración final de restauración en entorno limpio.
+- E-04 Alertas operativas, trazabilidad de ejecuciones y vigilancia de ventanas
+  Tareas: T-008 | Líneas reales: 436 | Rama: feat/respaldos-base-datos-alertas-beat-admin
+  Cómo probarlo: ejecutar `python manage.py db_backup status`, `python manage.py db_backup check-windows` y `pytest apps/backups/tests/test_alerts_and_windows.py`.
+  Excepción: supera 400 líneas (436 ≤ 500) porque `T-008` conecta las alertas en `services.py` y `retention.py` y expone `status` y `check-windows` en `db_backup.py` para permitir verificación real en consola (`AGENTS.md`) separada de Celery Beat y Admin (`E-04b`).
+
+- E-04b Tareas Celery Beat, disparo asíncrono CLI y panel Admin de solo lectura
+  Tareas: T-009, T-010 | Líneas estimadas: 330 | Rama: feat/respaldos-base-datos-celery-y-admin
+  Cómo probarlo: ejecutar `python manage.py db_backup backup --async` y `verify-restore --async` con `worker` y `beat` activos en Compose con intervalos reducidos, consultar `/admin/backups/` y completar la demostración final de restauración en entorno limpio.
 
 ## RF sin tarea
 ninguno
