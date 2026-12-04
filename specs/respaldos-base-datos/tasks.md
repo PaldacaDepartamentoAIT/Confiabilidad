@@ -34,9 +34,10 @@ Estado: aprobado
   Excepción: la migración inicial `apps/backups/migrations/0001_initial.py` acompaña obligatoriamente a `apps/backups/models.py` junto con `retention.py`, la conexión de bloqueo/registro en `services.py` (`test_dump_restore.py`) y el subcomando `apply-retention` en `db_backup.py` para ofrecer verificación real en consola en `E-03`.
   Decisiones: usar recursión corta `create_backup(..., use_lock=False)` bajo `backup_and_retention_lock()` (Motivo: serializar respaldos y purgas en Redis sin duplicar el cuerpo ni reidentar el código existente; Confianza: [Cierto]; Reversión: extraer helper privado); proteger al menos la copia válida más reciente si aún no existe ningún respaldo `verified` (Motivo: impedir borrado total antes de la primera verificación; Confianza: [Cierto]; Reversión: ajustar `select_retained_backup_ids` en `retention.py`).
 
-- [ ] T-007 Implementar prueba periódica de restauración en base vacía temporal con fallback y subcomandos `verify-restore` y `apply-retention`
+- [x] T-007 Implementar prueba periódica de restauración en base vacía temporal con fallback y subcomandos `verify-restore` y `apply-retention`
   RF: RF-004, RF-005, RF-006, RF-008 | Depende de: T-005, T-006 | Archivos: 3
   Hecho cuando: `pytest apps/backups/tests/test_restore_verify.py` pasa demostrando restauración en BD temporal limpia (admitiendo 0 filas en tablas vacías), verificación de tablas esperadas e integridad referencial, limpieza garantizada de la BD temporal, fallback automático a copias anteriores cuando la más reciente falla, distinción entre respaldos generados y verificados, y ejecución vía `manage.py db_backup verify-restore` y `apply-retention`.
+  Decisiones: importar `summarize_error` de `apps.core.maintenance` de forma perezosa dentro de `run_restore_verification` (Motivo: mantener `services.py` desacoplado de modelos al importar fuera de Django; Confianza: [Cierto]; Reversión: mover a import superior); validar integridad referencial consultando `pg_constraint WHERE NOT convalidated` y lectura `SELECT EXISTS` por tabla (Motivo: comprobar esquema y restricciones admitiendo 0 filas en tablas vacías; Confianza: [Cierto]; Reversión: ajustar `_check_restored_integrity` en `services.py`).
 
 - [ ] T-008 Implementar trazabilidad de ejecuciones, alertas operativas, vigilancia de ventanas y supresión/resolución automática
   RF: RF-007 | Depende de: T-006, T-007 | Archivos: 3
@@ -76,7 +77,7 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Excepción: supera 400 líneas (487 ≤ 500) porque incluye la migración autogenerada `0001_initial.py` (114 líneas) junto con los modelos, retención GFS, bloqueo Redis, sincronización en `services.py` y el subcomando CLI `apply-retention` necesario para verificación real en consola (`AGENTS.md`).
 
 - E-03b Prueba periódica automática de restauración en entorno limpio con fallback
-  Tareas: T-007 | Líneas estimadas: 250 | Rama: feat/respaldos-base-datos-verificacion-restauracion
+  Tareas: T-007 | Líneas reales: 361 | Rama: feat/respaldos-base-datos-verificacion-restauracion
   Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup list` (distinguiendo respaldos verificados de no probados) y `pytest apps/backups/tests/test_restore_verify.py`.
 
 - E-04 Alertas operativas, vigilancia de ventanas, Celery Beat y panel Admin
