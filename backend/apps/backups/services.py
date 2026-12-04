@@ -8,8 +8,10 @@ from urllib.parse import quote, unquote, urlsplit
 from uuid import uuid4
 
 import psycopg
+from django.utils import timezone
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
+from psycopg import sql
 
 from apps.backups.crypto import BackupKeyRing, decrypt_file, encrypt_file
 from apps.backups.storage import BackupManifest, BackupStorage, build_storage_from_settings
@@ -220,3 +222,124 @@ def restore_backup(
         decrypt_file(enc_path, dump_path, resolved_ring)
         run_pg_restore(target_db_url, dump_path)
     return manifest
+
+
+def _db_url_with_name(base_url: str, dbname: str) -> str:
+    t = parse_pg_url(base_url)
+    user, pwd = quote(t.user, safe=""), quote(t.password, safe="")
+    auth = f"{user}:{pwd}@" if pwd else (f"{user}@" if user else "")
+    return f"postgres://{auth}{t.host}:{t.port}/{dbname}"
+
+
+def _create_temp_database(server_url: str, dbname: str) -> str:
+    with psycopg.connect(_db_url_with_name(server_url, "postgres"), autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(dbname)))
+    return _db_url_with_name(server_url, dbname)
+
+
+def _drop_temp_database(server_url: str, dbname: str) -> None:
+    with psycopg.connect(_db_url_with_name(server_url, "postgres"), autocommit=True) as conn:
+        conn.execute(
+            sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(dbname))
+        )
+
+
+def _check_restored_integrity(temp_db_url: str, expected_tables: tuple[str, ...]) -> None:
+    actual = list_public_tables(temp_db_url)
+    missing = sorted(set(expected_tables) - set(actual))
+    if missing:
+        raise BackupOperationError(
+            format_lazy(
+                _("Restored database is missing tables: {tables}."), tables=", ".join(missing)
+            )
+        )
+    with psycopg.connect(temp_db_url) as conn, conn.cursor() as cur:
+        cur.execute("SELECT 1")
+        cur.execute("SELECT conname FROM pg_constraint WHERE NOT convalidated")
+        invalid = [str(row[0]) for row in cur.fetchall()]
+        if invalid:
+            raise BackupOperationError(
+                format_lazy(
+                    _("Restored database has unvalidated constraints: {names}."),
+                    names=", ".join(invalid),
+                )
+            )
+        for table in actual:
+            cur.execute(sql.SQL("SELECT EXISTS (SELECT 1 FROM {})").format(sql.Identifier(table)))
+
+
+def _sync_verification_status(
+    manifest: BackupManifest, *, status: str, error_summary: str = ""
+) -> None:
+    from apps.backups.models import BackupRecord
+
+    now = timezone.now()
+    defaults: dict[str, object] = {
+        "created_at": datetime.fromisoformat(manifest.created_at),
+        "size_bytes": manifest.size_bytes,
+        "sha256": manifest.sha256,
+        "key_id": manifest.key_id,
+        "storage_location": manifest.storage_location,
+        "verification_status": status,
+        "error_summary": error_summary,
+    }
+    if status == BackupRecord.VerificationStatus.VERIFIED:
+        defaults["last_verified_at"] = now
+    BackupRecord.objects.update_or_create(backup_id=manifest.backup_id, defaults=defaults)
+
+
+def run_restore_verification(
+    *,
+    backup_id: str | None = None,
+    storage: BackupStorage | None = None,
+    key_ring: BackupKeyRing | None = None,
+    test_server_url: str | None = None,
+    production_db_url: str | None = None,
+) -> BackupManifest:
+    from django.conf import settings
+
+    from apps.backups.models import BackupRecord
+    from apps.core.maintenance import summarize_error
+
+    resolved_storage = storage or build_storage_from_settings()
+    resolved_ring = key_ring or BackupKeyRing.from_settings()
+    resolved_prod = production_db_url or database_url_from_settings()
+    resolved_server = (
+        test_server_url or str(settings.BACKUP_RESTORE_TEST_DB_URL).strip() or resolved_prod
+    )
+    manifests = resolved_storage.list_manifests()
+    candidates = [m for m in manifests if m.backup_id == backup_id] if backup_id else manifests
+    if not candidates:
+        raise BackupOperationError(_("No backups available to verify."))
+
+    last_error: Exception | None = None
+    for candidate in candidates:
+        temp_dbname = f"restore_verify_{uuid4().hex[:12]}"
+        temp_url = _create_temp_database(resolved_server, temp_dbname)
+        try:
+            restore_backup(
+                target_db_url=temp_url,
+                backup_id=candidate.backup_id,
+                storage=resolved_storage,
+                key_ring=resolved_ring,
+                production_db_url=resolved_prod,
+            )
+            _check_restored_integrity(temp_url, candidate.expected_tables)
+            _sync_verification_status(candidate, status=BackupRecord.VerificationStatus.VERIFIED)
+            return candidate
+        except Exception as exc:
+            last_error = exc
+            _sync_verification_status(
+                candidate,
+                status=BackupRecord.VerificationStatus.FAILED,
+                error_summary=summarize_error(exc),
+            )
+        finally:
+            _drop_temp_database(resolved_server, temp_dbname)
+
+    raise BackupOperationError(
+        format_lazy(
+            _("Restore verification failed for all candidate backups: {detail}"),
+            detail=summarize_error(last_error) if last_error else "",
+        )
+    ) from last_error

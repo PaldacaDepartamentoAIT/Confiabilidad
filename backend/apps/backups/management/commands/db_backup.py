@@ -8,24 +8,64 @@ from apps.backups.services import (
     create_backup,
     list_external_backups,
     restore_backup,
+    run_restore_verification,
 )
 from apps.backups.storage import BackupStorageError
 
 
 class Command(BaseCommand):
-    help = "Operate encrypted database backups, discovery, and clean-environment restore."
+    help = "Operate encrypted database backups, discovery, verification, and restore."
 
     def add_arguments(self, parser: CommandParser) -> None:
         sub = parser.add_subparsers(dest="action", required=True)
         sub.add_parser("backup", help="Create and upload a new encrypted backup.")
         sub.add_parser("apply-retention", help="Apply staggered retention policy.")
-        list_cmd = sub.add_parser("list", help="List backups discovered in external storage.")
-        list_cmd.add_argument("--source", choices=("external",), default="external")
+        verify_cmd = sub.add_parser("verify-restore", help="Verify restore in a clean temp DB.")
+        verify_cmd.add_argument("--backup-id", default=None)
+        list_cmd = sub.add_parser("list", help="List backups and verification status.")
+        list_cmd.add_argument("--source", choices=("external", "db", "all"), default="external")
         restore_cmd = sub.add_parser("restore", help="Restore an encrypted backup to a target DB.")
         restore_cmd.add_argument("--target-database-url", required=True)
         restore_cmd.add_argument("--backup-id", default=None)
         restore_cmd.add_argument("--confirm-target-not-empty", action="store_true")
         restore_cmd.add_argument("--confirm-production-overwrite", action="store_true")
+
+    def _print_list(self, source: str) -> None:
+        if source == "db":
+            from apps.backups.models import BackupRecord
+
+            rows = list(BackupRecord.objects.filter(deleted_from_storage_at__isnull=True))
+            if not rows:
+                self.stdout.write("No active backup records found in database.")
+                return
+            verified_count = sum(1 for row in rows if row.is_verified)
+            for row in rows:
+                self.stdout.write(
+                    f"{row.backup_id} | {row.created_at.isoformat()} | "
+                    f"status={row.verification_status} | key={row.key_id} | "
+                    f"{row.size_bytes} B | {row.storage_location}"
+                )
+            self.stdout.write(f"Verified backups: {verified_count} / {len(rows)}")
+            return
+
+        manifests = list_external_backups()
+        if not manifests:
+            self.stdout.write("No backups found.")
+            return
+        statuses: dict[str, str] = {}
+        if source == "all":
+            from apps.backups.models import BackupRecord
+
+            statuses = dict(BackupRecord.objects.values_list("backup_id", "verification_status"))
+        for m in manifests:
+            st = f" | status={statuses[m.backup_id]}" if m.backup_id in statuses else ""
+            self.stdout.write(
+                f"{m.backup_id} | {m.created_at}{st} | key={m.key_id} | "
+                f"{m.size_bytes} B | {m.storage_location}"
+            )
+        if source == "all":
+            verified_count = sum(1 for m in manifests if statuses.get(m.backup_id) == "verified")
+            self.stdout.write(f"Verified backups: {verified_count} / {len(manifests)}")
 
     def handle(self, *args: Any, **options: Any) -> None:
         action = str(options["action"])
@@ -35,25 +75,17 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f"Backup created: {m.backup_id} ({m.size_bytes} bytes, key={m.key_id})"
                 )
-                return
-            if action == "apply-retention":
+            elif action == "apply-retention":
                 from apps.backups.retention import apply_retention
 
                 deleted = apply_retention()
                 self.stdout.write(f"Retention purged {len(deleted)} backup(s).")
-                return
-            if action == "list":
-                manifests = list_external_backups()
-                if not manifests:
-                    self.stdout.write("No backups found.")
-                    return
-                for m in manifests:
-                    self.stdout.write(
-                        f"{m.backup_id} | {m.created_at} | key={m.key_id} | "
-                        f"{m.size_bytes} B | {m.storage_location}"
-                    )
-                return
-            if action == "restore":
+            elif action == "verify-restore":
+                m = run_restore_verification(backup_id=options["backup_id"])
+                self.stdout.write(f"Verified restore for backup {m.backup_id} (key={m.key_id}).")
+            elif action == "list":
+                self._print_list(str(options["source"]))
+            elif action == "restore":
                 m = restore_backup(
                     target_db_url=str(options["target_database_url"]),
                     backup_id=options["backup_id"],
