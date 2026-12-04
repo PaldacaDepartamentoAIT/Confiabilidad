@@ -83,9 +83,9 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup list` (distinguiendo respaldos verificados de no probados) y `pytest apps/backups/tests/test_restore_verify.py`.
 
 - E-04 Alertas operativas, trazabilidad de ejecuciones y vigilancia de ventanas
-  Tareas: T-008 | Líneas reales: 430 | Rama: feat/respaldos-base-datos-alertas-beat-admin
+  Tareas: T-008 | Líneas reales: 436 | Rama: feat/respaldos-base-datos-alertas-beat-admin
   Cómo probarlo: ejecutar `python manage.py db_backup status`, `python manage.py db_backup check-windows` y `pytest apps/backups/tests/test_alerts_and_windows.py`.
-  Excepción: supera 400 líneas (430 ≤ 500) porque `T-008` conecta las alertas en `services.py` y `retention.py` y expone `status` y `check-windows` en `db_backup.py` para permitir verificación real en consola (`AGENTS.md`) separada de Celery Beat y Admin (`E-04b`).
+  Excepción: supera 400 líneas (436 ≤ 500) porque `T-008` conecta las alertas en `services.py` y `retention.py` y expone `status` y `check-windows` en `db_backup.py` para permitir verificación real en consola (`AGENTS.md`) separada de Celery Beat y Admin (`E-04b`).
 
 - E-04b Tareas Celery Beat, disparo asíncrono CLI y panel Admin de solo lectura
   Tareas: T-009, T-010 | Líneas estimadas: 330 | Rama: feat/respaldos-base-datos-celery-y-admin

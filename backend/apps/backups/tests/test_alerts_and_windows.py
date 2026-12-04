@@ -1,3 +1,4 @@
+import base64
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
@@ -109,7 +110,9 @@ def test_check_overdue_windows_opens_and_resolves_alerts_with_grace() -> None:
 
 def test_services_record_failures_and_cli_status_check_windows(tmp_path: Path) -> None:
     storage = FilesystemBackupStorage(tmp_path / "ext")
+    test_key = "k1:" + base64.b64encode(b"\x01" * 32).decode("ascii")
     with (
+        override_settings(BACKUP_ENCRYPTION_ACTIVE_KEY=test_key),
         patch("apps.backups.services.list_public_tables", return_value=()),
         patch("apps.backups.services.run_pg_dump", side_effect=RuntimeError("pg_dump error")),
         pytest.raises(RuntimeError, match="pg_dump error"),
@@ -121,7 +124,10 @@ def test_services_record_failures_and_cli_status_check_windows(tmp_path: Path) -
             apply_retention_policy=False,
         )
     assert BackupExecution.objects.get(operation="backup").status == "failure"
-    with pytest.raises(BackupOperationError):
+    with (
+        override_settings(BACKUP_ENCRYPTION_ACTIVE_KEY=test_key),
+        pytest.raises(BackupOperationError),
+    ):
         run_restore_verification(storage=storage)
     assert BackupExecution.objects.get(operation="restore_verify").status == "failure"
 
