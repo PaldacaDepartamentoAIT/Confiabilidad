@@ -45,9 +45,10 @@ Estado: aprobado
   Excepción: incluye la conexión de alertas en `services.py` y `retention.py` y los subcomandos `status`/`check-windows` en `db_backup.py` para ofrecer verificación real por consola en `E-04`.
   Decisiones: redactar contraseñas en URLs PostgreSQL mediante regex antes de truncar en `sanitize_error` (Motivo: impedir exposición de credenciales en `BackupExecution`, `BackupAlert` y correos; Confianza: [Cierto]; Reversión: delegar directo a `summarize_error`); abrir alerta de ventana vencida cuando no existe ningún éxito previo dentro del margen (Motivo: detectar instalaciones donde las tareas nunca han llegado a ejecutarse; Confianza: [Probable]; Reversión: exigir al menos una ejecución previa antes de alertar en `check_overdue_windows`).
 
-- [ ] T-009 Implementar tareas Celery (`run_scheduled_backup`, `run_scheduled_restore_verification`, `check_backup_windows`) y panel Admin de solo lectura
+- [x] T-009 Implementar tareas Celery (`run_scheduled_backup`, `run_scheduled_restore_verification`, `check_backup_windows`) y panel Admin de solo lectura
   RF: RF-001, RF-005, RF-006, RF-007, RF-008 | Depende de: T-008 | Archivos: 3
   Hecho cuando: `pytest apps/backups/tests/test_tasks_and_admin.py` pasa verificando ejecución de las tres tareas en worker/eager, permisos de solo lectura en Django Admin para operadores autorizados y visualización de cobertura válida (excluyendo respaldos nunca restaurados) y alertas.
+  Decisiones: excluir respaldos ya purgados (`deleted_from_storage_at__isnull=False`) en `verified_for_recovery` y en `VerifiedRecoveryFilter` (Motivo: evitar presentar como recuperable un respaldo cuya copia externa ya fue eliminada por retención; Confianza: [Cierto]; Reversión: mostrar solo `verification_status == VERIFIED`).
 
 - [ ] T-010 Registrar tareas en `CELERY_BEAT_SCHEDULE` y completar subcomandos CLI (`status`, `check-windows`, `--async`)
   RF: RF-001, RF-005, RF-006, RF-007, RF-008 | Depende de: T-009 | Archivos: 3
