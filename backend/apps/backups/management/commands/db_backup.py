@@ -20,6 +20,8 @@ class Command(BaseCommand):
         sub = parser.add_subparsers(dest="action", required=True)
         sub.add_parser("backup", help="Create and upload a new encrypted backup.")
         sub.add_parser("apply-retention", help="Apply staggered retention policy.")
+        sub.add_parser("status", help="Show last backup/verification executions and open alerts.")
+        sub.add_parser("check-windows", help="Evaluate RPO and restore verification deadlines.")
         verify_cmd = sub.add_parser("verify-restore", help="Verify restore in a clean temp DB.")
         verify_cmd.add_argument("--backup-id", default=None)
         list_cmd = sub.add_parser("list", help="List backups and verification status.")
@@ -67,6 +69,29 @@ class Command(BaseCommand):
             verified_count = sum(1 for m in manifests if statuses.get(m.backup_id) == "verified")
             self.stdout.write(f"Verified backups: {verified_count} / {len(manifests)}")
 
+    def _print_status(self) -> None:
+        from apps.backups.models import BackupAlert, BackupExecution, BackupRecord
+
+        execs = {row.operation: row for row in BackupExecution.objects.all()}
+        for op in BackupExecution.Operation:
+            row = execs.get(op.value)
+            if row is None:
+                self.stdout.write(f"{op.value}: no executions recorded")
+            else:
+                self.stdout.write(
+                    f"{op.value}: {row.status} at {row.finished_at.isoformat()} "
+                    f"(backup={row.backup_id or '-'})"
+                )
+        active = BackupRecord.objects.filter(deleted_from_storage_at__isnull=True)
+        verified = active.filter(
+            verification_status=BackupRecord.VerificationStatus.VERIFIED
+        ).count()
+        open_alerts = list(BackupAlert.objects.filter(resolved_at__isnull=True))
+        self.stdout.write(f"Verified backups: {verified} / {active.count()}")
+        self.stdout.write(f"Open alerts: {len(open_alerts)}")
+        for alert in open_alerts:
+            self.stdout.write(f"- [{alert.condition}] {alert.error_summary}")
+
     def handle(self, *args: Any, **options: Any) -> None:
         action = str(options["action"])
         try:
@@ -83,6 +108,16 @@ class Command(BaseCommand):
             elif action == "verify-restore":
                 m = run_restore_verification(backup_id=options["backup_id"])
                 self.stdout.write(f"Verified restore for backup {m.backup_id} (key={m.key_id}).")
+            elif action == "status":
+                self._print_status()
+            elif action == "check-windows":
+                from apps.backups.alerts import check_overdue_windows
+
+                res = check_overdue_windows()
+                self.stdout.write(
+                    f"RPO overdue: {res['rpo_overdue']} | "
+                    f"Restore verify overdue: {res['restore_verify_overdue']}"
+                )
             elif action == "list":
                 self._print_list(str(options["source"]))
             elif action == "restore":
