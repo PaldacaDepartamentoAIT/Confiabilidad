@@ -17,13 +17,16 @@ Estado: aprobado
   Hecho cuando: `pytest apps/backups/tests/test_storage.py` pasa verificando subida/descarga con limpieza garantizada de temporales, listado cronológico autodescubrible desde destino sin BD interna, verificación `sha256` al descargar y rechazo ante artefacto alterado tanto en almacenamiento local aislado como en cliente S3 simulado.
   Decisiones: alojar `sha256_file` en `apps/core/fingerprints.py` (Motivo: respetar `test_fingerprint_guard.py` sin alterar `huellas-hmac-unificadas`; Confianza: [Cierto]; Reversión: mover a `storage.py` si se ajusta el guardián); escribir el artefacto cifrado antes del manifiesto al subir y borrar el manifiesto antes del artefacto al eliminar (Motivo: garantizar que ningún respaldo incompleto aparezca como autodescubrible; Confianza: [Cierto]; Reversión: cambiar orden en `apps/backups/storage.py`).
 
-- [ ] T-004 Implementar volcado (`pg_dump -Fc`) y restauración segura (`pg_restore`) desde destino externo con salvaguardas de destino
+- [x] T-004 Implementar volcado (`pg_dump -Fc`) y restauración segura (`pg_restore`) desde destino externo con salvaguardas de destino
   RF: RF-002, RF-003, RF-008 | Depende de: T-002, T-003 | Archivos: 2
   Hecho cuando: `pytest apps/backups/tests/test_dump_restore.py` pasa verificando generación cifrada, descubrimiento directo en almacenamiento externo sin consultar BD interna, limpieza de temporales en éxito y fallo, y rechazo por defecto al restaurar sobre BD coincidente con producción o no vacía salvo confirmación explícita.
+  Decisiones: usar `psycopg.connect` sobre `pg_tables` para detectar destino vacío y capturar `expected_tables` (Motivo: evita parsear salida de `psql` y reutiliza `psycopg`; Confianza: [Cierto]; Reversión: sustituir por subproceso `psql`); aislar archivos temporales en `tempfile.TemporaryDirectory` y borrar `.dump` antes de transferir (Motivo: garantizar cero restos en claro en éxito o fallo; Confianza: [Cierto]; Reversión: gestionar `try/finally` manual).
 
-- [ ] T-005 Exponer subcomandos iniciales de `db_backup` (`backup`, `list`, `restore`) y prueba E2E real sobre PostgreSQL en entorno limpio
-  RF: RF-003, RF-005, RF-008 | Depende de: T-004 | Archivos: 3
+- [x] T-005 Exponer subcomandos iniciales de `db_backup` (`backup`, `list`, `restore`) y prueba E2E real sobre PostgreSQL en entorno limpio
+  RF: RF-003, RF-005, RF-008 | Depende de: T-004 | Archivos: 6
   Hecho cuando: `pytest apps/backups/tests/test_cli_backup_restore.py apps/backups/tests/test_e2e_postgres.py` pasa incluyendo un ciclo real de respaldo cifrado con `pg_dump`, listado autodescubrible y restauración completa con `pg_restore` sobre una base PostgreSQL limpia vacía.
+  Excepción: incluye los marcadores vacíos `management/__init__.py` y `management/commands/__init__.py` requeridos por Django y la fijación de `postgresql-client-16` en `.github/workflows/ci.yml` para alinear el cliente de CI con `postgres:16`.
+  Decisiones: ejecutar `Command()` directo en `test_cli_backup_restore.py` y `"db_backup"` por nombre en `test_e2e_postgres.py` (Motivo: permitir ejecución unitaria aislada sin settings y descubrimiento completo en Django; Confianza: [Cierto]; Reversión: pasar `"db_backup"` siempre en ambos tests); fijar `postgresql-client-16` en `.github/workflows/ci.yml` (Motivo: el cliente 17 del runner emite `SET transaction_timeout = 0` incompatible con el servidor `postgres:16` del CI; Confianza: [Cierto]; Reversión: actualizar si el servicio `db` sube a PostgreSQL 17).
 
 - [ ] T-006 Crear modelos operativos (`BackupRecord`, `BackupExecution`, `BackupAlert`), exclusión mutua en Redis y política de retención GFS
   RF: RF-001, RF-004, RF-005 | Depende de: T-004 | Archivos: 4
@@ -62,8 +65,9 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_storage.py` verificando escritura, listado autodescubrible sin BD interna, verificación `sha256` al descargar y limpieza de temporales tras fallo.
 
 - E-02 Volcado, restauración manual en entorno limpio y CLI inicial
-  Tareas: T-004, T-005 | Líneas estimadas: 280 | Rama: feat/respaldos-base-datos-volcado-cli
+  Tareas: T-004, T-005 | Líneas reales: 495 | Rama: feat/respaldos-base-datos-volcado-cli
   Cómo probarlo: ejecutar `python manage.py db_backup backup`, `python manage.py db_backup list --source external`, `python manage.py db_backup restore --target-database-url <CLEAN_DB_URL>` sobre una base PostgreSQL limpia vacía y correr `pytest apps/backups/tests/`.
+  Excepción: supera 400 líneas (495 ≤ 500) porque `T-004` (servicio `pg_dump`/`pg_restore`) y `T-005` (comando `db_backup`, test E2E real y cliente PG 16 en CI) forman la unidad mínima verificable fuera de tests (`AGENTS.md`); dividirlos dejaría una entrega solo de capa de servicio sin comando ejecutable.
 
 - E-03 Inventario interno, exclusión mutua, retención GFS y verificación automática de restauración
   Tareas: T-006, T-007 | Líneas estimadas: 330 | Rama: feat/respaldos-base-datos-retencion-verificacion
