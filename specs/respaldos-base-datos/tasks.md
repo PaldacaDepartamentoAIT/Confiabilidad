@@ -45,13 +45,15 @@ Estado: aprobado
   Excepción: incluye la conexión de alertas en `services.py` y `retention.py` y los subcomandos `status`/`check-windows` en `db_backup.py` para ofrecer verificación real por consola en `E-04`.
   Decisiones: redactar contraseñas en URLs PostgreSQL mediante regex antes de truncar en `sanitize_error` (Motivo: impedir exposición de credenciales en `BackupExecution`, `BackupAlert` y correos; Confianza: [Cierto]; Reversión: delegar directo a `summarize_error`); abrir alerta de ventana vencida cuando no existe ningún éxito previo dentro del margen (Motivo: detectar instalaciones donde las tareas nunca han llegado a ejecutarse; Confianza: [Probable]; Reversión: exigir al menos una ejecución previa antes de alertar en `check_overdue_windows`).
 
-- [ ] T-009 Implementar tareas Celery (`run_scheduled_backup`, `run_scheduled_restore_verification`, `check_backup_windows`) y panel Admin de solo lectura
+- [x] T-009 Implementar tareas Celery (`run_scheduled_backup`, `run_scheduled_restore_verification`, `check_backup_windows`) y panel Admin de solo lectura
   RF: RF-001, RF-005, RF-006, RF-007, RF-008 | Depende de: T-008 | Archivos: 3
   Hecho cuando: `pytest apps/backups/tests/test_tasks_and_admin.py` pasa verificando ejecución de las tres tareas en worker/eager, permisos de solo lectura en Django Admin para operadores autorizados y visualización de cobertura válida (excluyendo respaldos nunca restaurados) y alertas.
+  Decisiones: excluir respaldos ya purgados (`deleted_from_storage_at__isnull=False`) en `verified_for_recovery` y en `VerifiedRecoveryFilter` (Motivo: evitar presentar como recuperable un respaldo cuya copia externa ya fue eliminada por retención; Confianza: [Cierto]; Reversión: mostrar solo `verification_status == VERIFIED`).
 
-- [ ] T-010 Registrar tareas en `CELERY_BEAT_SCHEDULE` y completar subcomandos CLI (`status`, `check-windows`, `--async`)
+- [x] T-010 Registrar tareas en `CELERY_BEAT_SCHEDULE` y completar subcomandos CLI (`status`, `check-windows`, `--async`)
   RF: RF-001, RF-005, RF-006, RF-007, RF-008 | Depende de: T-009 | Archivos: 3
   Hecho cuando: `pytest apps/backups/tests/test_beat_and_cli_status.py` pasa verificando sincronización de las 3 tareas en `DatabaseScheduler`, consulta de `manage.py db_backup status`, evaluación `check-windows` y disparo `--async` hacia Celery, y toda la suite `pytest`, `mypy .`, `ruff check .` y `black --check .` queda en verde.
+  Decisiones: rechazar la combinación `--async` con `--backup-id` en `verify-restore` (Motivo: evitar ejecutar una verificación de otro respaldo cuando el encolado automático está diseñado para operar sin parámetros manuales sobre la cola periódica; Confianza: [Cierto]; Reversión: aceptar `backup_id: str | None = None` en `run_scheduled_restore_verification`).
 
 ## Entregas
 Rama de integración: feat/respaldos-base-datos (los PR de las entregas van contra ella; ver `AGENTS.md`)
@@ -88,7 +90,7 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Excepción: supera 400 líneas (436 ≤ 500) porque `T-008` conecta las alertas en `services.py` y `retention.py` y expone `status` y `check-windows` en `db_backup.py` para permitir verificación real en consola (`AGENTS.md`) separada de Celery Beat y Admin (`E-04b`).
 
 - E-04b Tareas Celery Beat, disparo asíncrono CLI y panel Admin de solo lectura
-  Tareas: T-009, T-010 | Líneas estimadas: 330 | Rama: feat/respaldos-base-datos-celery-y-admin
+  Tareas: T-009, T-010 | Líneas reales: 398 | Rama: feat/respaldos-base-datos-celery-y-admin
   Cómo probarlo: ejecutar `python manage.py db_backup backup --async` y `verify-restore --async` con `worker` y `beat` activos en Compose con intervalos reducidos, consultar `/admin/backups/` y completar la demostración final de restauración en entorno limpio.
 
 ## RF sin tarea
