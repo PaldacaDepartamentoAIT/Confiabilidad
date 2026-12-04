@@ -9,9 +9,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import connections
 from django.http import HttpRequest, JsonResponse
+from django.utils import timezone
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.parsers import JSONParser
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -315,3 +316,29 @@ def _window_fields(request: Request) -> dict[str, Any] | None:
     except (KeyError, TypeError, ValueError):
         return None
     return {"start_at": start_at, "end_at": end_at, "time_zone": time_zone}
+
+
+class AccessView(APIView):
+    """Si el usuario autenticado actual es superadministrador, para decidir
+    qué entrada de navegación mostrar sin tocar `auth/session`."""
+
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        return Response({"is_superuser": bool(request.user.is_superuser)})
+
+
+class NextMaintenanceView(APIView):
+    """La próxima ventana, para el aviso de todos los usuarios autenticados."""
+
+    authentication_classes: list[Any] = [SessionAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        window = MaintenanceWindow.objects.filter(
+            status=MaintenanceWindow.Status.SCHEDULED, start_at__gt=timezone.now()
+        ).first()
+        if window is None:
+            return Response({"window": None})
+        return Response({"window": _window_payload(window)})
