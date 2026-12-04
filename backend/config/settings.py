@@ -276,6 +276,15 @@ PURGE_DISABLED_ACCOUNTS_INTERVAL_SECONDS = env.float(
 MAINTENANCE_ALERT_EMAILS: list[str] = env.list("MAINTENANCE_ALERT_EMAILS", default=[])
 MAINTENANCE_LOCK_TIMEOUT_SECONDS = env.int("MAINTENANCE_LOCK_TIMEOUT_SECONDS", default=3600)
 
+# Intervalos Beat de respaldos automáticos (respaldos-base-datos).
+BACKUP_SCHEDULE_INTERVAL_SECONDS = env.float("BACKUP_SCHEDULE_INTERVAL_SECONDS", default=86400.0)
+BACKUP_RESTORE_TEST_INTERVAL_SECONDS = env.float(
+    "BACKUP_RESTORE_TEST_INTERVAL_SECONDS", default=604800.0
+)
+BACKUP_WINDOW_CHECK_INTERVAL_SECONDS = env.float(
+    "BACKUP_WINDOW_CHECK_INTERVAL_SECONDS", default=3600.0
+)
+
 # Barrido de la bandeja de salida: encola los correos pendientes con el intento vencido (D-14).
 CELERY_BEAT_SCHEDULE = {
     "emails-dispatch-due": {"task": "apps.emails.tasks.dispatch_due", "schedule": 30.0},
@@ -295,6 +304,18 @@ CELERY_BEAT_SCHEDULE = {
     "accounts-purge-disabled-accounts": {
         "task": "apps.accounts.tasks.purge_disabled_accounts",
         "schedule": PURGE_DISABLED_ACCOUNTS_INTERVAL_SECONDS,
+    },
+    "backups-run-automatic": {
+        "task": "apps.backups.tasks.run_scheduled_backup",
+        "schedule": BACKUP_SCHEDULE_INTERVAL_SECONDS,
+    },
+    "backups-run-restore-verify": {
+        "task": "apps.backups.tasks.run_scheduled_restore_verification",
+        "schedule": BACKUP_RESTORE_TEST_INTERVAL_SECONDS,
+    },
+    "backups-check-overdue-windows": {
+        "task": "apps.backups.tasks.check_backup_windows",
+        "schedule": BACKUP_WINDOW_CHECK_INTERVAL_SECONDS,
     },
 }
 
@@ -324,13 +345,6 @@ AUDIT_HASH_SECRET = env("AUDIT_HASH_SECRET", default="") or (
 )
 
 # Respaldos automáticos cifrados de base de datos (respaldos-base-datos).
-BACKUP_SCHEDULE_INTERVAL_SECONDS = env.float("BACKUP_SCHEDULE_INTERVAL_SECONDS", default=86400.0)
-BACKUP_RESTORE_TEST_INTERVAL_SECONDS = env.float(
-    "BACKUP_RESTORE_TEST_INTERVAL_SECONDS", default=604800.0
-)
-BACKUP_WINDOW_CHECK_INTERVAL_SECONDS = env.float(
-    "BACKUP_WINDOW_CHECK_INTERVAL_SECONDS", default=3600.0
-)
 BACKUP_RPO_GRACE_SECONDS = env.int("BACKUP_RPO_GRACE_SECONDS", default=3600)
 BACKUP_RESTORE_TEST_GRACE_SECONDS = env.int("BACKUP_RESTORE_TEST_GRACE_SECONDS", default=14400)
 BACKUP_LOCK_TIMEOUT_SECONDS = env.int("BACKUP_LOCK_TIMEOUT_SECONDS", default=7200)
