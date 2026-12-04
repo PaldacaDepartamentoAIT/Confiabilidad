@@ -150,12 +150,18 @@ Secretos:
   `specs/<feature>/entregas/E-XX-<descripcion>/resumen.md` (la descripción es el sufijo de su rama)
   con **qué se hizo**, las **tareas** que la completaron (ID, título y commit; el detalle sigue en
   `tasks.md` y no se copia), **cómo ejecutarlo y probarlo** (pasos concretos y ejecutables, como en
-  el resumen de la feature), sus líneas reales y su PR cuando exista. Si durante la entrega surgió un
-  concepto que generó dudas, se explica también en su **"Marco teórico"**. Cuando algo de la entrega
-  cambie (por ejemplo, en la revisión de su PR), actualiza su resumen.
+  el resumen de la feature), sus líneas reales y su PR cuando exista. **La sección de cómo probarlo
+  debe incluir obligatoriamente al menos una verificación de funcionalidad real que no sea la suite
+  de tests: un management command con su salida esperada, una llamada documentada a httpie/curl con
+  la respuesta esperada, o algo visible en el navegador o la app (interfaz o consola). Ejecutar
+  solo tests automatizados no basta como demostración; si una entrega no puede ofrecer ninguna
+  verificación real, hay que replantearla: es señal de que quedó cortada por capas.** Si durante la
+  entrega surgió un concepto que generó dudas, se explica también en su **"Marco teórico"**. Cuando
+  algo de la entrega cambie (por ejemplo, en la revisión de su PR), actualiza su resumen.
 - **Tamaño de los PR.** Cada PR es una entrega: un incremento que el usuario puede probar por sí
-  mismo (`pytest`, un management command, httpie/curl o la UI) y que no supera
-  `sdd.max_lineas_pr`. Si la feature no cabe en un PR, `sdd-tareas` agrupa sus tareas en entregas
+  mismo, y toda entrega incluye obligatoriamente una verificación de funcionalidad real — un
+  management command, una llamada httpie/curl, algo visible en el navegador o la app, o una consola
+  CMD — no solo la suite de tests (`pytest`); no supera `sdd.max_lineas_pr`. Si la feature no cabe en un PR, `sdd-tareas` agrupa sus tareas en entregas
   (`E-01`, `E-02`…), cada una con su rama y su PR. Cada entrega es un *vertical slice* (corte
   vertical): atraviesa todas las capas que necesita (modelo, servicio, API y, si aplica, UI) para
   que un comportamiento funcione de extremo a extremo. Nunca se divide por capas horizontales (un
