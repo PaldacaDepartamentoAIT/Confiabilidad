@@ -1,6 +1,7 @@
 # Entrega E-01c · Almacenamiento externo aislado (`S3` y `filesystem`) con manifiesto autodescubrible
 
-Rama: `feat/respaldos-base-datos-almacen-externo` · PR: pendiente ·
+Rama: `feat/respaldos-base-datos-almacen-externo` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#173](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/173) ·
 Líneas de código y tests: 390 (límite: 400).
 
 ## Qué se hizo
