@@ -17,9 +17,10 @@ Estado: aprobado
   Hecho cuando: `pytest apps/backups/tests/test_storage.py` pasa verificando subida/descarga con limpieza garantizada de temporales, listado cronológico autodescubrible desde destino sin BD interna, verificación `sha256` al descargar y rechazo ante artefacto alterado tanto en almacenamiento local aislado como en cliente S3 simulado.
   Decisiones: alojar `sha256_file` en `apps/core/fingerprints.py` (Motivo: respetar `test_fingerprint_guard.py` sin alterar `huellas-hmac-unificadas`; Confianza: [Cierto]; Reversión: mover a `storage.py` si se ajusta el guardián); escribir el artefacto cifrado antes del manifiesto al subir y borrar el manifiesto antes del artefacto al eliminar (Motivo: garantizar que ningún respaldo incompleto aparezca como autodescubrible; Confianza: [Cierto]; Reversión: cambiar orden en `apps/backups/storage.py`).
 
-- [ ] T-004 Implementar volcado (`pg_dump -Fc`) y restauración segura (`pg_restore`) desde destino externo con salvaguardas de destino
+- [x] T-004 Implementar volcado (`pg_dump -Fc`) y restauración segura (`pg_restore`) desde destino externo con salvaguardas de destino
   RF: RF-002, RF-003, RF-008 | Depende de: T-002, T-003 | Archivos: 2
   Hecho cuando: `pytest apps/backups/tests/test_dump_restore.py` pasa verificando generación cifrada, descubrimiento directo en almacenamiento externo sin consultar BD interna, limpieza de temporales en éxito y fallo, y rechazo por defecto al restaurar sobre BD coincidente con producción o no vacía salvo confirmación explícita.
+  Decisiones: usar `psycopg.connect` sobre `pg_tables` para detectar destino vacío y capturar `expected_tables` (Motivo: evita parsear salida de `psql` y reutiliza `psycopg`; Confianza: [Cierto]; Reversión: sustituir por subproceso `psql`); aislar archivos temporales en `tempfile.TemporaryDirectory` y borrar `.dump` antes de transferir (Motivo: garantizar cero restos en claro en éxito o fallo; Confianza: [Cierto]; Reversión: gestionar `try/finally` manual).
 
 - [ ] T-005 Exponer subcomandos iniciales de `db_backup` (`backup`, `list`, `restore`) y prueba E2E real sobre PostgreSQL en entorno limpio
   RF: RF-003, RF-005, RF-008 | Depende de: T-004 | Archivos: 3
