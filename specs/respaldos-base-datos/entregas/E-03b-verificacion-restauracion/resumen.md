@@ -1,6 +1,7 @@
 # Entrega E-03b · Prueba periódica automática de restauración en entorno limpio con fallback
 
-Rama: `feat/respaldos-base-datos-verificacion-restauracion` · PR: pendiente ·
+Rama: `feat/respaldos-base-datos-verificacion-restauracion` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#196](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/196) ·
 Líneas de código y tests: 361 (límite: 400).
 
 ## Qué se hizo
