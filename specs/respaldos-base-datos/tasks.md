@@ -28,10 +28,11 @@ Estado: aprobado
   Excepción: incluye los marcadores vacíos `management/__init__.py` y `management/commands/__init__.py` requeridos por Django y la fijación de `postgresql-client-16` en `.github/workflows/ci.yml` para alinear el cliente de CI con `postgres:16`.
   Decisiones: ejecutar `Command()` directo en `test_cli_backup_restore.py` y `"db_backup"` por nombre en `test_e2e_postgres.py` (Motivo: permitir ejecución unitaria aislada sin settings y descubrimiento completo en Django; Confianza: [Cierto]; Reversión: pasar `"db_backup"` siempre en ambos tests); fijar `postgresql-client-16` en `.github/workflows/ci.yml` (Motivo: el cliente 17 del runner emite `SET transaction_timeout = 0` incompatible con el servidor `postgres:16` del CI; Confianza: [Cierto]; Reversión: actualizar si el servicio `db` sube a PostgreSQL 17).
 
-- [ ] T-006 Crear modelos operativos (`BackupRecord`, `BackupExecution`, `BackupAlert`), exclusión mutua en Redis y política de retención GFS
-  RF: RF-001, RF-004, RF-005 | Depende de: T-004 | Archivos: 4
+- [x] T-006 Crear modelos operativos (`BackupRecord`, `BackupExecution`, `BackupAlert`), exclusión mutua en Redis y política de retención GFS
+  RF: RF-001, RF-004, RF-005 | Depende de: T-004 | Archivos: 8
   Hecho cuando: `pytest apps/backups/tests/test_models_and_retention.py` pasa verificando migración inicial, serialización mediante bloqueo Redis entre respaldo y retención, retención escalonada (`7d/4w/3m`), protección invariable del último respaldo `verified` y conservación de copias válidas antiguas si no existe una copia válida/verificada más reciente que las sustituya.
-  Excepción: la migración inicial `apps/backups/migrations/0001_initial.py` acompaña obligatoriamente a `apps/backups/models.py` junto con `apps/backups/retention.py` y sus tests.
+  Excepción: la migración inicial `apps/backups/migrations/0001_initial.py` acompaña obligatoriamente a `apps/backups/models.py` junto con `retention.py`, la conexión de bloqueo/registro en `services.py` (`test_dump_restore.py`) y el subcomando `apply-retention` en `db_backup.py` para ofrecer verificación real en consola en `E-03`.
+  Decisiones: usar recursión corta `create_backup(..., use_lock=False)` bajo `backup_and_retention_lock()` (Motivo: serializar respaldos y purgas en Redis sin duplicar el cuerpo ni reidentar el código existente; Confianza: [Cierto]; Reversión: extraer helper privado); proteger al menos la copia válida más reciente si aún no existe ningún respaldo `verified` (Motivo: impedir borrado total antes de la primera verificación; Confianza: [Cierto]; Reversión: ajustar `select_retained_backup_ids` en `retention.py`).
 
 - [ ] T-007 Implementar prueba periódica de restauración en base vacía temporal con fallback y subcomandos `verify-restore` y `apply-retention`
   RF: RF-004, RF-005, RF-006, RF-008 | Depende de: T-005, T-006 | Archivos: 3
@@ -69,9 +70,14 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `python manage.py db_backup backup`, `python manage.py db_backup list --source external`, `python manage.py db_backup restore --target-database-url <CLEAN_DB_URL>` sobre una base PostgreSQL limpia vacía y correr `pytest apps/backups/tests/`.
   Excepción: supera 400 líneas (495 ≤ 500) porque `T-004` (servicio `pg_dump`/`pg_restore`) y `T-005` (comando `db_backup`, test E2E real y cliente PG 16 en CI) forman la unidad mínima verificable fuera de tests (`AGENTS.md`); dividirlos dejaría una entrega solo de capa de servicio sin comando ejecutable.
 
-- E-03 Inventario interno, exclusión mutua, retención GFS y verificación automática de restauración
-  Tareas: T-006, T-007 | Líneas estimadas: 330 | Rama: feat/respaldos-base-datos-retencion-verificacion
-  Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup apply-retention` y `pytest apps/backups/tests/` comprobando distinción de respaldos verificados, fallback ante respaldo corrupto, protección del último verificado y limpieza del entorno temporal.
+- E-03 Inventario interno, exclusión mutua en Redis y retención escalonada GFS
+  Tareas: T-006 | Líneas reales: 487 | Rama: feat/respaldos-base-datos-retencion-verificacion
+  Cómo probarlo: ejecutar `python manage.py migrate`, `python manage.py db_backup backup`, `python manage.py db_backup apply-retention` y `pytest apps/backups/tests/test_models_and_retention.py`.
+  Excepción: supera 400 líneas (487 ≤ 500) porque incluye la migración autogenerada `0001_initial.py` (114 líneas) junto con los modelos, retención GFS, bloqueo Redis, sincronización en `services.py` y el subcomando CLI `apply-retention` necesario para verificación real en consola (`AGENTS.md`).
+
+- E-03b Prueba periódica automática de restauración en entorno limpio con fallback
+  Tareas: T-007 | Líneas estimadas: 250 | Rama: feat/respaldos-base-datos-verificacion-restauracion
+  Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup list` (distinguiendo respaldos verificados de no probados) y `pytest apps/backups/tests/test_restore_verify.py`.
 
 - E-04 Alertas operativas, vigilancia de ventanas, Celery Beat y panel Admin
   Tareas: T-008, T-009, T-010 | Líneas estimadas: 340 | Rama: feat/respaldos-base-datos-alertas-beat-admin
