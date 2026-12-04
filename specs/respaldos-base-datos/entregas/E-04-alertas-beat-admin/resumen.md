@@ -1,6 +1,7 @@
 # Entrega E-04 · Alertas operativas, trazabilidad de ejecuciones y vigilancia de ventanas
 
-Rama: `feat/respaldos-base-datos-alertas-beat-admin` · PR: pendiente ·
+Rama: `feat/respaldos-base-datos-alertas-beat-admin` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#197](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/197) ·
 Líneas de código y tests: 436 (límite: 400; excepción hasta 500 justificada en `tasks.md` por conectar alertas en servicios/retención y exponer `status`/`check-windows` en CLI).
 
 ## Qué se hizo
