@@ -40,7 +40,15 @@ si no hay ninguna programada.
 
 ## PR
 
-Pendiente: a la espera de que el usuario verifique la suite en el VPS.
+PR #191, fusionado en `feat/observabilidad-y-disponibilidad` el 2026-12-03.
+
+## Mutante
+
+Mutante: en `NextMaintenanceView.get`, eliminar el filtro
+`start_at__gt=timezone.now()` (devolver también ventanas ya iniciadas).
+Resultado: **muerto** — `test_next_window_is_visible_to_authenticated_users`
+falla en cuanto la ventana programada entra en su tramo iniciado, y el aviso
+dejaría de retirarse al comenzar, que es justo lo que RF-016 exige.
 
 ## Marco teórico
 

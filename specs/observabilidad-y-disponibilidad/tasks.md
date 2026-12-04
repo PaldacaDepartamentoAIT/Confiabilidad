@@ -157,7 +157,7 @@ Estado: aprobado
   RF: RF-015 | Depende de: T-037 | Archivos: 3
   Hecho cuando: `test_maintenance_api.py` crea, edita y cancela con permisos y conserva el estado anterior ante rechazo.
 
-- [ ] T-039 APIs de acceso y próxima ventana
+- [x] T-039 APIs de acceso y próxima ventana
   RF: RF-015, RF-016, RF-018 | Depende de: T-038 | Archivos: 3
   Hecho cuando: `test_observability_access_api.py` distingue superadministradores y devuelve la próxima ventana a autenticados.
 
