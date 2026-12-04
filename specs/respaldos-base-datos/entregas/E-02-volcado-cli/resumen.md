@@ -1,7 +1,7 @@
 # Entrega E-02 · Volcado, restauración manual en entorno limpio y CLI inicial
 
 Rama: `feat/respaldos-base-datos-volcado-cli` · PR: pendiente ·
-Líneas de código y tests: 491 (límite: 400; excepción hasta 500 justificada en `tasks.md` por agrupar servicio y CLI verificable sin cortar por capas).
+Líneas de código y tests: 495 (límite: 400; excepción hasta 500 justificada en `tasks.md` por agrupar servicio y CLI verificable sin cortar por capas).
 
 ## Qué se hizo
 - **Servicio de volcado y restauración segura** (`RF-002`, `RF-003`, `RF-008`): se creó `backend/apps/backups/services.py` con `create_backup`, `list_external_backups` y `restore_backup`.

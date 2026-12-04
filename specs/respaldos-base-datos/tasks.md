@@ -65,9 +65,9 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `pytest --no-cov apps/backups/tests/test_storage.py` verificando escritura, listado autodescubrible sin BD interna, verificación `sha256` al descargar y limpieza de temporales tras fallo.
 
 - E-02 Volcado, restauración manual en entorno limpio y CLI inicial
-  Tareas: T-004, T-005 | Líneas reales: 491 | Rama: feat/respaldos-base-datos-volcado-cli
+  Tareas: T-004, T-005 | Líneas reales: 495 | Rama: feat/respaldos-base-datos-volcado-cli
   Cómo probarlo: ejecutar `python manage.py db_backup backup`, `python manage.py db_backup list --source external`, `python manage.py db_backup restore --target-database-url <CLEAN_DB_URL>` sobre una base PostgreSQL limpia vacía y correr `pytest apps/backups/tests/`.
-  Excepción: supera 400 líneas (491 ≤ 500) porque `T-004` (servicio `pg_dump`/`pg_restore`) y `T-005` (comando `db_backup`, test E2E real y cliente PG 16 en CI) forman la unidad mínima verificable fuera de tests (`AGENTS.md`); dividirlos dejaría una entrega solo de capa de servicio sin comando ejecutable.
+  Excepción: supera 400 líneas (495 ≤ 500) porque `T-004` (servicio `pg_dump`/`pg_restore`) y `T-005` (comando `db_backup`, test E2E real y cliente PG 16 en CI) forman la unidad mínima verificable fuera de tests (`AGENTS.md`); dividirlos dejaría una entrega solo de capa de servicio sin comando ejecutable.
 
 - E-03 Inventario interno, exclusión mutua, retención GFS y verificación automática de restauración
   Tareas: T-006, T-007 | Líneas estimadas: 330 | Rama: feat/respaldos-base-datos-retencion-verificacion
