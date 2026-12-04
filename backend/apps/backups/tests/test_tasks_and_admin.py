@@ -112,10 +112,12 @@ def test_backup_admins_are_read_only_and_distinguish_verified_coverage() -> None
     assert rec_admin.verified_for_recovery(purged) is False
     assert alert_admin.open_state(open_alert) is True
 
-    cov_yes = VerifiedRecoveryFilter(req, {"verified_for_recovery": "yes"}, BackupRecord, rec_admin)
+    cov_yes = VerifiedRecoveryFilter(
+        req, {"verified_for_recovery": ["yes"]}, BackupRecord, rec_admin
+    )
     assert list(cov_yes.queryset(req, BackupRecord.objects.all())) == [ver]
-    cov_no = VerifiedRecoveryFilter(req, {"verified_for_recovery": "no"}, BackupRecord, rec_admin)
+    cov_no = VerifiedRecoveryFilter(req, {"verified_for_recovery": ["no"]}, BackupRecord, rec_admin)
     assert set(cov_no.queryset(req, BackupRecord.objects.all())) == {pend, purged}
 
-    open_flt = AlertStateFilter(req, {"state": "open"}, BackupAlert, alert_admin)
+    open_flt = AlertStateFilter(req, {"state": ["open"]}, BackupAlert, alert_admin)
     assert list(open_flt.queryset(req, BackupAlert.objects.all())) == [open_alert]

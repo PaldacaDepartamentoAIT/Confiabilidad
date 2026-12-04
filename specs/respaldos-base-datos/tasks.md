@@ -90,7 +90,7 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Excepción: supera 400 líneas (436 ≤ 500) porque `T-008` conecta las alertas en `services.py` y `retention.py` y expone `status` y `check-windows` en `db_backup.py` para permitir verificación real en consola (`AGENTS.md`) separada de Celery Beat y Admin (`E-04b`).
 
 - E-04b Tareas Celery Beat, disparo asíncrono CLI y panel Admin de solo lectura
-  Tareas: T-009, T-010 | Líneas reales: 396 | Rama: feat/respaldos-base-datos-celery-y-admin
+  Tareas: T-009, T-010 | Líneas reales: 398 | Rama: feat/respaldos-base-datos-celery-y-admin
   Cómo probarlo: ejecutar `python manage.py db_backup backup --async` y `verify-restore --async` con `worker` y `beat` activos en Compose con intervalos reducidos, consultar `/admin/backups/` y completar la demostración final de restauración en entorno limpio.
 
 ## RF sin tarea
