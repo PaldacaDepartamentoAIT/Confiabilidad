@@ -84,9 +84,8 @@ def test_backup_admins_are_read_only_and_distinguish_verified_coverage() -> None
         condition=BackupAlert.Condition.RPO_OVERDUE, error_summary="old", resolved_at=now
     )
 
-    User = get_user_model()
-    staff = User.objects.create_user(
-        email="ops@example.com", password="VeryStrongPassword123!", is_staff=True
+    staff = get_user_model().objects.create_user(
+        "ops@x.com", "Ops-Pass1!", name="Ops", birthdate="1990-01-01", country="ES", is_staff=True
     )
     perms = Permission.objects.filter(
         content_type__app_label="backups",
