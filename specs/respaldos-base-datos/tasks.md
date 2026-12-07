@@ -62,7 +62,7 @@ Estado: aprobado
   Hecho cuando: `test_alerts_and_windows.py` reproduce y verifica todos los casos anteriores (usando `sanitize_error` en `services.py`, logging en `_evaluate_deadline` y referencia estable del último respaldo exitoso para RPO en `alerts.py`) y la suite completa sigue en verde.
   Decisiones: tomar `max(last_exec.finished_at, last_record.created_at)` en `check_overdue_windows` excluyendo registros `FAILED` o purgados (Motivo: conservar la referencia del último respaldo exitoso ante un fallo posterior sin añadir tabla ni migración de historial de ejecuciones; Confianza: [Cierto]; Reversión: añadir columna `last_success_at` en `BackupExecution`).
 
-- [ ] T-012 Corrección: Probar verificación real de restauración en BD temporal e integridad referencial sin mockear `_check_restored_integrity`
+- [x] T-012 Corrección: Probar verificación real de restauración en BD temporal e integridad referencial sin mockear `_check_restored_integrity`
   Tipo: corrección | Origen: validación de RF-006
   RF: RF-006 | Depende de: — | Archivos: 2
   Causa: `test_restore_verify.py` mockea `_create_temp_database`, `_drop_temp_database`, `run_pg_restore`, `list_public_tables` y `_check_restored_integrity`, y `test_e2e_postgres.py` no ejecuta `verify-restore`, dejando sin cobertura las líneas 249-289 y 376-388 de `services.py`.
