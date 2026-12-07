@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
+from django.utils.translation import gettext_lazy as _
 
 from apps.backups.crypto import BackupCryptoError
 from apps.backups.services import (
@@ -18,12 +19,14 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: CommandParser) -> None:
         sub = parser.add_subparsers(dest="action", required=True)
-        sub.add_parser("backup", help="Create and upload a new encrypted backup.")
+        backup_cmd = sub.add_parser("backup", help="Create and upload a new encrypted backup.")
+        backup_cmd.add_argument("--async", dest="run_async", action="store_true")
         sub.add_parser("apply-retention", help="Apply staggered retention policy.")
         sub.add_parser("status", help="Show last backup/verification executions and open alerts.")
         sub.add_parser("check-windows", help="Evaluate RPO and restore verification deadlines.")
         verify_cmd = sub.add_parser("verify-restore", help="Verify restore in a clean temp DB.")
         verify_cmd.add_argument("--backup-id", default=None)
+        verify_cmd.add_argument("--async", dest="run_async", action="store_true")
         list_cmd = sub.add_parser("list", help="List backups and verification status.")
         list_cmd.add_argument("--source", choices=("external", "db", "all"), default="external")
         restore_cmd = sub.add_parser("restore", help="Restore an encrypted backup to a target DB.")
@@ -96,18 +99,34 @@ class Command(BaseCommand):
         action = str(options["action"])
         try:
             if action == "backup":
-                m = create_backup()
-                self.stdout.write(
-                    f"Backup created: {m.backup_id} ({m.size_bytes} bytes, key={m.key_id})"
-                )
+                if options.get("run_async"):
+                    from apps.backups.tasks import run_scheduled_backup
+
+                    async_res = run_scheduled_backup.delay()
+                    self.stdout.write(f"Enqueued backup task: {async_res.id}")
+                else:
+                    m = create_backup()
+                    self.stdout.write(
+                        f"Backup created: {m.backup_id} ({m.size_bytes} bytes, key={m.key_id})"
+                    )
             elif action == "apply-retention":
                 from apps.backups.retention import apply_retention
 
                 deleted = apply_retention()
                 self.stdout.write(f"Retention purged {len(deleted)} backup(s).")
             elif action == "verify-restore":
-                m = run_restore_verification(backup_id=options["backup_id"])
-                self.stdout.write(f"Verified restore for backup {m.backup_id} (key={m.key_id}).")
+                if options.get("run_async"):
+                    if options["backup_id"] is not None:
+                        raise CommandError(_("--async cannot be combined with --backup-id."))
+                    from apps.backups.tasks import run_scheduled_restore_verification
+
+                    async_res = run_scheduled_restore_verification.delay()
+                    self.stdout.write(f"Enqueued restore verification task: {async_res.id}")
+                else:
+                    m = run_restore_verification(backup_id=options["backup_id"])
+                    self.stdout.write(
+                        f"Verified restore for backup {m.backup_id} (key={m.key_id})."
+                    )
             elif action == "status":
                 self._print_status()
             elif action == "check-windows":
