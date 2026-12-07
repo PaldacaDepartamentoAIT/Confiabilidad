@@ -1,0 +1,108 @@
+# Tareas: cambio-contrasena-flujo
+Estado: aprobado
+
+- [ ] T-001 Configuración de límites de frecuencia y periodicidad del restablecimiento
+  RF: RF-018, RF-019, RF-023 | Depende de: — | Archivos: 3 (`backend/config/settings.py`, `backend/apps/accounts/conf.py`, `backend/apps/accounts/tests/test_password_reset_conf.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_conf.py` pasa comprobando valores por defecto, lectura desde entorno y rechazo de valores menores que 1.
+
+- [ ] T-002 Contadores independientes de frecuencia y mensaje neutro en backend
+  RF: RF-018, RF-019, RF-022 | Depende de: T-001 | Archivos: 3 (`backend/apps/accounts/throttling.py`, `backend/apps/accounts/api/messages.py`, `backend/apps/accounts/tests/test_password_reset_throttling.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_throttling.py` pasa comprobando contadores separados del registro (`email+ip`, `ip` e `ip` del flujo) y el mensaje neutro en `es`, `pt-BR` y `en`.
+
+- [ ] T-003 Endpoint público de solicitud de restablecimiento (web y app)
+  RF: RF-002, RF-003, RF-018, RF-021, RF-022 | Depende de: T-002 | Archivos: 3 (`backend/apps/accounts/api/password_reset_views.py`, `backend/apps/accounts/api/urls.py`, `backend/apps/accounts/tests/test_password_reset_start_api.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_start_api.py` pasa verificando `202` neutro con `public_id` para cuenta activa, inactiva e inexistente (sin crear `PasswordResetRequest` en los dos últimos), rechazo de formato inválido, límites `429`, CSRF en web y exención en app.
+
+- [ ] T-004 Helpers compartidos de flujo y servicio API en `password_reset.py`
+  RF: RF-006, RF-007, RF-008, RF-009, RF-010, RF-012, RF-013, RF-014, RF-017 | Depende de: T-001 | Archivos: 3 (`backend/apps/accounts/processes.py`, `backend/apps/accounts/password_reset.py`, `backend/apps/accounts/tests/test_password_reset_flow_service.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_service.py apps/accounts/tests/test_password_reset_service.py apps/accounts/tests/test_password_reset_command.py` pasan verificando `status` con `resend_in=0` inicial en solicitud y plaza, `verify_code` reaceptando código validado, `resend_code` con espera/tope, `complete_with_code` exigiendo y conservando código ante fallo de política, y consola intacta.
+
+- [ ] T-005 Tarea de reenvío del flujo y generalización del límite en `_FlowView`
+  RF: RF-010, RF-019 | Depende de: T-004 | Archivos: 3 (`backend/apps/accounts/tasks.py`, `backend/apps/accounts/api/flow_views.py`, `backend/apps/accounts/tests/test_password_reset_flow_tasks.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_tasks.py apps/accounts/tests/test_registration_flow_api.py` pasan verificando `reissue_password_reset_flow_code` con `keep_deadline=True` y la parametrización del comprobador de IP en `_FlowView`.
+
+- [ ] T-006 Endpoints públicos de estado, verificación, reenvío y compleción (web y app)
+  RF: RF-006, RF-007, RF-008, RF-009, RF-010, RF-012, RF-013, RF-014, RF-016, RF-019, RF-021, RF-022 | Depende de: T-003, T-005 | Archivos: 3 (`backend/apps/accounts/api/password_reset_views.py`, `backend/apps/accounts/api/urls.py`, `backend/apps/accounts/tests/test_password_reset_flow_api.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_api.py` pasa verificando `status`, `verify`, `resend` y `complete` en web (CSRF) y app (sin CSRF), 3 idiomas, `404` para IDs desconocidos, `429` por IP (sin contar `status`), errores de política de contraseña sin gastar intentos y cierre total de sesiones web/app más `UserSession`.
+
+- [ ] T-007 Suite de equivalencia estricta entre solicitud real y plaza en la API
+  RF: RF-003, RF-016, RF-017 | Depende de: T-006 | Archivos: 1 (`backend/apps/accounts/tests/test_password_reset_flow_equivalence.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_equivalence.py` pasa comprobando igualdad exacta de estado HTTP, cuerpo, cabeceras, cookies y número de consultas a BD (`assertNumQueries`) en `status`, `verify`, `resend`, `complete`, bloqueo tras 5 intentos, tope de 5 reenvíos y reemplazo repetido.
+
+- [ ] T-008 Servicio y tarea Celery de limpieza programada de solicitudes y plazas
+  RF: RF-017, RF-020, RF-023 | Depende de: T-004 | Archivos: 3 (`backend/apps/accounts/password_reset.py`, `backend/apps/accounts/tasks.py`, `backend/apps/accounts/tests/test_password_reset_purge_stale.py`)
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_purge_stale.py` pasa verificando que `purge_stale` y `purge_stale_password_resets` borran en la misma operación solicitudes y plazas 24 h después de caducar su último código sin afectar al registro.
+
+- [ ] T-009 Registro en mantenimiento, migración de `core` y programación horaria en Beat
+  RF: RF-020 | Depende de: T-008 | Archivos: 5 (`backend/apps/core/models.py`, `backend/apps/core/migrations/0004_alter_maintenancetask_task_name.py`, `backend/apps/core/management/commands/maintenance_tasks.py`, `backend/config/settings.py`, `backend/apps/core/tests/test_maintenance_tasks.py`)
+  Hecho cuando: `python manage.py makemigrations --check --dry-run` no detecta cambios pendientes y `pytest apps/core/tests/test_maintenance_tasks.py apps/core/tests/test_maintenance_command.py` pasan ejecutando `purge_stale_password_resets` y su programación en Beat.
+  Excepción: Supera 3 archivos porque dar de alta una tarea periódica de mantenimiento exige añadir su clave en `MaintenanceTaskName`, generar la migración de `choices` en `core`, registrarla en `TASK_PATHS` y `CELERY_BEAT_SCHEDULE`, y cubrirla en el test de mantenimiento.
+
+- [ ] T-010 Extracción de utilidades y verificación de código compartida en `frontend/src/flows/`
+  RF: RF-006, RF-007, RF-009, RF-010 | Depende de: — | Archivos: 3 (`frontend/src/flows/flowHelpers.ts`, `frontend/src/flows/CodeVerifyForm.tsx`, `frontend/src/flows/CodeVerifyForm.test.tsx`)
+  Hecho cuando: `pnpm --filter frontend test` pasa probando `hasCsrfCookie`, `minutesAndSeconds` y `CodeVerifyForm` (envío, error bajo campo, consulta de bloqueo tras 5.º intento y cuenta atrás de `429`).
+
+- [ ] T-011 Formulario compartido de nueva contraseña y reconexión del flujo de registro
+  RF: RF-013 | Depende de: T-010 | Archivos: 3 (`frontend/src/flows/NewPasswordForm.tsx`, `frontend/src/registration/VerifyPage.tsx`, `frontend/src/registration/PasswordStep.tsx`)
+  Hecho cuando: `pnpm --filter frontend test` pasa por completo (incluida la suite existente de `VerifyPage.test.tsx`) utilizando los componentes compartidos de `frontend/src/flows/`.
+
+- [ ] T-012 Cliente HTTP y traducciones multiidioma de restablecimiento en frontend
+  RF: RF-004, RF-006, RF-007, RF-010, RF-012, RF-021, RF-022 | Depende de: T-006 | Archivos: 4 (`frontend/src/api/passwordReset.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/pt-BR.ts`, `frontend/src/i18n/locales/en.ts`)
+  Hecho cuando: `pnpm --filter frontend typecheck` y `pnpm --filter frontend test src/i18n/` pasan con simetría completa de claves en los tres idiomas.
+  Excepción: Supera 3 archivos porque las traducciones del proyecto mantienen un archivo separado por cada idioma (`es`, `pt-BR`, `en`) cuya simetría exige actualizarlos a la vez junto al cliente tipado.
+
+- [ ] T-013 Enlace de restablecimiento en la pantalla de inicio de sesión (`/login`)
+  RF: RF-001 | Depende de: T-012 | Archivos: 2 (`frontend/src/auth/LoginPage.tsx`, `frontend/src/auth/LoginPage.test.tsx`)
+  Hecho cuando: `pnpm --filter frontend test src/auth/LoginPage.test.tsx` pasa comprobando el enlace «¿Olvidaste tu contraseña?» hacia `/password-reset` conforme a `docs/identidad-visual.md`.
+
+- [ ] T-014 Pantallas de solicitud (`/password-reset`) y confirmación (`/password-reset/done`)
+  RF: RF-001, RF-002, RF-004, RF-015, RF-024 | Depende de: T-012 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetRequestPage.tsx`, `frontend/src/passwordReset/PasswordResetRequestPage.test.tsx`, `frontend/src/passwordReset/PasswordResetDonePage.tsx`)
+  Hecho cuando: `pnpm --filter frontend test src/passwordReset/PasswordResetRequestPage.test.tsx` pasa verificando validación en cliente/servidor con foco al campo, mensaje general en fallo de red, redirección a `/password-reset/continue#<public_id>` tras `202` y enlace de regreso a `/login`.
+
+- [ ] T-015 Pantalla de verificación y nueva contraseña (`/password-reset/continue`) y rutas en `App.tsx`
+  RF: RF-001, RF-005, RF-006, RF-007, RF-008, RF-011, RF-013, RF-015, RF-016, RF-021 | Depende de: T-011, T-013, T-014 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetVerifyPage.tsx`, `frontend/src/passwordReset/PasswordResetVerifyPage.test.tsx`, `frontend/src/App.tsx`)
+  Hecho cuando: `pnpm --filter frontend test` pasa verificando las rutas `/password-reset`, `/password-reset/continue` y `/password-reset/done`, ausencia absoluta del correo electrónico en verificación y nueva contraseña, temporizador de 15 min, conservación del código solo en memoria, cierre de sesión/credencial local al completar y navegación a `/password-reset/done`.
+
+- [ ] T-016 Redirección con sesión activa, límites `429` en solicitud y pruebas de navegación en `App`
+  RF: RF-001, RF-002, RF-015, RF-022, RF-024 | Depende de: T-015 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetRequestPage.tsx`, `frontend/src/passwordReset/PasswordResetRequestPage.test.tsx`, `frontend/src/App.test.tsx`)
+  Hecho cuando: `pnpm --filter frontend test` pasa comprobando redirección desde `/password-reset` si hay sesión válida, cuenta atrás `429` conservando el correo escrito en solicitud, acceso abierto a `/password-reset/continue` con sesión previa, descarte de sesión al completar y recarga estable en `/password-reset/done`.
+
+- [ ] T-017 Reenvíos, bloqueo tras 5 intentos, caducidad, `429` y accesibilidad/i18n en verificación
+  RF: RF-005, RF-006, RF-008, RF-009, RF-010, RF-011, RF-013, RF-015, RF-016, RF-022, RF-024 | Depende de: T-015 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetVerifyPage.tsx`, `frontend/src/passwordReset/PasswordResetVerifyPage.test.tsx`, `frontend/src/passwordReset/PasswordResetDonePage.test.tsx`)
+  Hecho cuando: `pnpm --filter frontend test`, `pnpm --filter frontend typecheck`, `pnpm lint` y `pnpm format:check` pasan comprobando reenvío inicial habilitado y espera de 60 s posterior, tope de 5 reenvíos, bloqueo tras 5 fallos, recarga en paso de contraseña reaceptando código validado, error de política sin perder código, caducidad completa con enlace a `/password-reset`, `429`, `es`/`pt-BR`/`en` y auditoría `axe`.
+
+## Entregas
+Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van contra ella; ver `AGENTS.md`)
+
+- E-01 Solicitud de restablecimiento desde la API con límites de frecuencia y mensaje neutro
+  Tareas: T-001, T-002, T-003 | Líneas estimadas: 240 | Rama: `feat/cambio-contrasena-flujo-api-solicitud`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-01-api-solicitud/resumen.md`
+  Cómo probarlo: Levantar backend y worker, enviar `POST /api/app/v1/password-reset` con `curl` para un correo existente y uno inexistente y comprobar que ambos devuelven `202` con `public_id` y mensaje neutro (y el código en el log del worker solo para la cuenta activa), además del `429` al repetir antes de 60 s.
+
+- E-02 Verificación, reenvío y compleción de restablecimiento en la API con cierre de sesiones
+  Tareas: T-004, T-005, T-006 | Líneas estimadas: 330 | Rama: `feat/cambio-contrasena-flujo-api-flujo`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-02-api-flujo/resumen.md`
+  Cómo probarlo: Con una sesión activa (cookie o `X-Session-Token`), recorrer por `curl` `password-reset` -> `password-reset/status` -> `password-reset/verify` -> `password-reset/resend` -> `password-reset/complete` y comprobar que la sesión previa devuelve `401` tras completarse.
+
+- E-03 Equivalencia estricta entre solicitud y plaza, y limpieza automática programada
+  Tareas: T-007, T-008, T-009 | Líneas estimadas: 260 | Rama: `feat/cambio-contrasena-flujo-equivalencia-y-purga`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-03-equivalencia-y-purga/resumen.md`
+  Cómo probarlo: Ejecutar `python manage.py maintenance_tasks run purge_stale_password_resets` y `python manage.py maintenance_tasks status` comprobando el registro de ejecución y conteo de borrados, junto a la suite de equivalencia de consultas y respuestas.
+
+- E-04 Componentes compartidos de verificación y nueva contraseña en frontend
+  Tareas: T-010, T-011 | Líneas estimadas: 250 | Rama: `feat/cambio-contrasena-flujo-ui-compartida`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-04-ui-compartida/resumen.md`
+  Cómo probarlo: Abrir `/register/continue#<public_id>` en el navegador y comprobar que la pantalla de verificación y nueva contraseña del registro siguen funcionando idénticamente tras la extracción a `frontend/src/flows/`.
+
+- E-05 Pantallas del flujo completo de restablecimiento en web y escritorio
+  Tareas: T-012, T-013, T-014, T-015 | Líneas estimadas: 360 | Rama: `feat/cambio-contrasena-flujo-ui-flujo`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-05-ui-flujo/resumen.md`
+  Cómo probarlo: Abrir `/login` en el navegador, pulsar «¿Olvidaste tu contraseña?», enviar el correo en `/password-reset`, verificar en `/password-reset/continue#<public_id>` (sin que aparezca el correo) con el código leído en la consola del worker, definir nueva contraseña, verificar que redirige a `/password-reset/done` sin sesión activa y entrar en `/login` con la clave nueva.
+
+- E-06 Casos límite de interfaz, reenvíos, bloqueos, `429`, idiomas y accesibilidad
+  Tareas: T-016, T-017 | Líneas estimadas: 280 | Rama: `feat/cambio-contrasena-flujo-ui-casos-limite`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-06-ui-casos-limite/resumen.md`
+  Cómo probarlo: Probar en `/password-reset` y `/password-reset/continue#<public_id>` el reenvío inmediato inicial y la espera de 60 s posterior, el bloqueo tras 5 códigos erróneos, el aviso de límite `429` con cuenta atrás, la recarga en la pantalla de nueva contraseña y el cambio de idioma entre `es`, `pt-BR` y `en`.
+
+## RF sin tarea
+ninguno
