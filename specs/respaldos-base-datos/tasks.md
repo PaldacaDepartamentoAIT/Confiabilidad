@@ -68,7 +68,7 @@ Estado: aprobado
   Causa: `test_restore_verify.py` mockea `_create_temp_database`, `_drop_temp_database`, `run_pg_restore`, `list_public_tables` y `_check_restored_integrity`, y `test_e2e_postgres.py` no ejecuta `verify-restore`, dejando sin cobertura las líneas 249-289 y 376-388 de `services.py`.
   Hecho cuando: existen tests reales/unitarios en `test_restore_verify.py` y `test_e2e_postgres.py` que ejecutan `run_restore_verification` / `db_backup verify-restore` contra PostgreSQL creando y destruyendo la BD temporal, validando tablas esperadas, lectura con 0 filas en tablas vacías, fallo ante tabla faltante o restricción no validada y fallo cuando todos los candidatos fallan, y la suite completa sigue en verde.
 
-- [ ] T-013 Corrección: Verificar en tests la exclusión mutua en `create_backup` y la frecuencia RPO configurable por entorno
+- [x] T-013 Corrección: Verificar en tests la exclusión mutua en `create_backup` y la frecuencia RPO configurable por entorno
   Tipo: corrección | Origen: validación de RF-001
   RF: RF-001 | Depende de: — | Archivos: 2
   Causa: `test_models_and_retention.py` solo comprueba el bloqueo Redis en `apply_retention` y `test_config_checks.py` solo comprueba el valor por defecto `86400.0`.

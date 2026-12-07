@@ -1,3 +1,6 @@
+import base64
+import threading
+import time
 from io import StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -109,3 +112,66 @@ def test_apply_retention_deletes_expired_and_marks_deleted_in_db(tmp_path: Path)
     with patch("apps.backups.retention.apply_retention", return_value=["x"]):
         call_command(Command(), "apply-retention", stdout=out)
     assert "1 backup(s)" in out.getvalue()
+
+
+def test_create_backup_and_retention_serialize_via_shared_lock(tmp_path: Path) -> None:
+    from apps.backups.crypto import BackupKeyRing
+    from apps.backups.services import create_backup
+
+    storage = FilesystemBackupStorage(tmp_path / "ext")
+    ring = BackupKeyRing.from_config(
+        "k1:" + base64.b64encode(b"\x01" * 32).decode("ascii"),
+        [],
+    )
+    mutex = threading.Lock()
+    events: list[str] = []
+    fake_lock = MagicMock()
+    fake_lock.acquire.side_effect = lambda: mutex.acquire()
+    fake_lock.release.side_effect = lambda: mutex.release()
+    fake_client = MagicMock()
+    fake_client.lock.return_value = fake_lock
+
+    def slow_dump(_url: str, out: Path) -> None:
+        events.append("backup:enter")
+        time.sleep(0.05)
+        out.write_bytes(b"PGDMP")
+        events.append("backup:exit")
+
+    def slow_list() -> list[BackupManifest]:
+        events.append("retention:enter")
+        time.sleep(0.05)
+        events.append("retention:exit")
+        return []
+
+    with (
+        patch("apps.backups.retention.redis.Redis.from_url", return_value=fake_client),
+        patch("apps.backups.services.list_public_tables", return_value=()),
+        patch("apps.backups.services.run_pg_dump", side_effect=slow_dump),
+    ):
+        t1 = threading.Thread(
+            target=lambda: create_backup(
+                storage=storage,
+                key_ring=ring,
+                db_url="postgres://u:p@db:5432/prod_db",
+                use_lock=True,
+                sync_record=False,
+                apply_retention_policy=False,
+            )
+        )
+        t2 = threading.Thread(
+            target=lambda: apply_retention(
+                storage=type("S", (), {"list_manifests": staticmethod(slow_list)})(),  # type: ignore[arg-type]
+                use_lock=True,
+                record_execution=False,
+            )
+        )
+        t1.start()
+        t2.start()
+        t1.join(timeout=5)
+        t2.join(timeout=5)
+
+    assert fake_lock.acquire.call_count == 2 and fake_lock.release.call_count == 2
+    assert events in (
+        ["backup:enter", "backup:exit", "retention:enter", "retention:exit"],
+        ["retention:enter", "retention:exit", "backup:enter", "backup:exit"],
+    )

@@ -1,4 +1,7 @@
 import base64
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from django.conf import settings
@@ -20,6 +23,24 @@ def test_backups_app_and_defaults_are_configured() -> None:
     assert settings.BACKUP_RETENTION_DAILY == 7
     assert settings.BACKUP_RETENTION_WEEKLY == 4
     assert settings.BACKUP_RETENTION_MONTHLY == 3
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import os; os.environ['DJANGO_SETTINGS_MODULE']='config.settings'; "
+                "from django.conf import settings; "
+                "print(settings.BACKUP_SCHEDULE_INTERVAL_SECONDS, "
+                "settings.CELERY_BEAT_SCHEDULE['backups-run-automatic']['schedule'])"
+            ),
+        ],
+        env={**os.environ, "BACKUP_SCHEDULE_INTERVAL_SECONDS": "120"},
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.stdout.strip() == "120.0 120.0"
 
 
 def test_check_backup_settings_allows_dev_defaults_when_debug_true() -> None:
