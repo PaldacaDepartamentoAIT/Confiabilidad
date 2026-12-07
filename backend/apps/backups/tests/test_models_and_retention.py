@@ -153,10 +153,12 @@ def test_create_backup_and_retention_serialize_via_shared_lock(tmp_path: Path) -
         events.append("retention:exit")
         return []
 
+    ret_storage = FilesystemBackupStorage(tmp_path / "ext_ret")
     with (
         patch("apps.backups.retention.redis.Redis.from_url", return_value=fake_client),
         patch("apps.backups.services.list_public_tables", return_value=()),
         patch("apps.backups.services.run_pg_dump", side_effect=slow_dump),
+        patch.object(ret_storage, "list_manifests", side_effect=slow_list),
     ):
         t1 = threading.Thread(
             target=lambda: create_backup(
@@ -170,7 +172,7 @@ def test_create_backup_and_retention_serialize_via_shared_lock(tmp_path: Path) -
         )
         t2 = threading.Thread(
             target=lambda: apply_retention(
-                storage=type("S", (), {"list_manifests": staticmethod(slow_list)})(),  # type: ignore[arg-type]
+                storage=ret_storage,
                 use_lock=True,
                 record_execution=False,
             )
