@@ -80,7 +80,7 @@ Estado: aprobado
   Causa: `test_models_and_retention.py` usa fechas donde una sola copia satisface `daily`, `weekly` y `monthly` a la vez, no cubre el escenario sin respaldo `verified` con copias recientes fallidas, y ningún test verifica que `create_backup()` dispare `apply_retention` al finalizar.
   Hecho cuando: `test_models_and_retention.py` valida copias distintas conservadas por `weekly` y `monthly` y la protección de copias antiguas válidas cuando no hay `verified` y las recientes fallaron, `test_dump_restore.py` verifica que `create_backup()` aplica retención por defecto, y la suite completa sigue en verde.
 
-- [ ] T-015 Corrección: Verificar en tests la confirmación explícita de salvaguardas en restauración y el listado `--source all`
+- [x] T-015 Corrección: Verificar en tests la confirmación explícita de salvaguardas en restauración y el listado `--source all`
   Tipo: corrección | Origen: validación de RF-008
   RF: RF-008 | Depende de: — | Archivos: 2
   Causa: `test_dump_restore.py` y `test_cli_backup_restore.py` solo prueban el rechazo por defecto y no prueban los parámetros `--confirm-target-not-empty` / `--confirm-production-overwrite` ni `db_backup list --source all`.
