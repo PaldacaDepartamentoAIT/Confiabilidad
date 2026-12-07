@@ -53,18 +53,28 @@ def test_backup_models_and_migrations_clean() -> None:
 
 def test_select_retained_backup_ids_applies_gfs_and_protects_latest_verified() -> None:
     manifests = [
-        _m("d-fail", "2026-11-30T10:00:00+00:00"),
-        _m("d-4", "2026-11-29T10:00:00+00:00"),
-        _m("d-3", "2026-11-28T10:00:00+00:00"),
-        _m("d-2-wk", "2026-11-21T10:00:00+00:00"),
-        _m("d-1-ver", "2026-10-15T10:00:00+00:00"),
-        _m("d-0-old", "2026-08-01T10:00:00+00:00"),
+        _m("d-fail", "2026-12-01T10:00:00+00:00"),
+        _m("d-day1", "2026-11-30T12:00:00+00:00"),
+        _m("d-same-day", "2026-11-30T06:00:00+00:00"),
+        _m("d-wk2", "2026-11-28T10:00:00+00:00"),
+        _m("d-mo2", "2026-10-15T10:00:00+00:00"),
+        _m("d-old", "2026-08-01T10:00:00+00:00"),
+        _m("d-ver", "2026-07-01T10:00:00+00:00"),
     ]
     kept = select_retained_backup_ids(
-        manifests, verified_ids={"d-1-ver"}, failed_ids={"d-fail"}, daily=2, weekly=1, monthly=1
+        manifests, verified_ids={"d-ver"}, failed_ids={"d-fail"}, daily=1, weekly=2, monthly=2
     )
-    assert {"d-4", "d-3", "d-1-ver"} <= kept
-    assert "d-fail" not in kept and "d-0-old" not in kept
+    assert kept == {"d-day1", "d-wk2", "d-mo2", "d-ver"}
+
+    no_verified_kept = select_retained_backup_ids(
+        [_m("f-new", "2026-11-30T10:00:00+00:00"), _m("ok-old", "2026-11-01T10:00:00+00:00")],
+        verified_ids=set(),
+        failed_ids={"f-new"},
+        daily=0,
+        weekly=0,
+        monthly=0,
+    )
+    assert no_verified_kept == {"ok-old"}
 
 
 def test_apply_retention_deletes_expired_and_marks_deleted_in_db(tmp_path: Path) -> None:

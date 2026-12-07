@@ -74,7 +74,7 @@ Estado: aprobado
   Causa: `test_models_and_retention.py` solo comprueba el bloqueo Redis en `apply_retention` y `test_config_checks.py` solo comprueba el valor por defecto `86400.0`.
   Hecho cuando: `test_models_and_retention.py` verifica que `create_backup` con `use_lock=True` adquiere el bloqueo compartido y serializa respaldo/retención concurrentes sin solapamiento, `test_config_checks.py` verifica sobrescritura por variable de entorno de `BACKUP_SCHEDULE_INTERVAL_SECONDS`, y la suite completa sigue en verde.
 
-- [ ] T-014 Corrección: Verificar en tests los cubos semanal/mensual, conservación sin verificado previo y retención automática tras respaldo
+- [x] T-014 Corrección: Verificar en tests los cubos semanal/mensual, conservación sin verificado previo y retención automática tras respaldo
   Tipo: corrección | Origen: validación de RF-004
   RF: RF-004 | Depende de: — | Archivos: 2
   Causa: `test_models_and_retention.py` usa fechas donde una sola copia satisface `daily`, `weekly` y `monthly` a la vez, no cubre el escenario sin respaldo `verified` con copias recientes fallidas, y ningún test verifica que `create_backup()` dispare `apply_retention` al finalizar.

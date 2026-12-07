@@ -43,6 +43,20 @@ def test_create_backup_encrypts_stores_and_cleans_temp_files(tmp_path: Path) -> 
     assert [m.backup_id for m in storage.list_manifests()] == [manifest.backup_id]
     assert seen == ["postgres://u:secret@db:5432/prod_db"]
 
+    with (
+        patch("apps.backups.services.list_public_tables", return_value=()),
+        patch("apps.backups.services.run_pg_dump", side_effect=fake_dump),
+        patch("apps.backups.retention.apply_retention", return_value=[]) as mock_ret,
+    ):
+        create_backup(
+            storage=storage,
+            key_ring=ring,
+            db_url="postgres://u:secret@db:5432/prod_db",
+            use_lock=False,
+            sync_record=False,
+        )
+    mock_ret.assert_called_once_with(storage=storage, use_lock=False)
+
 
 def test_create_backup_cleans_up_if_upload_fails(tmp_path: Path) -> None:
     storage = FilesystemBackupStorage(tmp_path / "external")
