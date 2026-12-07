@@ -47,9 +47,15 @@ def test_e2e_cli_encrypted_backup_and_clean_db_restore(tmp_path: Path) -> None:
             call_command("db_backup", "list", "--source", "external", stdout=out_list)
             assert "e2e-k1" in out_list.getvalue()
             call_command("db_backup", "restore", "--target-database-url", clean_url)
+            out_verify = StringIO()
+            call_command("db_backup", "verify-restore", stdout=out_verify)
+            assert "Verified restore for backup" in out_verify.getvalue()
         with psycopg.connect(clean_url) as conn, conn.cursor() as cur:
             cur.execute("SELECT label FROM core_demorecord WHERE label = %s", (marker,))
             assert cur.fetchone() == (marker,)
+        with psycopg.connect(admin_url) as conn, conn.cursor() as cur:
+            cur.execute("SELECT datname FROM pg_database WHERE datname LIKE 'restore_verify_%'")
+            assert cur.fetchall() == []
     finally:
         with psycopg.connect(admin_url, autocommit=True) as conn:
             conn.execute(

@@ -168,3 +168,53 @@ def test_run_restore_verification_raises_when_all_fail_and_cli_list_distinguishe
     ):
         call_command(Command(), "verify-restore", stdout=out_verify)
     assert "bkp-ver" in out_verify.getvalue()
+
+
+def test_run_restore_verification_all_candidates_fail_and_integrity_checks(tmp_path: Path) -> None:
+    from apps.backups.services import _check_restored_integrity
+
+    storage = FilesystemBackupStorage(tmp_path / "ext")
+    bad_id = _seed_backup(storage, b"BAD-DUMP", ("accounts_user",))
+    with (
+        patch("apps.backups.services._create_temp_database", return_value="postgres://u:p@db/tmp"),
+        patch("apps.backups.services._drop_temp_database"),
+        patch("apps.backups.services.list_public_tables", return_value=()),
+        patch("apps.backups.services.run_pg_restore", side_effect=RuntimeError("corrupt dump")),
+        pytest.raises(BackupOperationError, match="failed for all candidate backups"),
+    ):
+        run_restore_verification(
+            storage=storage,
+            key_ring=_ring(),
+            test_server_url="postgres://u:p@db:5432/prod_db",
+            production_db_url="postgres://u:p@db:5432/prod_db",
+        )
+    assert (
+        BackupRecord.objects.get(backup_id=bad_id).verification_status
+        == BackupRecord.VerificationStatus.FAILED
+    )
+
+    with (
+        patch("apps.backups.services.list_public_tables", return_value=("accounts_user",)),
+        pytest.raises(BackupOperationError, match="missing tables: core_demorecord"),
+    ):
+        _check_restored_integrity("postgres://u:p@db/tmp", ("accounts_user", "core_demorecord"))
+
+    fake_cur = MagicMock()
+    fake_cur.fetchall.return_value = [("fk_broken",)]
+    fake_conn = MagicMock()
+    fake_conn.__enter__.return_value = fake_conn
+    fake_conn.cursor.return_value.__enter__.return_value = fake_cur
+    with (
+        patch("apps.backups.services.list_public_tables", return_value=("accounts_user",)),
+        patch("apps.backups.services.psycopg.connect", return_value=fake_conn),
+        pytest.raises(BackupOperationError, match="unvalidated constraints: fk_broken"),
+    ):
+        _check_restored_integrity("postgres://u:p@db/tmp", ("accounts_user",))
+
+    fake_cur.fetchall.return_value = []
+    with (
+        patch("apps.backups.services.list_public_tables", return_value=("accounts_user",)),
+        patch("apps.backups.services.psycopg.connect", return_value=fake_conn),
+    ):
+        _check_restored_integrity("postgres://u:p@db/tmp", ("accounts_user",))
+    assert any("SELECT EXISTS" in str(c.args[0]) for c in fake_cur.execute.call_args_list)
