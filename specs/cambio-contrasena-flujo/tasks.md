@@ -1,7 +1,7 @@
 # Tareas: cambio-contrasena-flujo
 Estado: aprobado
 
-- [ ] T-001 Configuración de límites de frecuencia y periodicidad del restablecimiento
+- [x] T-001 Configuración de límites de frecuencia y periodicidad del restablecimiento
   RF: RF-018, RF-019, RF-023 | Depende de: — | Archivos: 3 (`backend/config/settings.py`, `backend/apps/accounts/conf.py`, `backend/apps/accounts/tests/test_password_reset_conf.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_conf.py` pasa comprobando valores por defecto, lectura desde entorno y rechazo de valores menores que 1.
 

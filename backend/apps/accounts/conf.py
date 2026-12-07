@@ -105,6 +105,22 @@ def account_disable_retention_months() -> int:
     return _at_least_one("ACCOUNT_DISABLE_RETENTION_MONTHS")
 
 
+def password_reset_rate_email_ip_interval() -> timedelta:
+    return timedelta(seconds=_at_least_one("PASSWORD_RESET_RATE_EMAIL_IP_INTERVAL_SECONDS"))
+
+
+def password_reset_rate_email_ip_per_hour() -> int:
+    return _at_least_one("PASSWORD_RESET_RATE_EMAIL_IP_PER_HOUR")
+
+
+def password_reset_rate_ip_per_hour() -> int:
+    return _at_least_one("PASSWORD_RESET_RATE_IP_PER_HOUR")
+
+
+def password_reset_rate_flow_ip_per_hour() -> int:
+    return _at_least_one("PASSWORD_RESET_RATE_FLOW_IP_PER_HOUR")
+
+
 def _at_least_one(name: str) -> int:
     # Un límite de 0 no tiene significado definido: es un error de configuración, no un cierre.
     value = int(getattr(settings, name))
