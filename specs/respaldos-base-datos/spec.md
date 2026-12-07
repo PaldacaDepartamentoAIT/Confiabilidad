@@ -53,3 +53,4 @@ El sistema deberá permitir a operadores autorizados desde consola operativa (CL
 ## Historial de cambios
 - 2026-11-27 — Creación inicial de la spec tras entrevista — RF: RF-001 a RF-008 — Estado: pendiente de clarificar
 - 2026-11-30 — Clarificación (C-01 a C-06): índice autodescubrible en almacenamiento externo, intento de respaldo anterior al fallar la prueba periódica, exclusión mutua entre respaldos y retención, criterio verificable admitiendo tablas vacías, supresión de notificaciones repetidas con alerta abierta y claves históricas de solo descifrado — RF: RF-001 a RF-008 — Estado: clarificado
+- 2026-12-07 — Validación: CUMPLIDA (RF-001…RF-008 y criterios de finalización verificados sobre `feat/respaldos-base-datos`)

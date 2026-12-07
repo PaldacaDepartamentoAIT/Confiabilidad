@@ -1,6 +1,7 @@
 # Entrega E-04b · Tareas Celery Beat, disparo asíncrono CLI y panel Admin de solo lectura
 
-Rama: `feat/respaldos-base-datos-celery-y-admin` · PR: pendiente de apertura ·
+Rama: `feat/respaldos-base-datos-celery-y-admin` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#198](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/198) ·
 Líneas de código y tests: 397 (límite: 400).
 
 ## Qué se hizo

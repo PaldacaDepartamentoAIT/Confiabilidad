@@ -1,6 +1,7 @@
 # Entrega E-05 · Correcciones de validación (alertas, verificación real en BD temporal y cobertura de requisitos)
 
-Rama: `feat/respaldos-base-datos-correcciones-validacion` · PR: pendiente de apertura ·
+Rama: `feat/respaldos-base-datos-correcciones-validacion` · PR:
+[PaldacaDepartamentoAIT/Confiabilidad#199](https://github.com/PaldacaDepartamentoAIT/Confiabilidad/pull/199) ·
 Líneas de código y tests: 379 (límite: 400).
 
 ## Qué se hizo
