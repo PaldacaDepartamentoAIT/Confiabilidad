@@ -125,7 +125,7 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
   Cómo probarlo: ejecutar `python manage.py db_backup backup --async` y `verify-restore --async` con `worker` y `beat` activos en Compose con intervalos reducidos, consultar `/admin/backups/` y completar la demostración final de restauración en entorno limpio.
 
 - E-05 Correcciones de validación (alertas, verificación real en BD temporal y cobertura de requisitos)
-  Tareas: T-011, T-012, T-013, T-014, T-015 | Líneas reales: pendiente | Rama: feat/respaldos-base-datos-correcciones-validacion
+  Tareas: T-011, T-012, T-013, T-014, T-015 | Líneas reales: 379 | Rama: feat/respaldos-base-datos-correcciones-validacion
   Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup list --source all`, `python manage.py db_backup check-windows` y `pytest --no-cov apps/backups/tests/`.
 
 ## RF sin tarea
