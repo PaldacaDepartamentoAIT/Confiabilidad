@@ -319,9 +319,12 @@ def run_restore_verification(
 ) -> BackupManifest:
     from django.conf import settings
 
-    from apps.backups.alerts import record_operation_failure, record_operation_success
+    from apps.backups.alerts import (
+        record_operation_failure,
+        record_operation_success,
+        sanitize_error,
+    )
     from apps.backups.models import BackupAlert, BackupExecution, BackupRecord
-    from apps.core.maintenance import summarize_error
 
     started_at = timezone.now()
     resolved_storage = storage or build_storage_from_settings()
@@ -368,7 +371,7 @@ def run_restore_verification(
             _sync_verification_status(
                 candidate,
                 status=BackupRecord.VerificationStatus.FAILED,
-                error_summary=summarize_error(exc),
+                error_summary=sanitize_error(exc),
             )
         finally:
             _drop_temp_database(resolved_server, temp_dbname)
@@ -376,7 +379,7 @@ def run_restore_verification(
     final_err = BackupOperationError(
         format_lazy(
             _("Restore verification failed for all candidate backups: {detail}"),
-            detail=summarize_error(last_error) if last_error else "",
+            detail=sanitize_error(last_error) if last_error else "",
         )
     )
     record_operation_failure(

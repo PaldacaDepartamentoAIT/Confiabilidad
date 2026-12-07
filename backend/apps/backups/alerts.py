@@ -153,6 +153,7 @@ def _evaluate_deadline(
 ) -> bool:
     overdue = last_success_at is None or (current - last_success_at).total_seconds() > limit_seconds
     if overdue:
+        logger.error("Backup window overdue for %s: %s", condition.value, summary)
         _persist_alert_and_notify(condition, current, summary)
     else:
         BackupAlert.objects.filter(condition=condition, resolved_at__isnull=True).update(
@@ -164,9 +165,26 @@ def _evaluate_deadline(
 def check_overdue_windows(*, now: datetime | None = None) -> dict[str, bool]:
     """Evaluate RPO and periodic restore verification deadlines including grace margins."""
     current = now or timezone.now()
-    last_backup = BackupExecution.objects.filter(
+    last_exec = BackupExecution.objects.filter(
         operation=BackupExecution.Operation.BACKUP, status=BackupExecution.Status.SUCCESS
     ).first()
+    last_record = (
+        BackupRecord.objects.filter(deleted_from_storage_at__isnull=True)
+        .exclude(verification_status=BackupRecord.VerificationStatus.FAILED)
+        .order_by("-created_at")
+        .first()
+    )
+    last_backup_at = max(
+        (
+            ts
+            for ts in (
+                last_exec.finished_at if last_exec else None,
+                last_record.created_at if last_record else None,
+            )
+            if ts is not None
+        ),
+        default=None,
+    )
     last_verified = (
         BackupRecord.objects.filter(
             verification_status=BackupRecord.VerificationStatus.VERIFIED,
@@ -178,7 +196,7 @@ def check_overdue_windows(*, now: datetime | None = None) -> dict[str, bool]:
     return {
         "rpo_overdue": _evaluate_deadline(
             BackupAlert.Condition.RPO_OVERDUE,
-            last_backup.finished_at if last_backup else None,
+            last_backup_at,
             settings.BACKUP_SCHEDULE_INTERVAL_SECONDS + settings.BACKUP_RPO_GRACE_SECONDS,
             current,
             "No successful backup recorded within configured RPO window.",

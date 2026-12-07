@@ -55,6 +55,37 @@ Estado: aprobado
   Hecho cuando: `pytest apps/backups/tests/test_beat_and_cli_status.py` pasa verificando sincronización de las 3 tareas en `DatabaseScheduler`, consulta de `manage.py db_backup status`, evaluación `check-windows` y disparo `--async` hacia Celery, y toda la suite `pytest`, `mypy .`, `ruff check .` y `black --check .` queda en verde.
   Decisiones: rechazar la combinación `--async` con `--backup-id` en `verify-restore` (Motivo: evitar ejecutar una verificación de otro respaldo cuando el encolado automático está diseñado para operar sin parámetros manuales sobre la cola periódica; Confianza: [Cierto]; Reversión: aceptar `backup_id: str | None = None` en `run_scheduled_restore_verification`).
 
+- [x] T-011 Corrección: Sanitizar errores en verificación, registrar logs en vencimientos y consultar último respaldo exitoso para RPO
+  Tipo: corrección | Origen: validación de RF-007
+  RF: RF-007 | Depende de: — | Archivos: 3
+  Causa: `services.py` L371/L379 usa `summarize_error` sin redactar credenciales; `alerts.py` L154-156 omite logging al vencer ventana y L167-169 consulta `BackupExecution` (`unique=True`) perdiendo el último éxito tras un fallo posterior; faltan aserciones en `test_alerts_and_windows.py` para `retention`, `caplog`, supresión repetida en `check_overdue_windows` y resolución vía `record_operation_success`.
+  Hecho cuando: `test_alerts_and_windows.py` reproduce y verifica todos los casos anteriores (usando `sanitize_error` en `services.py`, logging en `_evaluate_deadline` y referencia estable del último respaldo exitoso para RPO en `alerts.py`) y la suite completa sigue en verde.
+  Decisiones: tomar `max(last_exec.finished_at, last_record.created_at)` en `check_overdue_windows` excluyendo registros `FAILED` o purgados (Motivo: conservar la referencia del último respaldo exitoso ante un fallo posterior sin añadir tabla ni migración de historial de ejecuciones; Confianza: [Cierto]; Reversión: añadir columna `last_success_at` en `BackupExecution`).
+
+- [ ] T-012 Corrección: Probar verificación real de restauración en BD temporal e integridad referencial sin mockear `_check_restored_integrity`
+  Tipo: corrección | Origen: validación de RF-006
+  RF: RF-006 | Depende de: — | Archivos: 2
+  Causa: `test_restore_verify.py` mockea `_create_temp_database`, `_drop_temp_database`, `run_pg_restore`, `list_public_tables` y `_check_restored_integrity`, y `test_e2e_postgres.py` no ejecuta `verify-restore`, dejando sin cobertura las líneas 249-289 y 376-388 de `services.py`.
+  Hecho cuando: existen tests reales/unitarios en `test_restore_verify.py` y `test_e2e_postgres.py` que ejecutan `run_restore_verification` / `db_backup verify-restore` contra PostgreSQL creando y destruyendo la BD temporal, validando tablas esperadas, lectura con 0 filas en tablas vacías, fallo ante tabla faltante o restricción no validada y fallo cuando todos los candidatos fallan, y la suite completa sigue en verde.
+
+- [ ] T-013 Corrección: Verificar en tests la exclusión mutua en `create_backup` y la frecuencia RPO configurable por entorno
+  Tipo: corrección | Origen: validación de RF-001
+  RF: RF-001 | Depende de: — | Archivos: 2
+  Causa: `test_models_and_retention.py` solo comprueba el bloqueo Redis en `apply_retention` y `test_config_checks.py` solo comprueba el valor por defecto `86400.0`.
+  Hecho cuando: `test_models_and_retention.py` verifica que `create_backup` con `use_lock=True` adquiere el bloqueo compartido y serializa respaldo/retención concurrentes sin solapamiento, `test_config_checks.py` verifica sobrescritura por variable de entorno de `BACKUP_SCHEDULE_INTERVAL_SECONDS`, y la suite completa sigue en verde.
+
+- [ ] T-014 Corrección: Verificar en tests los cubos semanal/mensual, conservación sin verificado previo y retención automática tras respaldo
+  Tipo: corrección | Origen: validación de RF-004
+  RF: RF-004 | Depende de: — | Archivos: 2
+  Causa: `test_models_and_retention.py` usa fechas donde una sola copia satisface `daily`, `weekly` y `monthly` a la vez, no cubre el escenario sin respaldo `verified` con copias recientes fallidas, y ningún test verifica que `create_backup()` dispare `apply_retention` al finalizar.
+  Hecho cuando: `test_models_and_retention.py` valida copias distintas conservadas por `weekly` y `monthly` y la protección de copias antiguas válidas cuando no hay `verified` y las recientes fallaron, `test_dump_restore.py` verifica que `create_backup()` aplica retención por defecto, y la suite completa sigue en verde.
+
+- [ ] T-015 Corrección: Verificar en tests la confirmación explícita de salvaguardas en restauración y el listado `--source all`
+  Tipo: corrección | Origen: validación de RF-008
+  RF: RF-008 | Depende de: — | Archivos: 2
+  Causa: `test_dump_restore.py` y `test_cli_backup_restore.py` solo prueban el rechazo por defecto y no prueban los parámetros `--confirm-target-not-empty` / `--confirm-production-overwrite` ni `db_backup list --source all`.
+  Hecho cuando: `test_dump_restore.py` y `test_cli_backup_restore.py` verifican que con las confirmaciones explícitas la restauración procede y `db_backup list --source all` muestra estado combinado y conteo verificado, y la suite completa sigue en verde.
+
 ## Entregas
 Rama de integración: feat/respaldos-base-datos (los PR de las entregas van contra ella; ver `AGENTS.md`)
 
@@ -92,6 +123,10 @@ Rama de integración: feat/respaldos-base-datos (los PR de las entregas van cont
 - E-04b Tareas Celery Beat, disparo asíncrono CLI y panel Admin de solo lectura
   Tareas: T-009, T-010 | Líneas reales: 397 | Rama: feat/respaldos-base-datos-celery-y-admin
   Cómo probarlo: ejecutar `python manage.py db_backup backup --async` y `verify-restore --async` con `worker` y `beat` activos en Compose con intervalos reducidos, consultar `/admin/backups/` y completar la demostración final de restauración en entorno limpio.
+
+- E-05 Correcciones de validación (alertas, verificación real en BD temporal y cobertura de requisitos)
+  Tareas: T-011, T-012, T-013, T-014, T-015 | Líneas reales: pendiente | Rama: feat/respaldos-base-datos-correcciones-validacion
+  Cómo probarlo: ejecutar `python manage.py db_backup verify-restore`, `python manage.py db_backup list --source all`, `python manage.py db_backup check-windows` y `pytest --no-cov apps/backups/tests/`.
 
 ## RF sin tarea
 ninguno
