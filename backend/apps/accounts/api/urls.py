@@ -28,6 +28,10 @@ from apps.accounts.api.flow_views import (
     BrowserStatusView,
     BrowserVerifyView,
 )
+from apps.accounts.api.password_reset_views import (
+    AppPasswordResetStartView,
+    BrowserPasswordResetStartView,
+)
 from apps.accounts.api.profile_views import (
     AppAccountDisableView,
     AppPasswordChangeView,
@@ -138,5 +142,15 @@ urlpatterns = [
         "app/v1/auth/account/disable",
         AppAccountDisableView.as_view(),
         name="auth-account-disable-app",
+    ),
+    path(
+        "browser/v1/password-reset",
+        BrowserPasswordResetStartView.as_view(),
+        name="password-reset-browser",
+    ),
+    path(
+        "app/v1/password-reset",
+        AppPasswordResetStartView.as_view(),
+        name="password-reset-app",
     ),
 ]
