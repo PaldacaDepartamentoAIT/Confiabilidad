@@ -91,7 +91,7 @@ test("hides any email, verifies code in memory and closes sessions on complete",
 
   await vi.waitFor(() => expect(window.location.pathname).toBe("/password-reset/done"));
   expect(urls).toEqual([
-    "/api/browser/v1/auth/session",
+    "/api/browser/v1/auth/session?language=es",
     "/api/browser/v1/password-reset/status",
     "/api/browser/v1/password-reset/verify",
     "/api/browser/v1/password-reset/complete",
