@@ -146,11 +146,6 @@ export const en = {
     passwordLabel: "Password",
     loginSubmit: "Sign in",
     createAccountLink: "Create an account",
-    forgotPasswordLink: "Forgot your password?",
-    passwordResetRequestTitle: "Reset your password",
-    passwordResetRequestIntro:
-      "Enter your email address and we will send you a code to set a new password.",
-    passwordResetRequestSubmit: "Send code",
     backToLoginLink: "Back to sign in",
     passwordResetVerifyTitle: "Enter the verification code",
     passwordResetVerifyText:
@@ -158,7 +153,6 @@ export const en = {
     passwordResetResent:
       "If your email matches an active account, you will receive a new code in a few minutes.",
     passwordResetNoResendsLeft: "You cannot request more codes. Request a new reset.",
-    passwordResetRequestAgainLink: "Request a new reset",
     passwordResetPasswordTitle: "Set a new password",
     passwordResetPasswordSubmit: "Reset password",
     passwordResetDoneTitle: "Password reset",

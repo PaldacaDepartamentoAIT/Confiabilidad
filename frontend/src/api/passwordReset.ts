@@ -2,41 +2,29 @@ import type { FlowOutcome, FlowStatus } from "../flows/flowHelpers";
 import type { ApiClient, ApiResult } from "./client";
 
 export type PasswordResetStarted = { public_id: string; message: string };
+type ApiRes<T> = Promise<ApiResult<T>>;
 
-export function requestPasswordReset(
+export const requestPasswordReset = (
   client: ApiClient,
   email: string,
-): Promise<ApiResult<PasswordResetStarted>> {
-  return client.post("password-reset", { email });
-}
+): ApiRes<PasswordResetStarted> => client.post("password-reset", { email });
 
-export function fetchPasswordResetStatus(
-  client: ApiClient,
-  publicId: string,
-): Promise<ApiResult<FlowStatus>> {
-  return client.post("password-reset/status", { public_id: publicId });
-}
+export const fetchPasswordResetStatus = (client: ApiClient, publicId: string): ApiRes<FlowStatus> =>
+  client.post("password-reset/status", { public_id: publicId });
 
-export function verifyPasswordResetCode(
+export const verifyPasswordResetCode = (
   client: ApiClient,
   publicId: string,
   code: string,
-): Promise<ApiResult<FlowOutcome>> {
-  return client.post("password-reset/verify", { public_id: publicId, code });
-}
+): ApiRes<FlowOutcome> => client.post("password-reset/verify", { public_id: publicId, code });
 
-export function resendPasswordResetCode(
-  client: ApiClient,
-  publicId: string,
-): Promise<ApiResult<FlowOutcome>> {
-  return client.post("password-reset/resend", { public_id: publicId });
-}
+export const resendPasswordResetCode = (client: ApiClient, publicId: string): ApiRes<FlowOutcome> =>
+  client.post("password-reset/resend", { public_id: publicId });
 
-export function completePasswordReset(
+export const completePasswordReset = (
   client: ApiClient,
   publicId: string,
   code: string,
   password: string,
-): Promise<ApiResult<FlowOutcome>> {
-  return client.post("password-reset/complete", { public_id: publicId, code, password });
-}
+): ApiRes<FlowOutcome> =>
+  client.post("password-reset/complete", { public_id: publicId, code, password });

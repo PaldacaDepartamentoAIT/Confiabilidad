@@ -149,19 +149,14 @@ export const ptBR: Messages = {
     passwordLabel: "Senha",
     loginSubmit: "Iniciar sessão",
     createAccountLink: "Criar uma conta",
-    forgotPasswordLink: "Esqueceu sua senha?",
-    passwordResetRequestTitle: "Redefinir senha",
-    passwordResetRequestIntro:
-      "Digite seu e-mail para enviarmos um código e definir uma nova senha.",
-    passwordResetRequestSubmit: "Enviar código",
     backToLoginLink: "Voltar para o login",
     passwordResetVerifyTitle: "Digite o código de verificação",
     passwordResetVerifyText:
       "Se o seu e-mail corresponder a uma conta ativa, você receberá um código de 6 dígitos. Verifique também a pasta de spam.",
     passwordResetResent:
       "Se o seu e-mail corresponder a uma conta ativa, você receberá um novo código em alguns minutos.",
-    passwordResetNoResendsLeft: "Você não pode pedir mais códigos. Solicite a redefinição novamente.",
-    passwordResetRequestAgainLink: "Solicitar nova redefinição",
+    passwordResetNoResendsLeft:
+      "Você não pode pedir mais códigos. Solicite a redefinição novamente.",
     passwordResetPasswordTitle: "Defina sua nova senha",
     passwordResetPasswordSubmit: "Redefinir senha",
     passwordResetDoneTitle: "Senha redefinida",
