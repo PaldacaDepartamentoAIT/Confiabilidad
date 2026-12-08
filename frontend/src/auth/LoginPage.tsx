@@ -124,7 +124,7 @@ export function LoginPage({ client, storage, tokenStorage, onAuthenticated }: Lo
             error={errorText(allErrors.password)}
             onBlur={onBlur("password")}
           />
-          <div>
+          <div className="public-link-row">
             <a href="/password-reset" onClick={openRoute("/password-reset")}>
               {t("auth.forgotPasswordLink")}
             </a>
