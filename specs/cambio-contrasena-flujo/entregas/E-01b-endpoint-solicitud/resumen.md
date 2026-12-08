@@ -1,7 +1,7 @@
 # Entrega E-01b · Endpoint público de solicitud de restablecimiento (web y app)
 
 Rama: `feat/cambio-contrasena-flujo-endpoint-solicitud` · PR: pendiente ·
-Líneas de código y tests: 267 (límite: 400).
+Líneas de código y tests: 266 (límite: 400).
 
 ## Qué se hizo
 - **Serializador y vistas públicas de solicitud** (`RF-002`, `RF-003`, `RF-018`, `RF-021`, `RF-022`): se añadieron `PasswordResetStartSerializer`, `AppPasswordResetStartView` y `BrowserPasswordResetStartView` en `backend/apps/accounts/api/password_reset_views.py` y se registraron `/api/browser/v1/password-reset` (con protección CSRF) y `/api/app/v1/password-reset` (sin CSRF) en `backend/apps/accounts/api/urls.py`.

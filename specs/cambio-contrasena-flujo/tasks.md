@@ -82,7 +82,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Levantar `db` y `redis`, comprobar configuración y límites de throttling (`conf` y `throttling`) y el mensaje neutro en `es`, `pt-BR` y `en` desde `manage.py shell`, además de `pytest` de la entrega.
 
 - E-01b Endpoint público de solicitud de restablecimiento (web y app)
-  Tareas: T-003 | Líneas reales: 267 | Rama: `feat/cambio-contrasena-flujo-endpoint-solicitud`
+  Tareas: T-003 | Líneas reales: 266 | Rama: `feat/cambio-contrasena-flujo-endpoint-solicitud`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-01b-endpoint-solicitud/resumen.md`
   Cómo probarlo: Levantar backend y worker, enviar `POST /api/app/v1/password-reset` con `curl` para un correo existente y uno inexistente y comprobar que ambos devuelven `202` con `public_id` y mensaje neutro (y el código en el log del worker solo para la cuenta activa), además del `429` al repetir antes de 60 s.
 
