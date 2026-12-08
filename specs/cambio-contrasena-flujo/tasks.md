@@ -95,7 +95,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Ejecutar desde `manage.py shell` la secuencia `password_reset.start` -> `resolve_password_reset` -> `status` -> `verify_code` -> `complete_with_code` sobre un usuario con sesión abierta, comprobando la revocación de `UserSession`, además de `pytest` de servicio y consola.
 
 - E-02b Tarea de reenvío y endpoints públicos de estado, verificación, reenvío y compleción
-  Tareas: T-005, T-006 | Líneas estimadas: 280 | Rama: `feat/cambio-contrasena-flujo-endpoints-flujo`
+  Tareas: T-005, T-006 | Líneas reales: 391 | Rama: `feat/cambio-contrasena-flujo-endpoints-flujo`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-02b-endpoints-flujo/resumen.md`
   Cómo probarlo: Con una sesión activa (cookie o `X-Session-Token`), recorrer por `curl` `password-reset` -> `password-reset/status` -> `password-reset/verify` -> `password-reset/resend` -> `password-reset/complete` y comprobar que la sesión previa devuelve `401` tras completarse.
 
