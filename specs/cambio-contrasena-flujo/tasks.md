@@ -122,8 +122,8 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Abrir `/register/continue#<public_id>`, verificar el código y comprobar en el paso de nueva contraseña las reglas en vivo, validación y compleción usando `NewPasswordForm`.
 
 - E-05 Verificación de código, nueva contraseña y confirmación de restablecimiento (`/password-reset/continue` y `/password-reset/done`)
-  Tareas: T-012, T-014 (parcial: `PasswordResetDonePage.tsx`), T-015 (parcial: `/password-reset/continue` y `/password-reset/done`) | Líneas reales: 469 | Rama: `feat/cambio-contrasena-flujo-ui-flujo`
-  Excepción: Supera 400 líneas (469 <= 500) porque entregar `/password-reset/continue` y `/password-reset/done` funcionales de extremo a extremo sin partir capas exige incluir su cliente HTTP y traducciones (`T-012`), las dos vistas, el enrutado en `App.tsx` y sus tests.
+  Tareas: T-012, T-014 (parcial: `PasswordResetDonePage.tsx`), T-015 (parcial: `/password-reset/continue` y `/password-reset/done`) | Líneas reales: 467 | Rama: `feat/cambio-contrasena-flujo-ui-flujo`
+  Excepción: Supera 400 líneas (467 <= 500) porque entregar `/password-reset/continue` y `/password-reset/done` funcionales de extremo a extremo sin partir capas exige incluir su cliente HTTP y traducciones (`T-012`), las dos vistas, el enrutado en `App.tsx` y sus tests.
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-05-ui-flujo/resumen.md`
   Cómo probarlo: Lanzar una solicitud real con `curl` a `/api/app/v1/password-reset`, abrir `/password-reset/continue#<public_id>` en el navegador (comprobando la ausencia de correo y la cuenta atrás de 15 min), introducir el código leído del `worker`, definir una contraseña nueva y comprobar el cierre de sesión y la llegada a `/password-reset/done`.
 

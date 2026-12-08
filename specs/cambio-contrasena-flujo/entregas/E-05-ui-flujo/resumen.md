@@ -1,7 +1,7 @@
 # Entrega E-05 · Verificación, nueva contraseña y confirmación de restablecimiento
 
 Rama: `feat/cambio-contrasena-flujo-ui-flujo` · PR: pendiente ·
-Líneas de código y tests: 469 (límite estándar: 400; excepción justificada hasta 500 porque el corte vertical de cliente HTTP, traducciones en tres idiomas, pantalla de verificación y contraseña, confirmación final y enrutado en `App.tsx` no se puede dividir sin romper la entrega ejecutable).
+Líneas de código y tests: 467 (límite estándar: 400; excepción justificada hasta 500 por tratarse de un corte vertical indivisible de cliente HTTP, traducciones en tres idiomas, pantalla de verificación y contraseña, confirmación final y enrutado en `App.tsx`).
 
 ## Qué se hizo
 - **Cliente HTTP y traducciones multiidioma (`T-012`)**: se creó `frontend/src/api/passwordReset.ts` con las cinco operaciones de la API de restablecimiento y se añadieron las traducciones simétricas en `frontend/src/i18n/locales/{en,es,pt-BR}.ts` bajo `validation.passwordResetExpired` y `auth.*`.
