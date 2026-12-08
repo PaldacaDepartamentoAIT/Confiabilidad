@@ -9,7 +9,13 @@ import { ToastProvider } from "../components/toast/ToastProvider";
 import { createI18n } from "../i18n";
 import { PasswordResetVerifyPage } from "./PasswordResetVerifyPage";
 
-const STATUS = { code_expires_in: 900, resend_in: 0, resends_left: 5, locked: false, expired: false };
+const STATUS = {
+  code_expires_in: 900,
+  resend_in: 0,
+  resends_left: 5,
+  locked: false,
+  expired: false,
+};
 const reply = (status: number, body: unknown) => () =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
