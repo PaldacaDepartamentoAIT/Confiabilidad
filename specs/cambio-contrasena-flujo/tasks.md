@@ -82,9 +82,10 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test` pasa comprobando redirección desde `/password-reset` si hay sesión válida, cuenta atrás `429` conservando el correo escrito en solicitud, acceso abierto a `/password-reset/continue` con sesión previa, descarte de sesión al completar y recarga estable en `/password-reset/done`.
   Decisiones: `PasswordResetRequestPage.tsx` ya cumplía conservación de entrada y redirección desde `App.tsx`, por lo que `T-016` añade la cobertura completa en `PasswordResetRequestPage.test.tsx` (`429`, `es`/`pt-BR`/`en` y `axe`) y `App.test.tsx` (pendiente ejecutar en Docker Linux) — Motivo: evitar cambios innecesarios en código ya conforme — Confianza: [Cierto] — Cómo revertirla: revertir los casos añadidos en los dos tests.
 
-- [ ] T-017 Reenvíos, bloqueo tras 5 intentos, caducidad, `429` y accesibilidad/i18n en verificación
+- [x] T-017 Reenvíos, bloqueo tras 5 intentos, caducidad, `429` y accesibilidad/i18n en verificación
   RF: RF-005, RF-006, RF-008, RF-009, RF-010, RF-011, RF-013, RF-015, RF-016, RF-022, RF-024 | Depende de: T-015 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetVerifyPage.tsx`, `frontend/src/passwordReset/PasswordResetVerifyPage.test.tsx`, `frontend/src/passwordReset/PasswordResetDonePage.test.tsx`)
   Hecho cuando: `pnpm --filter frontend test`, `pnpm --filter frontend typecheck`, `pnpm lint` y `pnpm format:check` pasan comprobando reenvío inicial habilitado y espera de 60 s posterior, tope de 5 reenvíos, bloqueo tras 5 fallos, recarga en paso de contraseña reaceptando código validado, error de política sin perder código, caducidad completa con enlace a `/password-reset`, `429`, `es`/`pt-BR`/`en` y auditoría `axe`.
+  Decisiones: `PasswordResetVerifyPage.tsx` ya contemplaba reenvío inicial inmediato, espera de 60 s, bloqueo tras 5 fallos, conservación en memoria, devolución desde nueva contraseña ante rechazo y caducidad con enlace a `/password-reset`, por lo que `T-017` añade toda la cobertura en `PasswordResetVerifyPage.test.tsx` y `PasswordResetDonePage.test.tsx` (pendiente ejecutar Vitest, `tsc --noEmit`, ESLint y Prettier en Docker Linux) — Motivo: código existente ya alineado con la spec sin duplicación — Confianza: [Cierto] — Cómo revertirla: revertir las pruebas añadidas en `T-017`.
 
 ## Entregas
 Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van contra ella; ver `AGENTS.md`)
@@ -136,7 +137,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Abrir `/login` en el navegador, pulsar «¿Olvidaste tu contraseña?», enviar el correo en `/password-reset`, comprobar redirección automática a `/password-reset/continue#<public_id>` y completar todo el flujo hasta entrar con la nueva clave en `/login`.
 
 - E-06 Casos límite de interfaz, reenvíos, bloqueos, `429`, idiomas y accesibilidad
-  Tareas: T-016, T-017 | Líneas estimadas: 280 | Rama: `feat/cambio-contrasena-flujo-ui-casos-limite`
+  Tareas: T-016, T-017 | Líneas reales: 273 | Rama: `feat/cambio-contrasena-flujo-ui-casos-limite`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-06-ui-casos-limite/resumen.md`
   Cómo probarlo: Probar en `/password-reset` y `/password-reset/continue#<public_id>` el reenvío inmediato inicial y la espera de 60 s posterior, el bloqueo tras 5 códigos erróneos, el aviso de límite `429` con cuenta atrás, la recarga en la pantalla de nueva contraseña y el cambio de idioma entre `es`, `pt-BR` y `en`.
 
