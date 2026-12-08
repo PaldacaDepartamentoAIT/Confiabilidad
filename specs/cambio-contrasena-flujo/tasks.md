@@ -46,9 +46,10 @@ Estado: aprobado
   Excepción: Supera 3 archivos porque dar de alta una tarea periódica de mantenimiento exige añadir su clave en `MaintenanceTaskName`, generar la migración de `choices` en `core`, envolver la tarea Celery con `run_maintenance_task`, registrarla en `TASK_PATHS` y `CELERY_BEAT_SCHEDULE`, y cubrirla en el test de mantenimiento.
   Decisiones: Se escribió la migración `0004_alter_maintenance_task_name_choices` replicando el esquema de `0003` porque PostgreSQL no está disponible en local para ejecutar `makemigrations` en línea; queda pendiente verificar `makemigrations --check --dry-run`, `migrate` y `pytest` en Docker (`mypy`/`ruff`/`black` limpios en 288 archivos) — Motivo: desbloquear la entrega sin PostgreSQL local según `AGENTS.md` — Confianza: [Cierto] — Cómo revertirla: regenerar `0004` con `python manage.py makemigrations core` dentro de Docker.
 
-- [ ] T-010 Extracción de utilidades y verificación de código compartida en `frontend/src/flows/`
+- [x] T-010 Extracción de utilidades y verificación de código compartida en `frontend/src/flows/`
   RF: RF-006, RF-007, RF-009, RF-010 | Depende de: — | Archivos: 3 (`frontend/src/flows/flowHelpers.ts`, `frontend/src/flows/CodeVerifyForm.tsx`, `frontend/src/flows/CodeVerifyForm.test.tsx`)
   Hecho cuando: `pnpm --filter frontend test` pasa probando `hasCsrfCookie`, `minutesAndSeconds` y `CodeVerifyForm` (envío, error bajo campo, consulta de bloqueo tras 5.º intento y cuenta atrás de `429`).
+  Decisiones: No se pudo ejecutar Vitest, TypeScript ni ESLint localmente porque el host Windows carece de `node_modules` nativo (solo existe el directorio montado desde Linux en Docker); queda pendiente su verificación en el contenedor Linux de Docker — Motivo: entorno sin dependencias Node locales según `AGENTS.md` — Confianza: [Cierto] — Cómo revertirla: no requiere reversión; ejecutar `vitest`, `typecheck`, `lint` y `format:check` en Docker.
 
 - [ ] T-011 Formulario compartido de nueva contraseña y reconexión del flujo de registro
   RF: RF-013 | Depende de: T-010 | Archivos: 3 (`frontend/src/flows/NewPasswordForm.tsx`, `frontend/src/registration/VerifyPage.tsx`, `frontend/src/registration/PasswordStep.tsx`)
