@@ -75,9 +75,14 @@ Estado: aprobado
 ## Entregas
 Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van contra ella; ver `AGENTS.md`)
 
-- E-01 Solicitud de restablecimiento desde la API con límites de frecuencia y mensaje neutro
-  Tareas: T-001, T-002, T-003 | Líneas estimadas: 240 | Rama: `feat/cambio-contrasena-flujo-api-solicitud`
+- E-01 Configuración de límites, throttling independiente y mensaje neutro de restablecimiento
+  Tareas: T-001, T-002 | Líneas reales: 315 | Rama: `feat/cambio-contrasena-flujo-api-solicitud`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-01-api-solicitud/resumen.md`
+  Cómo probarlo: Levantar `db` y `redis`, comprobar configuración y límites de throttling (`conf` y `throttling`) y el mensaje neutro en `es`, `pt-BR` y `en` desde `manage.py shell`, además de `pytest` de la entrega.
+
+- E-01b Endpoint público de solicitud de restablecimiento (web y app)
+  Tareas: T-003 | Líneas estimadas: 254 | Rama: `feat/cambio-contrasena-flujo-endpoint-solicitud`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-01b-endpoint-solicitud/resumen.md`
   Cómo probarlo: Levantar backend y worker, enviar `POST /api/app/v1/password-reset` con `curl` para un correo existente y uno inexistente y comprobar que ambos devuelven `202` con `public_id` y mensaje neutro (y el código en el log del worker solo para la cuenta activa), además del `429` al repetir antes de 60 s.
 
 - E-02 Verificación, reenvío y compleción de restablecimiento en la API con cierre de sesiones
