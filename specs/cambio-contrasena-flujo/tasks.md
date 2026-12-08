@@ -73,6 +73,7 @@ Estado: aprobado
 - [ ] T-015 Pantalla de verificación y nueva contraseña (`/password-reset/continue`) y rutas en `App.tsx`
   RF: RF-001, RF-005, RF-006, RF-007, RF-008, RF-011, RF-013, RF-015, RF-016, RF-021 | Depende de: T-011, T-013, T-014 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetVerifyPage.tsx`, `frontend/src/passwordReset/PasswordResetVerifyPage.test.tsx`, `frontend/src/App.tsx`)
   Hecho cuando: `pnpm --filter frontend test` pasa verificando las rutas `/password-reset`, `/password-reset/continue` y `/password-reset/done`, ausencia absoluta del correo electrónico en verificación y nueva contraseña, temporizador de 15 min, conservación del código solo en memoria, cierre de sesión/credencial local al completar y navegación a `/password-reset/done`.
+  Decisiones: Se dividió el bloque de pantallas de restablecimiento en `E-05` (`T-012`, `PasswordResetDonePage.tsx`, `PasswordResetVerifyPage.tsx`, `PasswordResetVerifyPage.test.tsx` y rutas `/password-reset/continue` y `/password-reset/done` en `App.tsx`) y `E-05b` (`T-013`, `T-014`, ruta `/password-reset` y enlace final a `/password-reset` en `PasswordResetVerifyPage.tsx`) para no rebasar el tope de líneas por PR ni dejar enlaces muertos mientras `/password-reset` no estaba conectada; queda pendiente ejecutar Vitest, `tsc --noEmit`, ESLint y Prettier en Docker Linux — Motivo: entregas verificables sin rutas rotas y dentro del margen por PR (`AGENTS.md`) — Confianza: [Cierto] — Cómo revertirla: completar `E-05b` sobre `feat/cambio-contrasena-flujo`.
 
 - [ ] T-016 Redirección con sesión activa, límites `429` en solicitud y pruebas de navegación en `App`
   RF: RF-001, RF-002, RF-015, RF-022, RF-024 | Depende de: T-015 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetRequestPage.tsx`, `frontend/src/passwordReset/PasswordResetRequestPage.test.tsx`, `frontend/src/App.test.tsx`)
@@ -120,10 +121,16 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-04b-ui-contrasena/resumen.md`
   Cómo probarlo: Abrir `/register/continue#<public_id>`, verificar el código y comprobar en el paso de nueva contraseña las reglas en vivo, validación y compleción usando `NewPasswordForm`.
 
-- E-05 Pantallas del flujo completo de restablecimiento en web y escritorio
-  Tareas: T-012, T-013, T-014, T-015 | Líneas estimadas: 360 | Rama: `feat/cambio-contrasena-flujo-ui-flujo`
+- E-05 Verificación de código, nueva contraseña y confirmación de restablecimiento (`/password-reset/continue` y `/password-reset/done`)
+  Tareas: T-012, T-014 (parcial: `PasswordResetDonePage.tsx`), T-015 (parcial: `/password-reset/continue` y `/password-reset/done`) | Líneas reales: 469 | Rama: `feat/cambio-contrasena-flujo-ui-flujo`
+  Excepción: Supera 400 líneas (469 <= 500) porque entregar `/password-reset/continue` y `/password-reset/done` funcionales de extremo a extremo sin partir capas exige incluir su cliente HTTP y traducciones (`T-012`), las dos vistas, el enrutado en `App.tsx` y sus tests.
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-05-ui-flujo/resumen.md`
-  Cómo probarlo: Abrir `/login` en el navegador, pulsar «¿Olvidaste tu contraseña?», enviar el correo en `/password-reset`, verificar en `/password-reset/continue#<public_id>` (sin que aparezca el correo) con el código leído en la consola del worker, definir nueva contraseña, verificar que redirige a `/password-reset/done` sin sesión activa y entrar en `/login` con la clave nueva.
+  Cómo probarlo: Lanzar una solicitud real con `curl` a `/api/app/v1/password-reset`, abrir `/password-reset/continue#<public_id>` en el navegador (comprobando la ausencia de correo y la cuenta atrás de 15 min), introducir el código leído del `worker`, definir una contraseña nueva y comprobar el cierre de sesión y la llegada a `/password-reset/done`.
+
+- E-05b Enlace desde inicio de sesión y pantalla de solicitud (`/login` y `/password-reset`)
+  Tareas: T-013, T-014 (cierre: `PasswordResetRequestPage.tsx`), T-015 (cierre: `/password-reset` y enlaces desde verificación) | Líneas estimadas: 195 | Rama: `feat/cambio-contrasena-flujo-ui-solicitud`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-05b-ui-solicitud/resumen.md`
+  Cómo probarlo: Abrir `/login` en el navegador, pulsar «¿Olvidaste tu contraseña?», enviar el correo en `/password-reset`, comprobar redirección automática a `/password-reset/continue#<public_id>` y completar todo el flujo hasta entrar con la nueva clave en `/login`.
 
 - E-06 Casos límite de interfaz, reenvíos, bloqueos, `429`, idiomas y accesibilidad
   Tareas: T-016, T-017 | Líneas estimadas: 280 | Rama: `feat/cambio-contrasena-flujo-ui-casos-limite`
