@@ -27,9 +27,9 @@ Deberías ver los cinco servicios en estado `Running` o `Started`.
 
 2. Ejecuta los tests del frontend, la comprobación de tipos, ESLint y Prettier dentro del contenedor `frontend`:
 ```bash
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec frontend sh -c "pnpm --filter frontend test && pnpm --filter frontend typecheck && pnpm --filter frontend lint && pnpm --filter frontend exec prettier --check ."
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec frontend sh -c "pnpm --filter frontend test && pnpm --filter frontend typecheck && pnpm --filter frontend lint && pnpm --filter frontend exec prettier --check src"
 ```
-Deberías ver pasar toda la suite de Vitest (incluidos `CodeVerifyForm.test.tsx` y `VerifyPage.test.tsx`), `tsc --noEmit`, ESLint y `prettier --check .` sin errores.
+Deberías ver pasar toda la suite de Vitest (incluidos `CodeVerifyForm.test.tsx` y `VerifyPage.test.tsx`), `tsc --noEmit`, ESLint y `prettier --check src` sin errores.
 
 3. Comprobación real en el navegador (verificación de código en `/register/continue#<public_id>`):
    - Abre `http://127.0.0.1:5173/register` en el navegador, escribe un correo electrónico válido de prueba y envía el formulario.
