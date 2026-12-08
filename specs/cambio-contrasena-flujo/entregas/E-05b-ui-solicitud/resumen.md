@@ -1,7 +1,7 @@
 # Entrega E-05b · Enlace desde inicio de sesión y pantalla de solicitud (`/login` y `/password-reset`)
 
 Rama: `feat/cambio-contrasena-flujo-ui-solicitud` · PR: pendiente ·
-Líneas de código y tests: 282 (límite: 400).
+Líneas de código y tests: 284 (límite: 400).
 
 ## Qué se hizo
 - **Enlace desde inicio de sesión (`T-013`)**: se añadió en `frontend/src/auth/LoginPage.tsx` el enlace «¿Olvidaste tu contraseña?» (`auth.forgotPasswordLink`) hacia `/password-reset` dentro de `.public-link-row` en `frontend/src/layouts/PublicPage.css` (enlace subrayado alineado a la derecha bajo el campo de contraseña, con `margin-top: 0` y `margin-bottom: 28px`, conservando «Crear una cuenta» alineado con «Iniciar sesión» dentro de `.public-actions-row`), con su prueba en `frontend/src/auth/LoginPage.test.tsx`, y se completaron las claves en `frontend/src/i18n/locales/{en,es,pt-BR}.ts`.
@@ -14,7 +14,7 @@ El detalle de cada tarea, con su «Hecho cuando», está en [`tasks.md`](../../t
 | Tarea | Título | Commit |
 |---|---|---|
 | T-013 | Enlace de restablecimiento en la pantalla de inicio de sesión (`/login`) | `408003f`, `771bc5e`, `5ceb352` |
-| T-014 (cierre) | Pantalla de solicitud (`/password-reset`) y pruebas | `ee76418` |
+| T-014 (cierre) | Pantalla de solicitud (`/password-reset`) y pruebas | `ee76418`, `5ead06f` |
 | T-015 (cierre) | Ruta `/password-reset` en `App.tsx` y enlaces finales en verificación | `15e0d09` |
 
 ## Cómo ejecutarlo y probarlo

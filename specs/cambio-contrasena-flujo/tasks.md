@@ -130,7 +130,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Lanzar una solicitud real con `curl` a `/api/app/v1/password-reset`, abrir `/password-reset/continue#<public_id>` en el navegador (comprobando la ausencia de correo y la cuenta atrás de 15 min), introducir el código leído del `worker`, definir una contraseña nueva y comprobar el cierre de sesión y la llegada a `/password-reset/done`.
 
 - E-05b Enlace desde inicio de sesión y pantalla de solicitud (`/login` y `/password-reset`)
-  Tareas: T-013, T-014 (cierre: `PasswordResetRequestPage.tsx`), T-015 (cierre: `/password-reset` y enlaces desde verificación) | Líneas reales: 282 | Rama: `feat/cambio-contrasena-flujo-ui-solicitud`
+  Tareas: T-013, T-014 (cierre: `PasswordResetRequestPage.tsx`), T-015 (cierre: `/password-reset` y enlaces desde verificación) | Líneas reales: 284 | Rama: `feat/cambio-contrasena-flujo-ui-solicitud`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-05b-ui-solicitud/resumen.md`
   Cómo probarlo: Abrir `/login` en el navegador, pulsar «¿Olvidaste tu contraseña?», enviar el correo en `/password-reset`, comprobar redirección automática a `/password-reset/continue#<public_id>` y completar todo el flujo hasta entrar con la nueva clave en `/login`.
 
