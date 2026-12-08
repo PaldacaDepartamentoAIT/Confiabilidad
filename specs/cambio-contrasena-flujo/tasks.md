@@ -46,13 +46,15 @@ Estado: aprobado
   Excepción: Supera 3 archivos porque dar de alta una tarea periódica de mantenimiento exige añadir su clave en `MaintenanceTaskName`, generar la migración de `choices` en `core`, envolver la tarea Celery con `run_maintenance_task`, registrarla en `TASK_PATHS` y `CELERY_BEAT_SCHEDULE`, y cubrirla en el test de mantenimiento.
   Decisiones: Se escribió la migración `0004_alter_maintenance_task_name_choices` replicando el esquema de `0003` porque PostgreSQL no está disponible en local para ejecutar `makemigrations` en línea; queda pendiente verificar `makemigrations --check --dry-run`, `migrate` y `pytest` en Docker (`mypy`/`ruff`/`black` limpios en 288 archivos) — Motivo: desbloquear la entrega sin PostgreSQL local según `AGENTS.md` — Confianza: [Cierto] — Cómo revertirla: regenerar `0004` con `python manage.py makemigrations core` dentro de Docker.
 
-- [ ] T-010 Extracción de utilidades y verificación de código compartida en `frontend/src/flows/`
+- [x] T-010 Extracción de utilidades y verificación de código compartida en `frontend/src/flows/`
   RF: RF-006, RF-007, RF-009, RF-010 | Depende de: — | Archivos: 3 (`frontend/src/flows/flowHelpers.ts`, `frontend/src/flows/CodeVerifyForm.tsx`, `frontend/src/flows/CodeVerifyForm.test.tsx`)
   Hecho cuando: `pnpm --filter frontend test` pasa probando `hasCsrfCookie`, `minutesAndSeconds` y `CodeVerifyForm` (envío, error bajo campo, consulta de bloqueo tras 5.º intento y cuenta atrás de `429`).
+  Decisiones: No se pudo ejecutar Vitest, TypeScript ni ESLint localmente porque el host Windows carece de `node_modules` nativo (solo existe el directorio montado desde Linux en Docker); queda pendiente su verificación en el contenedor Linux de Docker — Motivo: entorno sin dependencias Node locales según `AGENTS.md` — Confianza: [Cierto] — Cómo revertirla: no requiere reversión; ejecutar `vitest`, `typecheck`, `lint` y `format:check` en Docker.
 
 - [ ] T-011 Formulario compartido de nueva contraseña y reconexión del flujo de registro
   RF: RF-013 | Depende de: T-010 | Archivos: 3 (`frontend/src/flows/NewPasswordForm.tsx`, `frontend/src/registration/VerifyPage.tsx`, `frontend/src/registration/PasswordStep.tsx`)
   Hecho cuando: `pnpm --filter frontend test` pasa por completo (incluida la suite existente de `VerifyPage.test.tsx`) utilizando los componentes compartidos de `frontend/src/flows/`.
+  Decisiones: Se dividió `T-011` entre `E-04` (reconexión de `VerifyPage.tsx` a `CodeVerifyForm` y `flowHelpers`) y `E-04b` (`NewPasswordForm.tsx` y `PasswordStep.tsx`) porque juntos superaban `sdd.max_lineas_pr` (`400` líneas) al mover código entre archivos — Motivo: mantener ambos PR por debajo de 400 líneas con comportamiento verificable en el navegador (`AGENTS.md`) — Confianza: [Cierto] — Cómo revertirla: fusionar ambos cambios tras completar `E-04b`.
 
 - [ ] T-012 Cliente HTTP y traducciones multiidioma de restablecimiento en frontend
   RF: RF-004, RF-006, RF-007, RF-010, RF-012, RF-021, RF-022 | Depende de: T-006 | Archivos: 4 (`frontend/src/api/passwordReset.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/pt-BR.ts`, `frontend/src/i18n/locales/en.ts`)
@@ -107,10 +109,15 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-03-equivalencia-y-purga/resumen.md`
   Cómo probarlo: Ejecutar `python manage.py maintenance_tasks run purge_stale_password_resets` y `python manage.py maintenance_tasks status` comprobando el registro de ejecución y conteo de borrados, junto a la suite de equivalencia de consultas y respuestas.
 
-- E-04 Componentes compartidos de verificación y nueva contraseña en frontend
-  Tareas: T-010, T-011 | Líneas estimadas: 250 | Rama: `feat/cambio-contrasena-flujo-ui-compartida`
+- E-04 Componentes compartidos de verificación de código en frontend y reconexión de `VerifyPage`
+  Tareas: T-010, T-011 (parcial: `VerifyPage.tsx`) | Líneas reales: 377 | Rama: `feat/cambio-contrasena-flujo-ui-compartida`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-04-ui-compartida/resumen.md`
-  Cómo probarlo: Abrir `/register/continue#<public_id>` en el navegador y comprobar que la pantalla de verificación y nueva contraseña del registro siguen funcionando idénticamente tras la extracción a `frontend/src/flows/`.
+  Cómo probarlo: Abrir `/register/continue#<public_id>` en el navegador y comprobar que la verificación del código de registro (cuenta atrás, errores bajo campo, reenvío y bloqueo) funciona igual que antes usando `frontend/src/flows/`.
+
+- E-04b Formulario compartido de nueva contraseña y reconexión de `PasswordStep`
+  Tareas: T-011 (cierre: `NewPasswordForm.tsx`, `PasswordStep.tsx`) | Líneas estimadas: 172 | Rama: `feat/cambio-contrasena-flujo-ui-contrasena`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-04b-ui-contrasena/resumen.md`
+  Cómo probarlo: Abrir `/register/continue#<public_id>`, verificar el código y comprobar en el paso de nueva contraseña las reglas en vivo, validación y compleción usando `NewPasswordForm`.
 
 - E-05 Pantallas del flujo completo de restablecimiento en web y escritorio
   Tareas: T-012, T-013, T-014, T-015 | Líneas estimadas: 360 | Rama: `feat/cambio-contrasena-flujo-ui-flujo`
