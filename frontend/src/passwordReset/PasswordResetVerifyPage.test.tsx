@@ -105,4 +105,7 @@ test("shows invalid link page when status returns not found", async () => {
   renderPage([reply(404, { code: "not_found", message: "x" })]);
   expect(await screen.findByRole("heading", { name: "Enlace no válido" })).toBeVisible();
   expect(screen.getByText("El enlace no es válido o ha caducado.")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Volver a solicitar el restablecimiento" }),
+  ).toHaveAttribute("href", "/password-reset");
 });

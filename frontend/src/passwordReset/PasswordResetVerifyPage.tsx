@@ -243,11 +243,11 @@ function RequestLink() {
   const { t } = useTranslation();
   function openLink(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
-    navigate("/login");
+    navigate("/password-reset");
   }
   return (
-    <a href="/login" onClick={openLink}>
-      {t("auth.backToLoginLink")}
+    <a href="/password-reset" onClick={openLink}>
+      {t("auth.passwordResetRequestAgainLink")}
     </a>
   );
 }
