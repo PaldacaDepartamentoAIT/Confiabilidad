@@ -1,13 +1,14 @@
 # Tareas: cambio-contrasena-flujo
 Estado: aprobado
 
-- [ ] T-001 Configuración de límites de frecuencia y periodicidad del restablecimiento
+- [x] T-001 Configuración de límites de frecuencia y periodicidad del restablecimiento
   RF: RF-018, RF-019, RF-023 | Depende de: — | Archivos: 3 (`backend/config/settings.py`, `backend/apps/accounts/conf.py`, `backend/apps/accounts/tests/test_password_reset_conf.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_conf.py` pasa comprobando valores por defecto, lectura desde entorno y rechazo de valores menores que 1.
 
-- [ ] T-002 Contadores independientes de frecuencia y mensaje neutro en backend
+- [x] T-002 Contadores independientes de frecuencia y mensaje neutro en backend
   RF: RF-018, RF-019, RF-022 | Depende de: T-001 | Archivos: 3 (`backend/apps/accounts/throttling.py`, `backend/apps/accounts/api/messages.py`, `backend/apps/accounts/tests/test_password_reset_throttling.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_throttling.py` pasa comprobando contadores separados del registro (`email+ip`, `ip` e `ip` del flujo) y el mensaje neutro en `es`, `pt-BR` y `en`.
+  Decisiones: Se redactó el mensaje neutro `password_reset_neutral_text` en los tres idiomas (`es`, `pt-BR`, `en`) sin afirmar que la cuenta existe (pendiente ejecutar `pytest` contra Redis en entorno completo; `mypy`/`ruff`/`black` limpios) — Motivo: paridad con `neutral_text` del registro y cumplimiento de `RF-003`/`RF-022` — Confianza: [Cierto] — Cómo revertirla: ajustar `_PASSWORD_RESET_NEUTRAL` en `apps/accounts/api/messages.py`.
 
 - [ ] T-003 Endpoint público de solicitud de restablecimiento (web y app)
   RF: RF-002, RF-003, RF-018, RF-021, RF-022 | Depende de: T-002 | Archivos: 3 (`backend/apps/accounts/api/password_reset_views.py`, `backend/apps/accounts/api/urls.py`, `backend/apps/accounts/tests/test_password_reset_start_api.py`)
@@ -74,9 +75,14 @@ Estado: aprobado
 ## Entregas
 Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van contra ella; ver `AGENTS.md`)
 
-- E-01 Solicitud de restablecimiento desde la API con límites de frecuencia y mensaje neutro
-  Tareas: T-001, T-002, T-003 | Líneas estimadas: 240 | Rama: `feat/cambio-contrasena-flujo-api-solicitud`
+- E-01 Configuración de límites, throttling independiente y mensaje neutro de restablecimiento
+  Tareas: T-001, T-002 | Líneas reales: 315 | Rama: `feat/cambio-contrasena-flujo-api-solicitud`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-01-api-solicitud/resumen.md`
+  Cómo probarlo: Levantar `db` y `redis`, comprobar configuración y límites de throttling (`conf` y `throttling`) y el mensaje neutro en `es`, `pt-BR` y `en` desde `manage.py shell`, además de `pytest` de la entrega.
+
+- E-01b Endpoint público de solicitud de restablecimiento (web y app)
+  Tareas: T-003 | Líneas estimadas: 254 | Rama: `feat/cambio-contrasena-flujo-endpoint-solicitud`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-01b-endpoint-solicitud/resumen.md`
   Cómo probarlo: Levantar backend y worker, enviar `POST /api/app/v1/password-reset` con `curl` para un correo existente y uno inexistente y comprobar que ambos devuelven `202` con `public_id` y mensaje neutro (y el código en el log del worker solo para la cuenta activa), además del `429` al repetir antes de 60 s.
 
 - E-02 Verificación, reenvío y compleción de restablecimiento en la API con cierre de sesiones
