@@ -73,7 +73,9 @@ test("validates email on client and server with focus and rejects invalid format
 
   await vi.waitFor(() =>
     expect(emailInput).toHaveAccessibleDescription(
-      expect.stringContaining("El dominio del correo debe incluir un punto.") as string,
+      expect.stringContaining(
+        "El dominio del correo debe tener un punto, como dominio.com.",
+      ) as string,
     ),
   );
   expect(emailInput).toHaveFocus();
