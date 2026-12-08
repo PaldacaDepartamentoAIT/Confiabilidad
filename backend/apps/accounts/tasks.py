@@ -93,8 +93,12 @@ def purge_stale_registrations(simulate_failure: bool = False) -> int:
 
 @shared_task(name="apps.accounts.tasks.purge_stale_password_resets")  # type: ignore[untyped-decorator]
 def purge_stale_password_resets(simulate_failure: bool = False) -> int:
-    del simulate_failure
-    return password_reset.purge_stale()
+    # Cada hora: una solicitud o plaza se borra entre 24 y 25 h tras caducar su código (RF-020).
+    return run_maintenance_task(
+        MaintenanceTaskName.PURGE_STALE_PASSWORD_RESETS,
+        password_reset.purge_stale,
+        simulate_failure=simulate_failure,
+    )
 
 
 @shared_task(name="apps.accounts.tasks.purge_expired_sessions")  # type: ignore[untyped-decorator]

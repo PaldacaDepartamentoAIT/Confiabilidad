@@ -292,6 +292,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.accounts.tasks.purge_stale_registrations",
         "schedule": PURGE_STALE_REGISTRATIONS_INTERVAL_SECONDS,
     },
+    "accounts-purge-stale-password-resets": {
+        "task": "apps.accounts.tasks.purge_stale_password_resets",
+        "schedule": PURGE_STALE_PASSWORD_RESETS_INTERVAL_SECONDS,
+    },
     "accounts-purge-expired-sessions": {
         "task": "apps.accounts.tasks.purge_expired_sessions",
         "schedule": PURGE_EXPIRED_SESSIONS_INTERVAL_SECONDS,

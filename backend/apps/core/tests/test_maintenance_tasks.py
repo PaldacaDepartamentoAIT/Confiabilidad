@@ -7,8 +7,8 @@ from django.core import mail
 from django.utils import timezone
 
 from apps.accounts import tasks as account_tasks
-from apps.accounts.models import PendingRegistration, UserSession
-from apps.accounts.tests.factories import make_pending, make_user
+from apps.accounts.models import PasswordResetRequest, PendingRegistration, UserSession
+from apps.accounts.tests.factories import make_pending, make_reset_request, make_user
 from apps.audit import tasks as audit_tasks
 from apps.audit.models import EventType, SecurityEvent
 from apps.core.maintenance import SimulatedMaintenanceFailure
@@ -23,6 +23,15 @@ def _seed_stale_registration() -> Callable[[], bool]:
         code_expires_at=timezone.now() - timedelta(hours=25)
     )
     return lambda: PendingRegistration.objects.filter(public_id=started.public_id).exists()
+
+
+def _seed_stale_password_reset() -> Callable[[], bool]:
+    make_user(email="stale-reset@ejemplo.com")
+    started = make_reset_request("stale-reset@ejemplo.com")
+    PasswordResetRequest.objects.filter(public_id=started.public_id).update(
+        code_expires_at=timezone.now() - timedelta(hours=25)
+    )
+    return lambda: PasswordResetRequest.objects.filter(public_id=started.public_id).exists()
 
 
 def _seed_expired_session() -> Callable[[], bool]:
@@ -50,6 +59,11 @@ CASES = [
         MaintenanceTaskName.PURGE_STALE_REGISTRATIONS,
         account_tasks.purge_stale_registrations,
         _seed_stale_registration,
+    ),
+    (
+        MaintenanceTaskName.PURGE_STALE_PASSWORD_RESETS,
+        account_tasks.purge_stale_password_resets,
+        _seed_stale_password_reset,
     ),
     (
         MaintenanceTaskName.PURGE_EXPIRED_SESSIONS,
@@ -109,3 +123,12 @@ def test_audit_purge_task_fails_and_alerts_when_command_produces_empty_output() 
     assert MaintenanceAlert.objects.filter(
         task_name=MaintenanceTaskName.PURGE_SECURITY_EVENTS, resolved_at__isnull=True
     ).exists()
+
+
+def test_beat_schedule_includes_purge_stale_password_resets(settings: object) -> None:
+    entries = [
+        entry
+        for entry in settings.CELERY_BEAT_SCHEDULE.values()  # type: ignore[attr-defined]
+        if entry["task"] == "apps.accounts.tasks.purge_stale_password_resets"
+    ]
+    assert [entry["schedule"] for entry in entries] == [3600.0]
