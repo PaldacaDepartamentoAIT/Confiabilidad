@@ -160,8 +160,7 @@ export const ptBR: Messages = {
     passwordResetPasswordTitle: "Defina sua nova senha",
     passwordResetPasswordSubmit: "Redefinir senha",
     passwordResetDoneTitle: "Senha redefinida",
-    passwordResetDoneText:
-      "Sua senha foi atualizada e suas sessões abertas foram encerradas.",
+    passwordResetDoneText: "Sua senha foi atualizada e suas sessões abertas foram encerradas.",
     termsTitle: "Termos e condições pendentes",
     termsIntro: "Revise e aceite a versão vigente dos termos e condições para continuar.",
     termsLabel: "Aceito os termos e condições",

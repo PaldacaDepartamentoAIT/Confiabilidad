@@ -156,8 +156,7 @@ export const en = {
     passwordResetPasswordTitle: "Set a new password",
     passwordResetPasswordSubmit: "Reset password",
     passwordResetDoneTitle: "Password reset",
-    passwordResetDoneText:
-      "Your password has been updated and any open sessions have been closed.",
+    passwordResetDoneText: "Your password has been updated and any open sessions have been closed.",
     termsTitle: "Pending terms and conditions",
     termsIntro: "Review and accept the current terms and conditions to continue.",
     termsLabel: "I accept the terms and conditions",
