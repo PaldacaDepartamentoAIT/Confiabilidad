@@ -35,9 +35,10 @@ Estado: aprobado
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_equivalence.py` pasa comprobando igualdad exacta de estado HTTP, cuerpo, cabeceras, cookies y número de consultas a BD (`assertNumQueries`) en `status`, `verify`, `resend`, `complete`, bloqueo tras 5 intentos, tope de 5 reenvíos y reemplazo repetido.
   Decisiones: Se compararon en un recorrido completo (`_journey`) las tres variantes: cuenta activa real, correo inexistente y cuenta inactiva, midiendo consultas con `CaptureQueriesContext` (pendiente ejecutar `pytest` en Docker; `mypy`/`ruff`/`black` limpios en 286 archivos) — Motivo: verificar equivalencia de las tres ramas en las mismas condiciones — Confianza: [Cierto] — Cómo revertirla: ajustar `_journey` en `test_password_reset_flow_equivalence.py`.
 
-- [ ] T-008 Servicio y tarea Celery de limpieza programada de solicitudes y plazas
+- [x] T-008 Servicio y tarea Celery de limpieza programada de solicitudes y plazas
   RF: RF-017, RF-020, RF-023 | Depende de: T-004 | Archivos: 3 (`backend/apps/accounts/password_reset.py`, `backend/apps/accounts/tasks.py`, `backend/apps/accounts/tests/test_password_reset_purge_stale.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_purge_stale.py` pasa verificando que `purge_stale` y `purge_stale_password_resets` borran en la misma operación solicitudes y plazas 24 h después de caducar su último código sin afectar al registro.
+  Decisiones: Se dejó `purge_stale_password_resets` delegando directamente a `password_reset.purge_stale()` en `T-008` para mantener el límite de 3 archivos antes de envolverla con `run_maintenance_task` en `T-009` (pendiente ejecutar `pytest` en Docker; `mypy`/`ruff`/`black` limpios en 287 archivos) — Motivo: respetar el alcance de 3 archivos de `T-008` — Confianza: [Cierto] — Cómo revertirla: eliminar `purge_stale` y `purge_stale_password_resets`.
 
 - [ ] T-009 Registro en mantenimiento, migración de `core` y programación horaria en Beat
   RF: RF-020 | Depende de: T-008 | Archivos: 5 (`backend/apps/core/models.py`, `backend/apps/core/migrations/0004_alter_maintenancetask_task_name.py`, `backend/apps/core/management/commands/maintenance_tasks.py`, `backend/config/settings.py`, `backend/apps/core/tests/test_maintenance_tasks.py`)

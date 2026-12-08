@@ -91,6 +91,12 @@ def purge_stale_registrations(simulate_failure: bool = False) -> int:
     )
 
 
+@shared_task(name="apps.accounts.tasks.purge_stale_password_resets")  # type: ignore[untyped-decorator]
+def purge_stale_password_resets(simulate_failure: bool = False) -> int:
+    del simulate_failure
+    return password_reset.purge_stale()
+
+
 @shared_task(name="apps.accounts.tasks.purge_expired_sessions")  # type: ignore[untyped-decorator]
 def purge_expired_sessions(simulate_failure: bool = False) -> int:
     return run_maintenance_task(
