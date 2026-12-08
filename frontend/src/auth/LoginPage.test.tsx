@@ -224,3 +224,13 @@ test.each([
 
   expect(await screen.findByText(pattern)).toBeInTheDocument();
 });
+
+test("ofrece el enlace a restablecimiento de contraseña y navega al pulsarlo", async () => {
+  renderLogin(() => Promise.resolve(json(200, {})));
+
+  const link = screen.getByRole("link", { name: "¿Olvidaste tu contraseña?" });
+  expect(link).toHaveAttribute("href", "/password-reset");
+
+  await userEvent.click(link);
+  expect(window.location.pathname).toBe("/password-reset");
+});

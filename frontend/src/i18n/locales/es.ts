@@ -151,6 +151,11 @@ export const es: Messages = {
     passwordLabel: "Contraseña",
     loginSubmit: "Iniciar sesión",
     createAccountLink: "Crear una cuenta",
+    forgotPasswordLink: "¿Olvidaste tu contraseña?",
+    passwordResetRequestTitle: "Restablecer contraseña",
+    passwordResetRequestIntro:
+      "Escribe tu correo electrónico para enviarte un código y definir una nueva contraseña.",
+    passwordResetRequestSubmit: "Enviar código",
     backToLoginLink: "Volver a iniciar sesión",
     passwordResetVerifyTitle: "Escribe el código de verificación",
     passwordResetVerifyText:
@@ -159,6 +164,7 @@ export const es: Messages = {
       "Si tu correo corresponde a una cuenta activa, recibirás un código nuevo en unos minutos.",
     passwordResetNoResendsLeft:
       "No puedes pedir más códigos. Vuelve a solicitar el restablecimiento.",
+    passwordResetRequestAgainLink: "Volver a solicitar el restablecimiento",
     passwordResetPasswordTitle: "Define tu nueva contraseña",
     passwordResetPasswordSubmit: "Restablecer contraseña",
     passwordResetDoneTitle: "Contraseña restablecida",
