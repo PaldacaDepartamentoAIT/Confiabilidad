@@ -74,6 +74,7 @@ export const ptBR: Messages = {
     codeLocked: "Você esgotou as tentativas com este código. Peça um novo.",
     codeExpired: "O código expirou. Peça um novo.",
     registrationExpired: "O cadastro expirou. Comece-o novamente.",
+    passwordResetExpired: "A solicitação de redefinição expirou. Peça uma nova.",
     resendUnavailable: "No momento não é possível enviar outro código.",
     linkNotFound: "O link não é válido ou expirou.",
     passwordTooSimilar: "A senha é parecida demais com seu nome ou seu e-mail.",
@@ -148,6 +149,24 @@ export const ptBR: Messages = {
     passwordLabel: "Senha",
     loginSubmit: "Iniciar sessão",
     createAccountLink: "Criar uma conta",
+    forgotPasswordLink: "Esqueceu sua senha?",
+    passwordResetRequestTitle: "Redefinir senha",
+    passwordResetRequestIntro:
+      "Digite seu e-mail para enviarmos um código e definir uma nova senha.",
+    passwordResetRequestSubmit: "Enviar código",
+    backToLoginLink: "Voltar para o login",
+    passwordResetVerifyTitle: "Digite o código de verificação",
+    passwordResetVerifyText:
+      "Se o seu e-mail corresponder a uma conta ativa, você receberá um código de 6 dígitos. Verifique também a pasta de spam.",
+    passwordResetResent:
+      "Se o seu e-mail corresponder a uma conta ativa, você receberá um novo código em alguns minutos.",
+    passwordResetNoResendsLeft: "Você não pode pedir mais códigos. Solicite a redefinição novamente.",
+    passwordResetRequestAgainLink: "Solicitar nova redefinição",
+    passwordResetPasswordTitle: "Defina sua nova senha",
+    passwordResetPasswordSubmit: "Redefinir senha",
+    passwordResetDoneTitle: "Senha redefinida",
+    passwordResetDoneText:
+      "Sua senha foi atualizada e suas sessões abertas foram encerradas.",
     termsTitle: "Termos e condições pendentes",
     termsIntro: "Revise e aceite a versão vigente dos termos e condições para continuar.",
     termsLabel: "Aceito os termos e condições",

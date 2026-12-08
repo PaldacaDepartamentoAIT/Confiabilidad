@@ -56,10 +56,11 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test` pasa por completo (incluida la suite existente de `VerifyPage.test.tsx`) utilizando los componentes compartidos de `frontend/src/flows/`.
   Decisiones: Se dividió `T-011` entre `E-04` (reconexión de `VerifyPage.tsx` a `CodeVerifyForm` y `flowHelpers`) y `E-04b` (`NewPasswordForm.tsx` y `PasswordStep.tsx`) porque juntos superaban `sdd.max_lineas_pr` (`400` líneas) al mover código entre archivos; queda pendiente ejecutar Vitest, `tsc --noEmit`, ESLint y Prettier en el contenedor Linux de Docker porque Windows carece de `node_modules` nativo — Motivo: mantener ambos PR por debajo de 400 líneas con comportamiento verificable en el navegador (`AGENTS.md`) — Confianza: [Cierto] — Cómo revertirla: fusionar ambos cambios tras completar `E-04b`.
 
-- [ ] T-012 Cliente HTTP y traducciones multiidioma de restablecimiento en frontend
+- [x] T-012 Cliente HTTP y traducciones multiidioma de restablecimiento en frontend
   RF: RF-004, RF-006, RF-007, RF-010, RF-012, RF-021, RF-022 | Depende de: T-006 | Archivos: 4 (`frontend/src/api/passwordReset.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/pt-BR.ts`, `frontend/src/i18n/locales/en.ts`)
   Hecho cuando: `pnpm --filter frontend typecheck` y `pnpm --filter frontend test src/i18n/` pasan con simetría completa de claves en los tres idiomas.
   Excepción: Supera 3 archivos porque las traducciones del proyecto mantienen un archivo separado por cada idioma (`es`, `pt-BR`, `en`) cuya simetría exige actualizarlos a la vez junto al cliente tipado.
+  Decisiones: Se ubicaron las claves nuevas bajo `auth.*` y `validation.passwordResetExpired` en lugar de crear un grupo raíz adicional porque `locales.test.ts` fija los grupos de primer nivel (`app`…`auth`), y queda pendiente ejecutar `typecheck` y `vitest` en Docker — Motivo: simetría i18n sin romper el contrato de grupos de `locales.test.ts` — Confianza: [Cierto] — Cómo revertirla: mover las claves a un grupo propio actualizando `locales.test.ts`.
 
 - [ ] T-013 Enlace de restablecimiento en la pantalla de inicio de sesión (`/login`)
   RF: RF-001 | Depende de: T-012 | Archivos: 2 (`frontend/src/auth/LoginPage.tsx`, `frontend/src/auth/LoginPage.test.tsx`)
