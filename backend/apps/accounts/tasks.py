@@ -60,6 +60,11 @@ def reissue_flow_code(public_id: str) -> None:
     registration.reissue_code(public_id, keep_deadline=True)
 
 
+@shared_task(name="apps.accounts.tasks.reissue_password_reset_flow_code")  # type: ignore[untyped-decorator]
+def reissue_password_reset_flow_code(public_id: str) -> None:
+    password_reset.reissue_code(public_id, keep_deadline=True)
+
+
 @shared_task(name="apps.accounts.tasks.sweep_unresolved")  # type: ignore[untyped-decorator]
 def sweep_unresolved() -> int:
     # Recoge las plazas cuyo encolado se perdió (por ejemplo, con la cola caída) (D-15).
