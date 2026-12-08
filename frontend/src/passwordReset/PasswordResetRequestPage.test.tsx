@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { I18nextProvider } from "react-i18next";
 
 import { createClient } from "../api/client";
@@ -14,8 +15,8 @@ const json = (status: number, body: unknown) =>
     headers: { "Content-Type": "application/json" },
   });
 
-function renderPage(fetcher: typeof fetch) {
-  const i18n = createI18n("es");
+function renderPage(fetcher: typeof fetch, language = "es") {
+  const i18n = createI18n(language);
   const client = createClient({
     kind: "browser",
     appBaseUrl: "",
@@ -39,6 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   delete (Element.prototype as Partial<Element>).scrollIntoView;
   window.history.replaceState(null, "", "/");
 });
@@ -98,4 +100,44 @@ test("redirects to verify route on 202 and links back to login", async () => {
 
   await vi.waitFor(() => expect(window.location.pathname).toBe("/password-reset/continue"));
   expect(window.location.hash).toBe("#pid-99");
+});
+
+test("shows 429 countdown keeping email and re-enables on zero", async () => {
+  vi.useFakeTimers();
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  let first = true;
+  renderPage(() => {
+    if (first) {
+      first = false;
+      return Promise.resolve(json(429, { retry_after: 3 }));
+    }
+    return Promise.resolve(json(202, { public_id: "pid-100", message: "ok" }));
+  });
+
+  const emailInput = screen.getByRole("textbox", { name: "Correo electrónico" });
+  const submit = screen.getByRole("button", { name: "Enviar código" });
+  await user.type(emailInput, "ana@empresa.com");
+  await user.click(submit);
+
+  expect(await screen.findByText("Demasiados intentos. Vuelve a intentarlo en 3 s.")).toBeVisible();
+  expect(emailInput).toHaveValue("ana@empresa.com");
+  expect(submit).toBeDisabled();
+
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(submit).toBeEnabled();
+
+  await user.click(submit);
+  await vi.waitFor(() => expect(window.location.hash).toBe("#pid-100"));
+});
+
+test.each([
+  ["es", "Restablecer contraseña", "Enviar código"],
+  ["pt-BR", "Redefinir senha", "Enviar código"],
+  ["en", "Reset your password", "Send code"],
+])("renders request page cleanly in %s and passes axe", async (lang, heading, submitLabel) => {
+  renderPage(() => Promise.resolve(json(202, { public_id: "pid-1", message: "ok" })), lang);
+  expect(screen.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+  expect(screen.getByRole("button", { name: submitLabel })).toBeVisible();
+  const results = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+  expect(results.violations).toEqual([]);
 });
