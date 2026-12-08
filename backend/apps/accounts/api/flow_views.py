@@ -55,7 +55,7 @@ class _FlowView(APIView):
         # Toda petición cuenta para el límite por IP antes de evaluarse, salvo la consulta del
         # estado, que solo lee (RF-019).
         if self.counts_for_limit:
-            verdict = throttling.check_flow_ip(str(request.META.get("REMOTE_ADDR", "")))
+            verdict = self.check_ip_limit(str(request.META.get("REMOTE_ADDR", "")))
             if not verdict.allowed:
                 return _limited(verdict, language)
         if not readable:
@@ -70,6 +70,9 @@ class _FlowView(APIView):
         if not _storable(data["public_id"]):
             return _not_found(language)
         return self.act(data, language)
+
+    def check_ip_limit(self, ip: str) -> throttling.Verdict:
+        return throttling.check_flow_ip(ip)
 
     def act(self, data: dict[str, str], language: str) -> Response:
         raise NotImplementedError

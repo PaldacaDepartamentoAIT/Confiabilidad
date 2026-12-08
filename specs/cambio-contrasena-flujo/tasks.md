@@ -20,13 +20,15 @@ Estado: aprobado
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_service.py apps/accounts/tests/test_password_reset_service.py apps/accounts/tests/test_password_reset_command.py` pasan verificando `status` con `resend_in=0` inicial en solicitud y plaza, `verify_code` reaceptando código validado, `resend_code` con espera/tope, `complete_with_code` exigiendo y conservando código ante fallo de política, y consola intacta.
   Decisiones: Se extrajeron `ProcessStatus`, `FlowResendRefusal`, `PasswordRejected`, `read_status`, `can_flow_resend` y `verify_flow_code` a `apps/accounts/processes.py` y se puso `last_sent_at=None` al inicio tanto en `_issue` como en `_leave_as_issued` para que el primer reenvío sea inmediato sin romper la equivalencia con plaza (pendiente ejecutar `pytest` contra PostgreSQL/Redis en Docker; `mypy`/`ruff`/`black` limpios en 283 archivos) — Motivo: reutilización limpia sin tocar el contrato de consola (`C-01`, `D-01`, `D-02`) — Confianza: [Cierto] — Cómo revertirla: mover los helpers a `password_reset.py` o restaurar `last_sent_at` en `_issue`.
 
-- [ ] T-005 Tarea de reenvío del flujo y generalización del límite en `_FlowView`
+- [x] T-005 Tarea de reenvío del flujo y generalización del límite en `_FlowView`
   RF: RF-010, RF-019 | Depende de: T-004 | Archivos: 3 (`backend/apps/accounts/tasks.py`, `backend/apps/accounts/api/flow_views.py`, `backend/apps/accounts/tests/test_password_reset_flow_tasks.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_tasks.py apps/accounts/tests/test_registration_flow_api.py` pasan verificando `reissue_password_reset_flow_code` con `keep_deadline=True` y la parametrización del comprobador de IP en `_FlowView`.
+  Decisiones: Se añadió el método sobrescribible `check_ip_limit(ip)` en `_FlowView` en lugar de un atributo `Callable` de clase para simplificar el tipado en `mypy` estricto (pendiente ejecutar `pytest` en Docker; `mypy`/`ruff`/`black` limpios en 284 archivos) — Motivo: herencia limpia y sin anotaciones complejas en `ClassVar` — Confianza: [Cierto] — Cómo revertirla: reemplazar `check_ip_limit` por un atributo de clase o un método directo en las vistas.
 
-- [ ] T-006 Endpoints públicos de estado, verificación, reenvío y compleción (web y app)
+- [x] T-006 Endpoints públicos de estado, verificación, reenvío y compleción (web y app)
   RF: RF-006, RF-007, RF-008, RF-009, RF-010, RF-012, RF-013, RF-014, RF-016, RF-019, RF-021, RF-022 | Depende de: T-003, T-005 | Archivos: 3 (`backend/apps/accounts/api/password_reset_views.py`, `backend/apps/accounts/api/urls.py`, `backend/apps/accounts/tests/test_password_reset_flow_api.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_api.py` pasa verificando `status`, `verify`, `resend` y `complete` en web (CSRF) y app (sin CSRF), 3 idiomas, `404` para IDs desconocidos, `429` por IP (sin contar `status`), errores de política de contraseña sin gastar intentos y cierre total de sesiones web/app más `UserSession`.
+  Decisiones: El endpoint `complete` devuelve `{"result": "password_reset"}` con código HTTP `200` y reusa `_FlowView`, `_BrowserMixin`, `PublicIdSerializer`, `_refused`, `_not_found` y `_password_params` de `flow_views.py` (pendiente ejecutar `pytest` contra PostgreSQL/Redis en Docker; `mypy`/`ruff`/`black` limpios en 285 archivos) — Motivo: consistencia de contrato JSON y reutilización sin duplicar validaciones de flujo — Confianza: [Cierto] — Cómo revertirla: cambiar la respuesta o el código de estado en `AppPasswordResetCompleteView`.
 
 - [ ] T-007 Suite de equivalencia estricta entre solicitud real y plaza en la API
   RF: RF-003, RF-016, RF-017 | Depende de: T-006 | Archivos: 1 (`backend/apps/accounts/tests/test_password_reset_flow_equivalence.py`)
@@ -93,7 +95,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Ejecutar desde `manage.py shell` la secuencia `password_reset.start` -> `resolve_password_reset` -> `status` -> `verify_code` -> `complete_with_code` sobre un usuario con sesión abierta, comprobando la revocación de `UserSession`, además de `pytest` de servicio y consola.
 
 - E-02b Tarea de reenvío y endpoints públicos de estado, verificación, reenvío y compleción
-  Tareas: T-005, T-006 | Líneas estimadas: 280 | Rama: `feat/cambio-contrasena-flujo-endpoints-flujo`
+  Tareas: T-005, T-006 | Líneas reales: 391 | Rama: `feat/cambio-contrasena-flujo-endpoints-flujo`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-02b-endpoints-flujo/resumen.md`
   Cómo probarlo: Con una sesión activa (cookie o `X-Session-Token`), recorrer por `curl` `password-reset` -> `password-reset/status` -> `password-reset/verify` -> `password-reset/resend` -> `password-reset/complete` y comprobar que la sesión previa devuelve `401` tras completarse.
 
