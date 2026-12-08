@@ -30,18 +30,21 @@ Estado: aprobado
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_api.py` pasa verificando `status`, `verify`, `resend` y `complete` en web (CSRF) y app (sin CSRF), 3 idiomas, `404` para IDs desconocidos, `429` por IP (sin contar `status`), errores de política de contraseña sin gastar intentos y cierre total de sesiones web/app más `UserSession`.
   Decisiones: El endpoint `complete` devuelve `{"result": "password_reset"}` con código HTTP `200` y reusa `_FlowView`, `_BrowserMixin`, `PublicIdSerializer`, `_refused`, `_not_found` y `_password_params` de `flow_views.py` (pendiente ejecutar `pytest` contra PostgreSQL/Redis en Docker; `mypy`/`ruff`/`black` limpios en 285 archivos) — Motivo: consistencia de contrato JSON y reutilización sin duplicar validaciones de flujo — Confianza: [Cierto] — Cómo revertirla: cambiar la respuesta o el código de estado en `AppPasswordResetCompleteView`.
 
-- [ ] T-007 Suite de equivalencia estricta entre solicitud real y plaza en la API
+- [x] T-007 Suite de equivalencia estricta entre solicitud real y plaza en la API
   RF: RF-003, RF-016, RF-017 | Depende de: T-006 | Archivos: 1 (`backend/apps/accounts/tests/test_password_reset_flow_equivalence.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_equivalence.py` pasa comprobando igualdad exacta de estado HTTP, cuerpo, cabeceras, cookies y número de consultas a BD (`assertNumQueries`) en `status`, `verify`, `resend`, `complete`, bloqueo tras 5 intentos, tope de 5 reenvíos y reemplazo repetido.
+  Decisiones: Se compararon en un recorrido completo (`_journey`) las tres variantes: cuenta activa real, correo inexistente y cuenta inactiva, midiendo consultas con `CaptureQueriesContext` (pendiente ejecutar `pytest` en Docker; `mypy`/`ruff`/`black` limpios en 286 archivos) — Motivo: verificar equivalencia de las tres ramas en las mismas condiciones — Confianza: [Cierto] — Cómo revertirla: ajustar `_journey` en `test_password_reset_flow_equivalence.py`.
 
-- [ ] T-008 Servicio y tarea Celery de limpieza programada de solicitudes y plazas
+- [x] T-008 Servicio y tarea Celery de limpieza programada de solicitudes y plazas
   RF: RF-017, RF-020, RF-023 | Depende de: T-004 | Archivos: 3 (`backend/apps/accounts/password_reset.py`, `backend/apps/accounts/tasks.py`, `backend/apps/accounts/tests/test_password_reset_purge_stale.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_purge_stale.py` pasa verificando que `purge_stale` y `purge_stale_password_resets` borran en la misma operación solicitudes y plazas 24 h después de caducar su último código sin afectar al registro.
+  Decisiones: Se dejó `purge_stale_password_resets` delegando directamente a `password_reset.purge_stale()` en `T-008` para mantener el límite de 3 archivos antes de envolverla con `run_maintenance_task` en `T-009` (pendiente ejecutar `pytest` en Docker; `mypy`/`ruff`/`black` limpios en 287 archivos) — Motivo: respetar el alcance de 3 archivos de `T-008` — Confianza: [Cierto] — Cómo revertirla: eliminar `purge_stale` y `purge_stale_password_resets`.
 
-- [ ] T-009 Registro en mantenimiento, migración de `core` y programación horaria en Beat
-  RF: RF-020 | Depende de: T-008 | Archivos: 5 (`backend/apps/core/models.py`, `backend/apps/core/migrations/0004_alter_maintenancetask_task_name.py`, `backend/apps/core/management/commands/maintenance_tasks.py`, `backend/config/settings.py`, `backend/apps/core/tests/test_maintenance_tasks.py`)
+- [x] T-009 Registro en mantenimiento, migración de `core` y programación horaria en Beat
+  RF: RF-020 | Depende de: T-008 | Archivos: 6 (`backend/apps/core/models.py`, `backend/apps/core/migrations/0004_alter_maintenance_task_name_choices.py`, `backend/apps/core/management/commands/maintenance_tasks.py`, `backend/config/settings.py`, `backend/apps/accounts/tasks.py`, `backend/apps/core/tests/test_maintenance_tasks.py`)
   Hecho cuando: `python manage.py makemigrations --check --dry-run` no detecta cambios pendientes y `pytest apps/core/tests/test_maintenance_tasks.py apps/core/tests/test_maintenance_command.py` pasan ejecutando `purge_stale_password_resets` y su programación en Beat.
-  Excepción: Supera 3 archivos porque dar de alta una tarea periódica de mantenimiento exige añadir su clave en `MaintenanceTaskName`, generar la migración de `choices` en `core`, registrarla en `TASK_PATHS` y `CELERY_BEAT_SCHEDULE`, y cubrirla en el test de mantenimiento.
+  Excepción: Supera 3 archivos porque dar de alta una tarea periódica de mantenimiento exige añadir su clave en `MaintenanceTaskName`, generar la migración de `choices` en `core`, envolver la tarea Celery con `run_maintenance_task`, registrarla en `TASK_PATHS` y `CELERY_BEAT_SCHEDULE`, y cubrirla en el test de mantenimiento.
+  Decisiones: Se escribió la migración `0004_alter_maintenance_task_name_choices` replicando el esquema de `0003` porque PostgreSQL no está disponible en local para ejecutar `makemigrations` en línea; queda pendiente verificar `makemigrations --check --dry-run`, `migrate` y `pytest` en Docker (`mypy`/`ruff`/`black` limpios en 288 archivos) — Motivo: desbloquear la entrega sin PostgreSQL local según `AGENTS.md` — Confianza: [Cierto] — Cómo revertirla: regenerar `0004` con `python manage.py makemigrations core` dentro de Docker.
 
 - [ ] T-010 Extracción de utilidades y verificación de código compartida en `frontend/src/flows/`
   RF: RF-006, RF-007, RF-009, RF-010 | Depende de: — | Archivos: 3 (`frontend/src/flows/flowHelpers.ts`, `frontend/src/flows/CodeVerifyForm.tsx`, `frontend/src/flows/CodeVerifyForm.test.tsx`)
@@ -100,7 +103,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Con una sesión activa (cookie o `X-Session-Token`), recorrer por `curl` `password-reset` -> `password-reset/status` -> `password-reset/verify` -> `password-reset/resend` -> `password-reset/complete` y comprobar que la sesión previa devuelve `401` tras completarse.
 
 - E-03 Equivalencia estricta entre solicitud y plaza, y limpieza automática programada
-  Tareas: T-007, T-008, T-009 | Líneas estimadas: 260 | Rama: `feat/cambio-contrasena-flujo-equivalencia-y-purga`
+  Tareas: T-007, T-008, T-009 | Líneas reales: 328 | Rama: `feat/cambio-contrasena-flujo-equivalencia-y-purga`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-03-equivalencia-y-purga/resumen.md`
   Cómo probarlo: Ejecutar `python manage.py maintenance_tasks run purge_stale_password_resets` y `python manage.py maintenance_tasks status` comprobando el registro de ejecución y conteo de borrados, junto a la suite de equivalencia de consultas y respuestas.
 

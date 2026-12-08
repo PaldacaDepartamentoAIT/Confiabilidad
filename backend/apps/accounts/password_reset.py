@@ -364,6 +364,19 @@ def complete_with_code(
         return VerifyResult.NOT_FOUND
 
 
+def purge_stale() -> int:
+    # Mismo criterio y misma operación para solicitudes y plazas (RF-017, RF-020).
+    cutoff = timezone.now() - conf.purge_after()
+    with transaction.atomic():
+        requests, _by_model = PasswordResetRequest.objects.filter(
+            code_expires_at__lte=cutoff
+        ).delete()
+        slots, _by_model = PhantomProcess.objects.filter(
+            purpose=_PURPOSE, code_expires_at__lte=cutoff
+        ).delete()
+    return requests + slots
+
+
 def purge_expired() -> int:
     requests, _by_model = PasswordResetRequest.objects.expired().delete()
     # Las tumbas también se borran al llegar su caducidad natural (D-15).
