@@ -103,7 +103,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Con una sesión activa (cookie o `X-Session-Token`), recorrer por `curl` `password-reset` -> `password-reset/status` -> `password-reset/verify` -> `password-reset/resend` -> `password-reset/complete` y comprobar que la sesión previa devuelve `401` tras completarse.
 
 - E-03 Equivalencia estricta entre solicitud y plaza, y limpieza automática programada
-  Tareas: T-007, T-008, T-009 | Líneas estimadas: 260 | Rama: `feat/cambio-contrasena-flujo-equivalencia-y-purga`
+  Tareas: T-007, T-008, T-009 | Líneas reales: 317 | Rama: `feat/cambio-contrasena-flujo-equivalencia-y-purga`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-03-equivalencia-y-purga/resumen.md`
   Cómo probarlo: Ejecutar `python manage.py maintenance_tasks run purge_stale_password_resets` y `python manage.py maintenance_tasks status` comprobando el registro de ejecución y conteo de borrados, junto a la suite de equivalencia de consultas y respuestas.
 
