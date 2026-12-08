@@ -295,6 +295,21 @@ _NEUTRAL = {
     ),
 }
 
+_PASSWORD_RESET_NEUTRAL = {
+    "es": (
+        "Si existe una cuenta activa con este correo, recibirás un código en unos minutos. "
+        "Revisa también la carpeta de spam."
+    ),
+    "pt-BR": (
+        "Se existir uma conta ativa com este e-mail, você receberá um código em alguns minutos. "
+        "Verifique também a pasta de spam."
+    ),
+    "en": (
+        "If an active account exists with this email address, you will receive a code within a "
+        "few minutes. Please also check your spam folder."
+    ),
+}
+
 _RATE_LIMITED = {
     "es": "Has hecho demasiadas solicitudes. Espera %(seconds)d segundos y vuelve a intentarlo.",
     "pt-BR": "Você fez solicitações demais. Aguarde %(seconds)d segundos e tente novamente.",
@@ -312,6 +327,10 @@ def error_text(
 
 def neutral_text(language: str) -> str:
     return _NEUTRAL[language]
+
+
+def password_reset_neutral_text(language: str) -> str:
+    return _PASSWORD_RESET_NEUTRAL[language]
 
 
 def rate_limited_text(language: str, *, seconds: int) -> str:
