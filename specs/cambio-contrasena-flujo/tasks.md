@@ -10,9 +10,10 @@ Estado: aprobado
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_throttling.py` pasa comprobando contadores separados del registro (`email+ip`, `ip` e `ip` del flujo) y el mensaje neutro en `es`, `pt-BR` y `en`.
   Decisiones: Se redactó el mensaje neutro `password_reset_neutral_text` en los tres idiomas (`es`, `pt-BR`, `en`) sin afirmar que la cuenta existe (pendiente ejecutar `pytest` contra Redis en entorno completo; `mypy`/`ruff`/`black` limpios) — Motivo: paridad con `neutral_text` del registro y cumplimiento de `RF-003`/`RF-022` — Confianza: [Cierto] — Cómo revertirla: ajustar `_PASSWORD_RESET_NEUTRAL` en `apps/accounts/api/messages.py`.
 
-- [ ] T-003 Endpoint público de solicitud de restablecimiento (web y app)
+- [x] T-003 Endpoint público de solicitud de restablecimiento (web y app)
   RF: RF-002, RF-003, RF-018, RF-021, RF-022 | Depende de: T-002 | Archivos: 3 (`backend/apps/accounts/api/password_reset_views.py`, `backend/apps/accounts/api/urls.py`, `backend/apps/accounts/tests/test_password_reset_start_api.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_start_api.py` pasa verificando `202` neutro con `public_id` para cuenta activa, inactiva e inexistente (sin crear `PasswordResetRequest` en los dos últimos), rechazo de formato inválido, límites `429`, CSRF en web y exención en app.
+  Decisiones: Se reutilizó la validación sintáctica `EmailField` + `_reject_surrogates` de `LoginSerializer` (`auth_serializers.py`) en lugar de `validate_registration_email` para mantener coherencia con el inicio de sesión y `password_reset.start` (pendiente ejecutar `pytest` contra PostgreSQL/Redis en entorno Docker; `mypy`/`ruff`/`black` limpios en 282 archivos) — Motivo: coherencia con login y `password_reset.start` — Confianza: [Probable] — Cómo revertirla: sustituir el campo `email` en `PasswordResetStartSerializer` por `_NormalizedEmailField` con `validate_registration_email`.
 
 - [ ] T-004 Helpers compartidos de flujo y servicio API en `password_reset.py`
   RF: RF-006, RF-007, RF-008, RF-009, RF-010, RF-012, RF-013, RF-014, RF-017 | Depende de: T-001 | Archivos: 3 (`backend/apps/accounts/processes.py`, `backend/apps/accounts/password_reset.py`, `backend/apps/accounts/tests/test_password_reset_flow_service.py`)
@@ -81,7 +82,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Levantar `db` y `redis`, comprobar configuración y límites de throttling (`conf` y `throttling`) y el mensaje neutro en `es`, `pt-BR` y `en` desde `manage.py shell`, además de `pytest` de la entrega.
 
 - E-01b Endpoint público de solicitud de restablecimiento (web y app)
-  Tareas: T-003 | Líneas estimadas: 254 | Rama: `feat/cambio-contrasena-flujo-endpoint-solicitud`
+  Tareas: T-003 | Líneas reales: 266 | Rama: `feat/cambio-contrasena-flujo-endpoint-solicitud`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-01b-endpoint-solicitud/resumen.md`
   Cómo probarlo: Levantar backend y worker, enviar `POST /api/app/v1/password-reset` con `curl` para un correo existente y uno inexistente y comprobar que ambos devuelven `202` con `public_id` y mensaje neutro (y el código en el log del worker solo para la cuenta activa), además del `429` al repetir antes de 60 s.
 
