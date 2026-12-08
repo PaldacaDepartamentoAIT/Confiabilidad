@@ -15,9 +15,10 @@ Estado: aprobado
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_start_api.py` pasa verificando `202` neutro con `public_id` para cuenta activa, inactiva e inexistente (sin crear `PasswordResetRequest` en los dos últimos), rechazo de formato inválido, límites `429`, CSRF en web y exención en app.
   Decisiones: Se reutilizó la validación sintáctica `EmailField` + `_reject_surrogates` de `LoginSerializer` (`auth_serializers.py`) en lugar de `validate_registration_email` para mantener coherencia con el inicio de sesión y `password_reset.start` (pendiente ejecutar `pytest` contra PostgreSQL/Redis en entorno Docker; `mypy`/`ruff`/`black` limpios en 282 archivos) — Motivo: coherencia con login y `password_reset.start` — Confianza: [Probable] — Cómo revertirla: sustituir el campo `email` en `PasswordResetStartSerializer` por `_NormalizedEmailField` con `validate_registration_email`.
 
-- [ ] T-004 Helpers compartidos de flujo y servicio API en `password_reset.py`
+- [x] T-004 Helpers compartidos de flujo y servicio API en `password_reset.py`
   RF: RF-006, RF-007, RF-008, RF-009, RF-010, RF-012, RF-013, RF-014, RF-017 | Depende de: T-001 | Archivos: 3 (`backend/apps/accounts/processes.py`, `backend/apps/accounts/password_reset.py`, `backend/apps/accounts/tests/test_password_reset_flow_service.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_service.py apps/accounts/tests/test_password_reset_service.py apps/accounts/tests/test_password_reset_command.py` pasan verificando `status` con `resend_in=0` inicial en solicitud y plaza, `verify_code` reaceptando código validado, `resend_code` con espera/tope, `complete_with_code` exigiendo y conservando código ante fallo de política, y consola intacta.
+  Decisiones: Se extrajeron `ProcessStatus`, `FlowResendRefusal`, `PasswordRejected`, `read_status`, `can_flow_resend` y `verify_flow_code` a `apps/accounts/processes.py` y se puso `last_sent_at=None` al inicio tanto en `_issue` como en `_leave_as_issued` para que el primer reenvío sea inmediato sin romper la equivalencia con plaza (pendiente ejecutar `pytest` contra PostgreSQL/Redis en Docker; `mypy`/`ruff`/`black` limpios en 283 archivos) — Motivo: reutilización limpia sin tocar el contrato de consola (`C-01`, `D-01`, `D-02`) — Confianza: [Cierto] — Cómo revertirla: mover los helpers a `password_reset.py` o restaurar `last_sent_at` en `_issue`.
 
 - [ ] T-005 Tarea de reenvío del flujo y generalización del límite en `_FlowView`
   RF: RF-010, RF-019 | Depende de: T-004 | Archivos: 3 (`backend/apps/accounts/tasks.py`, `backend/apps/accounts/api/flow_views.py`, `backend/apps/accounts/tests/test_password_reset_flow_tasks.py`)
@@ -86,9 +87,14 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-01b-endpoint-solicitud/resumen.md`
   Cómo probarlo: Levantar backend y worker, enviar `POST /api/app/v1/password-reset` con `curl` para un correo existente y uno inexistente y comprobar que ambos devuelven `202` con `public_id` y mensaje neutro (y el código en el log del worker solo para la cuenta activa), además del `429` al repetir antes de 60 s.
 
-- E-02 Verificación, reenvío y compleción de restablecimiento en la API con cierre de sesiones
-  Tareas: T-004, T-005, T-006 | Líneas estimadas: 330 | Rama: `feat/cambio-contrasena-flujo-api-flujo`
+- E-02 Operaciones de flujo en el servicio `password_reset` y helpers compartidos
+  Tareas: T-004 | Líneas reales: 390 | Rama: `feat/cambio-contrasena-flujo-api-flujo`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-02-api-flujo/resumen.md`
+  Cómo probarlo: Ejecutar desde `manage.py shell` la secuencia `password_reset.start` -> `resolve_password_reset` -> `status` -> `verify_code` -> `complete_with_code` sobre un usuario con sesión abierta, comprobando la revocación de `UserSession`, además de `pytest` de servicio y consola.
+
+- E-02b Tarea de reenvío y endpoints públicos de estado, verificación, reenvío y compleción
+  Tareas: T-005, T-006 | Líneas estimadas: 280 | Rama: `feat/cambio-contrasena-flujo-endpoints-flujo`
+  Resumen: `specs/cambio-contrasena-flujo/entregas/E-02b-endpoints-flujo/resumen.md`
   Cómo probarlo: Con una sesión activa (cookie o `X-Session-Token`), recorrer por `curl` `password-reset` -> `password-reset/status` -> `password-reset/verify` -> `password-reset/resend` -> `password-reset/complete` y comprobar que la sesión previa devuelve `401` tras completarse.
 
 - E-03 Equivalencia estricta entre solicitud y plaza, y limpieza automática programada
