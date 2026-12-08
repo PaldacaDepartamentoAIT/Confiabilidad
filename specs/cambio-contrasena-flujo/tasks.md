@@ -63,9 +63,9 @@ Estado: aprobado
   Decisiones: Se ubicaron las claves nuevas bajo `auth.*` y `validation.passwordResetExpired` en lugar de crear un grupo raíz adicional porque `locales.test.ts` fija los grupos de primer nivel (`app`…`auth`), y queda pendiente ejecutar `typecheck` y `vitest` en Docker — Motivo: simetría i18n sin romper el contrato de grupos de `locales.test.ts` — Confianza: [Cierto] — Cómo revertirla: mover las claves a un grupo propio actualizando `locales.test.ts`.
 
 - [x] T-013 Enlace de restablecimiento en la pantalla de inicio de sesión (`/login`)
-  RF: RF-001 | Depende de: T-012 | Archivos: 2 (`frontend/src/auth/LoginPage.tsx`, `frontend/src/auth/LoginPage.test.tsx`)
+  RF: RF-001 | Depende de: T-012 | Archivos: 3 (`frontend/src/auth/LoginPage.tsx`, `frontend/src/auth/LoginPage.test.tsx`, `frontend/src/layouts/PublicPage.css`)
   Hecho cuando: `pnpm --filter frontend test src/auth/LoginPage.test.tsx` pasa comprobando el enlace «¿Olvidaste tu contraseña?» hacia `/password-reset` conforme a `docs/identidad-visual.md`.
-  Decisiones: Se colocó el enlace como enlace de texto subrayado debajo del campo de contraseña (igual que el enlace de términos en registro), dejando «Crear una cuenta» e «Iniciar sesión» alineados en `.public-actions-row` mediante un helper único `openRoute` en `LoginPage.tsx` (pendiente ejecutar Vitest, `tsc --noEmit`, ESLint y Prettier en Docker Linux) — Motivo: coherencia visual y alineación de acciones principales — Confianza: [Cierto] — Cómo revertirla: mover el enlace o aplicar `btn btn-ghost hov`.
+  Decisiones: Se colocó el enlace como texto subrayado dentro de `.public-link-row` (en `PublicPage.css`, alineado a la derecha, `margin-top: 0` y `margin-bottom: 28px`) debajo del campo de contraseña, dejando «Crear una cuenta» e «Iniciar sesión» alineados en `.public-actions-row` mediante un helper único `openRoute` en `LoginPage.tsx` (pendiente ejecutar Vitest, `tsc --noEmit`, ESLint y Prettier en Docker Linux) — Motivo: indicación explícita del usuario sobre alineación y márgenes — Confianza: [Cierto] — Cómo revertirla: eliminar `.public-link-row` en `PublicPage.css` y ajustar `LoginPage.tsx`.
 
 - [x] T-014 Pantallas de solicitud (`/password-reset`) y confirmación (`/password-reset/done`)
   RF: RF-001, RF-002, RF-004, RF-015, RF-024 | Depende de: T-012 | Archivos: 3 (`frontend/src/passwordReset/PasswordResetRequestPage.tsx`, `frontend/src/passwordReset/PasswordResetRequestPage.test.tsx`, `frontend/src/passwordReset/PasswordResetDonePage.tsx`)
@@ -130,7 +130,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Lanzar una solicitud real con `curl` a `/api/app/v1/password-reset`, abrir `/password-reset/continue#<public_id>` en el navegador (comprobando la ausencia de correo y la cuenta atrás de 15 min), introducir el código leído del `worker`, definir una contraseña nueva y comprobar el cierre de sesión y la llegada a `/password-reset/done`.
 
 - E-05b Enlace desde inicio de sesión y pantalla de solicitud (`/login` y `/password-reset`)
-  Tareas: T-013, T-014 (cierre: `PasswordResetRequestPage.tsx`), T-015 (cierre: `/password-reset` y enlaces desde verificación) | Líneas reales: 276 | Rama: `feat/cambio-contrasena-flujo-ui-solicitud`
+  Tareas: T-013, T-014 (cierre: `PasswordResetRequestPage.tsx`), T-015 (cierre: `/password-reset` y enlaces desde verificación) | Líneas reales: 282 | Rama: `feat/cambio-contrasena-flujo-ui-solicitud`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-05b-ui-solicitud/resumen.md`
   Cómo probarlo: Abrir `/login` en el navegador, pulsar «¿Olvidaste tu contraseña?», enviar el correo en `/password-reset`, comprobar redirección automática a `/password-reset/continue#<public_id>` y completar todo el flujo hasta entrar con la nueva clave en `/login`.
 
