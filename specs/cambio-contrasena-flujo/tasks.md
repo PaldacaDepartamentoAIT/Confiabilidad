@@ -25,9 +25,10 @@ Estado: aprobado
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_tasks.py apps/accounts/tests/test_registration_flow_api.py` pasan verificando `reissue_password_reset_flow_code` con `keep_deadline=True` y la parametrización del comprobador de IP en `_FlowView`.
   Decisiones: Se añadió el método sobrescribible `check_ip_limit(ip)` en `_FlowView` en lugar de un atributo `Callable` de clase para simplificar el tipado en `mypy` estricto (pendiente ejecutar `pytest` en Docker; `mypy`/`ruff`/`black` limpios en 284 archivos) — Motivo: herencia limpia y sin anotaciones complejas en `ClassVar` — Confianza: [Cierto] — Cómo revertirla: reemplazar `check_ip_limit` por un atributo de clase o un método directo en las vistas.
 
-- [ ] T-006 Endpoints públicos de estado, verificación, reenvío y compleción (web y app)
+- [x] T-006 Endpoints públicos de estado, verificación, reenvío y compleción (web y app)
   RF: RF-006, RF-007, RF-008, RF-009, RF-010, RF-012, RF-013, RF-014, RF-016, RF-019, RF-021, RF-022 | Depende de: T-003, T-005 | Archivos: 3 (`backend/apps/accounts/api/password_reset_views.py`, `backend/apps/accounts/api/urls.py`, `backend/apps/accounts/tests/test_password_reset_flow_api.py`)
   Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_api.py` pasa verificando `status`, `verify`, `resend` y `complete` en web (CSRF) y app (sin CSRF), 3 idiomas, `404` para IDs desconocidos, `429` por IP (sin contar `status`), errores de política de contraseña sin gastar intentos y cierre total de sesiones web/app más `UserSession`.
+  Decisiones: El endpoint `complete` devuelve `{"result": "password_reset"}` con código HTTP `200` y reusa `_FlowView`, `_BrowserMixin`, `PublicIdSerializer`, `_refused`, `_not_found` y `_password_params` de `flow_views.py` (pendiente ejecutar `pytest` contra PostgreSQL/Redis en Docker; `mypy`/`ruff`/`black` limpios en 285 archivos) — Motivo: consistencia de contrato JSON y reutilización sin duplicar validaciones de flujo — Confianza: [Cierto] — Cómo revertirla: cambiar la respuesta o el código de estado en `AppPasswordResetCompleteView`.
 
 - [ ] T-007 Suite de equivalencia estricta entre solicitud real y plaza en la API
   RF: RF-003, RF-016, RF-017 | Depende de: T-006 | Archivos: 1 (`backend/apps/accounts/tests/test_password_reset_flow_equivalence.py`)

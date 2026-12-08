@@ -29,8 +29,16 @@ from apps.accounts.api.flow_views import (
     BrowserVerifyView,
 )
 from apps.accounts.api.password_reset_views import (
+    AppPasswordResetCompleteView,
+    AppPasswordResetResendView,
     AppPasswordResetStartView,
+    AppPasswordResetStatusView,
+    AppPasswordResetVerifyView,
+    BrowserPasswordResetCompleteView,
+    BrowserPasswordResetResendView,
     BrowserPasswordResetStartView,
+    BrowserPasswordResetStatusView,
+    BrowserPasswordResetVerifyView,
 )
 from apps.accounts.api.profile_views import (
     AppAccountDisableView,
@@ -152,5 +160,45 @@ urlpatterns = [
         "app/v1/password-reset",
         AppPasswordResetStartView.as_view(),
         name="password-reset-app",
+    ),
+    path(
+        "browser/v1/password-reset/status",
+        BrowserPasswordResetStatusView.as_view(),
+        name="password-reset-status-browser",
+    ),
+    path(
+        "app/v1/password-reset/status",
+        AppPasswordResetStatusView.as_view(),
+        name="password-reset-status-app",
+    ),
+    path(
+        "browser/v1/password-reset/verify",
+        BrowserPasswordResetVerifyView.as_view(),
+        name="password-reset-verify-browser",
+    ),
+    path(
+        "app/v1/password-reset/verify",
+        AppPasswordResetVerifyView.as_view(),
+        name="password-reset-verify-app",
+    ),
+    path(
+        "browser/v1/password-reset/resend",
+        BrowserPasswordResetResendView.as_view(),
+        name="password-reset-resend-browser",
+    ),
+    path(
+        "app/v1/password-reset/resend",
+        AppPasswordResetResendView.as_view(),
+        name="password-reset-resend-app",
+    ),
+    path(
+        "browser/v1/password-reset/complete",
+        BrowserPasswordResetCompleteView.as_view(),
+        name="password-reset-complete-browser",
+    ),
+    path(
+        "app/v1/password-reset/complete",
+        AppPasswordResetCompleteView.as_view(),
+        name="password-reset-complete-app",
     ),
 ]
