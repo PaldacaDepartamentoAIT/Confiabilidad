@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ParseKeys } from "i18next";
 
@@ -12,37 +12,19 @@ import {
 } from "../api/registration";
 import { Button } from "../components/Button";
 import { FormMessage } from "../components/FormMessage";
-import { CodeField } from "../components/fields/CodeField";
 import { useToast } from "../components/toast/toastContext";
-import {
-  useFormValidation,
-  type FieldError,
-  type GeneralMessage,
-} from "../forms/useFormValidation";
+import { CodeVerifyForm } from "../flows/CodeVerifyForm";
+import { hasCsrfCookie, minutesAndSeconds } from "../flows/flowHelpers";
+import type { GeneralMessage } from "../forms/useFormValidation";
 import type { LanguageStorage } from "../i18n/language";
 import { PublicLayout } from "../layouts/PublicLayout";
 import { PublicPage } from "../layouts/PublicPage";
 import { navigate, useLocation } from "../routing/router";
-import { required, sixDigitCode } from "../showcase/validators";
 import { PasswordStep } from "./PasswordStep";
 import { translateCode } from "./serverErrors";
 import { useCountdown } from "./useCountdown";
 
-const CODE_FIELDS = { code: [required, sixDigitCode] };
-
-// Estos rechazos se refieren al código escrito y se pintan bajo el campo (RF-007).
-const CODE_ERRORS = new Set(["wrong_code", "code_expired"]);
-
 type Loaded = "loading" | "ready" | "notFound" | "networkError" | "failed";
-
-function hasCsrfCookie(): boolean {
-  return document.cookie.split(";").some((part) => part.trim().startsWith("csrftoken="));
-}
-
-function minutesAndSeconds(total: number): string {
-  const seconds = String(total % 60).padStart(2, "0");
-  return `${Math.floor(total / 60)}:${seconds}`;
-}
 
 type VerifyPageProps = {
   client: ApiClient;
@@ -175,11 +157,15 @@ export function VerifyPage({ client, storage }: VerifyPageProps) {
                 <p>{t("register.resendsLeft", { count: status.resends_left })}</p>
               )}
             </div>
-            <CodeForm
+            <CodeVerifyForm
               key={loads}
-              client={client}
               publicId={publicId}
               initiallyLocked={status.locked}
+              verifyCode={(id, code) => verifyCode(client, id, code)}
+              fetchStatus={(id) => fetchStatus(client, id)}
+              codeLabel={t("register.codeLabel")}
+              submitLabel={t("register.verifySubmit")}
+              lockedNotice={t("register.lockedNotice")}
               onSubmit={clearErrorToast}
               onVerified={setAcceptedCode}
               onNotFound={() => setLoaded("notFound")}
@@ -211,91 +197,6 @@ export function VerifyPage({ client, storage }: VerifyPageProps) {
         )}
       </PublicPage>
     </PublicLayout>
-  );
-}
-
-type CodeFormProps = {
-  client: ApiClient;
-  publicId: string;
-  initiallyLocked: boolean;
-  onSubmit?: () => void;
-  onVerified: (code: string) => void;
-  onNotFound: () => void;
-  resendAction?: ReactNode;
-};
-
-function CodeForm(props: CodeFormProps) {
-  const { client, publicId, initiallyLocked, onSubmit, onVerified, onNotFound, resendAction } =
-    props;
-  const { t } = useTranslation();
-  const [processing, setProcessing] = useState(false);
-  const [locked, setLocked] = useState(initiallyLocked);
-  const wait = useCountdown();
-  const { errors, onBlur, handleSubmit, showResult, message, formRef, messageRef } =
-    useFormValidation(CODE_FIELDS, { processing });
-
-  // El servidor responde `wrong_code` al intento que agota los cinco y `locked` solo después: el
-  // estado dice si este ya bloqueó el código (RF-009, S-10). Consultarlo no cuenta para el límite.
-  async function checkLock() {
-    const current = await fetchStatus(client, publicId);
-    if (current.kind === "ok" && current.data.locked) setLocked(true);
-    else if (current.kind === "notFound") onNotFound();
-  }
-
-  async function send({ code }: { code: string }) {
-    onSubmit?.();
-    setProcessing(true);
-    const result = await verifyCode(client, publicId, code);
-    setProcessing(false);
-    if (result.kind === "ok") onVerified(code);
-    else if (result.kind === "notFound") onNotFound();
-    else if (result.kind === "rateLimited") wait.start(result.retryAfter);
-    else if (result.kind === "refused" && result.code === "locked") setLocked(true);
-    else if (result.kind === "refused" && CODE_ERRORS.has(result.code)) {
-      showResult({ fieldErrors: { code: translateCode(result.code) } });
-      if (result.code === "wrong_code") await checkLock();
-    } else if (result.kind === "refused") {
-      showResult({
-        message: { type: "error", messageKey: `validation.${translateCode(result.code).key}` },
-      });
-    } else if (result.kind === "networkError") {
-      showResult({ message: { type: "error", messageKey: "validation.networkError" } });
-    } else showResult({ message: { type: "error", messageKey: "validation.serverError" } });
-  }
-
-  const errorText = (error: FieldError | undefined) =>
-    error && t(`validation.${error.key}`, error.params);
-
-  return (
-    <>
-      {locked && <p>{t("register.lockedNotice")}</p>}
-      {wait.remaining > 0 && (
-        <p role="status">{t("validation.retryIn", { seconds: wait.remaining })}</p>
-      )}
-      {message && (
-        <FormMessage ref={messageRef} type={message.type} messageKey={message.messageKey} />
-      )}
-      <form ref={formRef} noValidate onSubmit={handleSubmit((values) => void send(values))}>
-        <CodeField
-          label={t("register.codeLabel")}
-          name="code"
-          required
-          error={errorText(errors.code)}
-          onBlur={onBlur("code")}
-        />
-        <div className="public-actions-row">
-          {resendAction}
-          <Button
-            type="submit"
-            keepFocusOnMouseDown
-            processing={processing}
-            disabled={locked || wait.remaining > 0}
-          >
-            {t("register.verifySubmit")}
-          </Button>
-        </div>
-      </form>
-    </>
   );
 }
 
