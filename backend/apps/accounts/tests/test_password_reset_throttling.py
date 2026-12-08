@@ -61,7 +61,7 @@ def test_checking_ip_without_recording_and_recording_explicitly() -> None:
         throttling.record_password_reset_ip("192.0.2.1", now=T0 + 100 + second)
     assert throttling.check_password_reset_ip(
         "192.0.2.1", now=T0 + 130, record=False
-    ) == throttling.Verdict(allowed=False, retry_after=HOUR - 130)
+    ) == throttling.Verdict(allowed=False, retry_after=HOUR - 30)
 
 
 def test_flow_ip_is_rejected_after_sixty_requests_in_an_hour() -> None:
