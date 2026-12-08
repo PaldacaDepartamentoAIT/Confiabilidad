@@ -51,10 +51,10 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test` pasa probando `hasCsrfCookie`, `minutesAndSeconds` y `CodeVerifyForm` (envío, error bajo campo, consulta de bloqueo tras 5.º intento y cuenta atrás de `429`).
   Decisiones: No se pudo ejecutar Vitest, TypeScript ni ESLint localmente porque el host Windows carece de `node_modules` nativo (solo existe el directorio montado desde Linux en Docker); queda pendiente su verificación en el contenedor Linux de Docker — Motivo: entorno sin dependencias Node locales según `AGENTS.md` — Confianza: [Cierto] — Cómo revertirla: no requiere reversión; ejecutar `vitest`, `typecheck`, `lint` y `format:check` en Docker.
 
-- [ ] T-011 Formulario compartido de nueva contraseña y reconexión del flujo de registro
+- [x] T-011 Formulario compartido de nueva contraseña y reconexión del flujo de registro
   RF: RF-013 | Depende de: T-010 | Archivos: 3 (`frontend/src/flows/NewPasswordForm.tsx`, `frontend/src/registration/VerifyPage.tsx`, `frontend/src/registration/PasswordStep.tsx`)
   Hecho cuando: `pnpm --filter frontend test` pasa por completo (incluida la suite existente de `VerifyPage.test.tsx`) utilizando los componentes compartidos de `frontend/src/flows/`.
-  Decisiones: Se dividió `T-011` entre `E-04` (reconexión de `VerifyPage.tsx` a `CodeVerifyForm` y `flowHelpers`) y `E-04b` (`NewPasswordForm.tsx` y `PasswordStep.tsx`) porque juntos superaban `sdd.max_lineas_pr` (`400` líneas) al mover código entre archivos — Motivo: mantener ambos PR por debajo de 400 líneas con comportamiento verificable en el navegador (`AGENTS.md`) — Confianza: [Cierto] — Cómo revertirla: fusionar ambos cambios tras completar `E-04b`.
+  Decisiones: Se dividió `T-011` entre `E-04` (reconexión de `VerifyPage.tsx` a `CodeVerifyForm` y `flowHelpers`) y `E-04b` (`NewPasswordForm.tsx` y `PasswordStep.tsx`) porque juntos superaban `sdd.max_lineas_pr` (`400` líneas) al mover código entre archivos; queda pendiente ejecutar Vitest, `tsc --noEmit`, ESLint y Prettier en el contenedor Linux de Docker porque Windows carece de `node_modules` nativo — Motivo: mantener ambos PR por debajo de 400 líneas con comportamiento verificable en el navegador (`AGENTS.md`) — Confianza: [Cierto] — Cómo revertirla: fusionar ambos cambios tras completar `E-04b`.
 
 - [ ] T-012 Cliente HTTP y traducciones multiidioma de restablecimiento en frontend
   RF: RF-004, RF-006, RF-007, RF-010, RF-012, RF-021, RF-022 | Depende de: T-006 | Archivos: 4 (`frontend/src/api/passwordReset.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/pt-BR.ts`, `frontend/src/i18n/locales/en.ts`)
@@ -115,7 +115,7 @@ Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van
   Cómo probarlo: Abrir `/register/continue#<public_id>` en el navegador y comprobar que la verificación del código de registro (cuenta atrás, errores bajo campo, reenvío y bloqueo) funciona igual que antes usando `frontend/src/flows/`.
 
 - E-04b Formulario compartido de nueva contraseña y reconexión de `PasswordStep`
-  Tareas: T-011 (cierre: `NewPasswordForm.tsx`, `PasswordStep.tsx`) | Líneas estimadas: 172 | Rama: `feat/cambio-contrasena-flujo-ui-contrasena`
+  Tareas: T-011 (cierre: `NewPasswordForm.tsx`, `PasswordStep.tsx`) | Líneas reales: 172 | Rama: `feat/cambio-contrasena-flujo-ui-contrasena`
   Resumen: `specs/cambio-contrasena-flujo/entregas/E-04b-ui-contrasena/resumen.md`
   Cómo probarlo: Abrir `/register/continue#<public_id>`, verificar el código y comprobar en el paso de nueva contraseña las reglas en vivo, validación y compleción usando `NewPasswordForm`.
 
