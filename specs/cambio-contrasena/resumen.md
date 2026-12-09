@@ -1,5 +1,5 @@
 # Resumen — cambio-contrasena
-Estado: cerrada con riesgo residual aceptado (tras la 3.ª validación) · Última actualización: 2026-10-09
+Estado: validación cumplida (tras la 5.ª validación independiente) · Última actualización: 2026-12-09
 
 ## Qué se hizo
 Quien olvidó su contraseña puede fijar una nueva demostrando acceso al correo de su cuenta con un
@@ -34,12 +34,12 @@ código. Todo se recorre desde consola con `manage.py password_reset`, sin front
   (`management/console.py`). El comportamiento del registro no cambió; su suite sigue en verde.
 
 ### Límites conocidos
-Riesgos residuales aceptados al cerrar, tras tres validaciones independientes (todas de origen
-*Test*, ninguna de código): las correcciones de la última ronda (T-021…T-023) solo se comprobaron
-matando los mutantes que la validación encontró, sin una cuarta validación independiente; y quedan
-sin aserción directa la búsqueda de la dirección de correo sin distinguir mayúsculas, todos los
-campos de la solicitud de una cuenta inactiva (RF-004) y el instante exacto de caducidad. El resto
-se detalla abajo.
+Tras la 4.ª validación (que detectó la exigencia de `app="allauth.account"` en `django-allauth`
+65.23.1, corregida en T-024), la 5.ª validación independiente cerró con veredicto **CUMPLIDA**
+(incluyendo T-021…T-024). Siguen sin aserción directa tres casos menores ya documentados (búsqueda
+de la dirección de correo sin distinguir mayúsculas en `_mark_email_verified`, todos los campos de
+la solicitud de una cuenta inactiva en RF-004 y el instante exacto de caducidad). El resto se
+detalla abajo.
 
 - **Sin límite de frecuencia** (S-05): pedir de nuevo o reenviar ponen los intentos a 0. En consola
   no hay riesgo; **la API no debe publicarse sin ese límite**, porque permitiría tomar cuentas
@@ -49,8 +49,9 @@ se detalla abajo.
   mensaje y un tiempo de respuesta comparable (anotado en `HUMAN_TODO.md`).
 - La concurrencia (dos peticiones a la vez para la misma cuenta) está protegida con bloqueos de
   fila en un orden fijo (cuenta → solicitud), pero ningún test la ejerce con transacciones reales.
-- El borrado del contador de inicios fallidos usa funciones internas de allauth; si una
-  actualización las cambia, el test `test_completing_clears_the_failed_login_counter` falla.
+- El borrado del contador de inicios fallidos usa funciones internas de allauth (`django-allauth`
+  65.23.1 ya exigió añadir `app="allauth.account"` en T-024); si una actualización futura las
+  cambia, el test `test_completing_clears_the_failed_login_counter` falla.
 - Si Django vuelve a calcular el hash de una contraseña al iniciar sesión (por ejemplo, tras
   actualizar Django), una solicitud en curso de esa cuenta deja de servir y hay que pedir otra.
 - Si una dirección de correo verificada en allauth pertenece a otra cuenta (posible si se cambió un

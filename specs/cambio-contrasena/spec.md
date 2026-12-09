@@ -217,3 +217,5 @@ reemplazarse.
   sin distinguir mayúsculas, todos los campos de la solicitud de una cuenta inactiva en RF-004 y el
   instante exacto de caducidad de la solicitud; (6) la imagen de Docker no se ha construido con el
   `Dockerfile` real.
+- 2026-12-09 — Validación: NO CUMPLIDA (4.ª) — RF-009 (código y test: `allauth.core.internal.ratelimit.get_cache_key` en `django-allauth 65.23.1` exige `app="allauth.account"` al limpiar y comprobar contadores de `login_failed`); corregido con T-024.
+- 2026-12-09 — Validación: CUMPLIDA (5.ª, independiente tras T-021…T-024).
