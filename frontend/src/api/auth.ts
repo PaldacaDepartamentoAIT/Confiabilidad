@@ -5,6 +5,8 @@ import type { DocumentRef, LegalDocument } from "./registration";
 export type AuthenticatedUser = {
   email: string;
   name: string;
+  // El servidor siempre la envía; su ausencia se trata como falta de permiso (fallo cerrado).
+  is_superuser?: boolean;
 };
 
 export type SessionInfo = {

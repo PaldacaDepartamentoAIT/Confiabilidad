@@ -424,11 +424,14 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   y queda pendiente de validar en la máquina virtual del usuario — [Cierto] — revertir: quitar
   `_require_superuser` y sus tres llamadas.
 
-- [ ] T-030 Flag de superadministrador en los tipos del cliente
+- [x] T-030 Flag de superadministrador en los tipos del cliente
   RF: RF-022 | Depende de: — | Archivos: 2
   Archivos: `api/auth.ts`, `api/auth.test.ts`.
   Hecho cuando: `AuthenticatedUser` y la información de sesión exponen `is_superuser` opcional
   (la ausencia se trata como falta de permiso, fallo cerrado); suite verde.
+  Decisiones: el test nuevo anota `SessionInfo` explícitamente para que el rojo de TDD lo dé
+  `tsc --noEmit` (TS2353) y no Vitest, porque el cambio es de tipos; el comentario del campo
+  documenta el fallo cerrado — [Cierto] — revertir: quitar el campo y el test.
 
 - [ ] T-031 Título «Sesiones» en tres idiomas
   RF: RF-016 (pantalla «Sesiones» y gestión de sesiones en pantalla), RF-019 | Depende de: — |
