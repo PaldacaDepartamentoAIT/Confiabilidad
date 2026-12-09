@@ -81,7 +81,12 @@ test("hides any email, verifies code in memory and closes sessions on complete",
     false,
   );
 
-  expect(await screen.findByText(/El código caduca en 15:00\./)).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      "Si tu correo corresponde a una cuenta activa, recibirás un código de 6 dígitos. Revisa también la carpeta de spam.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByText(/El código caduca en 15:00\./)).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/@/);
 
   await user.type(screen.getByLabelText(/^Código de verificación/), "654321");
@@ -140,6 +145,7 @@ test("allows immediate first resend, enforces 60s cooldown and blocks at 0 left"
   expect(
     await screen.findByText("No puedes pedir más códigos. Vuelve a solicitar el restablecimiento."),
   ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Enviar otro código" })).toBeDisabled();
   expect(
     screen.getByRole("link", { name: "Volver a solicitar el restablecimiento" }),
   ).toHaveAttribute("href", "/password-reset");
@@ -166,13 +172,14 @@ test("locks verify on 5th failed attempt keeping resend active and handles reloa
   unmount();
 
   const reloaded = renderPage([
-    reply(200, STATUS),
+    reply(200, { ...STATUS, code_expires_in: 540 }),
     reply(200, { result: "verified" }),
     reply(400, { errors: { password: [{ code: "password_too_common", message: "x" }] } }),
     reply(200, { result: "password_reset" }),
     reply(200, { result: "logged_out" }),
   ]);
-  await user.type(await screen.findByLabelText(/^Código de verificación/), "654321");
+  expect(await screen.findByText(/El código caduca en 9:00\./)).toBeInTheDocument();
+  await user.type(screen.getByLabelText(/^Código de verificación/), "654321");
   await user.click(screen.getByRole("button", { name: "Verificar" }));
 
   const pwd = await screen.findByLabelText(/^Nueva contraseña/);
@@ -196,6 +203,7 @@ test("handles code expiry timer, full request expiry and 429 countdowns", async 
     reply(200, { ...STATUS, code_expires_in: 2 }),
     reply(429, { retry_after: 3 }),
     reply(400, { code: "expired", message: "x" }),
+    reply(400, { code: "expired", message: "x" }),
     reply(200, { result: "verified" }),
     reply(429, { retry_after: 2 }),
     reply(400, { code: "expired", message: "x" }),
@@ -210,12 +218,22 @@ test("handles code expiry timer, full request expiry and 429 countdowns", async 
   expect(await screen.findByText("Demasiados intentos. Vuelve a intentarlo en 3 s.")).toBeVisible();
   await act(() => vi.advanceTimersByTimeAsync(3000));
 
-  await user.click(screen.getByRole("button", { name: "Enviar otro código" }));
+  await user.type(screen.getByLabelText(/^Código de verificación/), "654321");
+  await user.click(screen.getByRole("button", { name: "Verificar" }));
   expect(
     await screen.findByText("La solicitud de restablecimiento ha caducado. Vuelve a solicitarla."),
   ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Volver a solicitar el restablecimiento" }),
+  ).toHaveAttribute("href", "/password-reset");
 
-  await user.type(screen.getByLabelText(/^Código de verificación/), "654321");
+  await user.click(screen.getByRole("button", { name: "Enviar otro código" }));
+  await vi.waitFor(() =>
+    expect(
+      screen.getAllByRole("link", { name: "Volver a solicitar el restablecimiento" }),
+    ).toHaveLength(2),
+  );
+
   await user.click(screen.getByRole("button", { name: "Verificar" }));
   await user.type(await screen.findByLabelText(/^Nueva contraseña/), "turbina-compresor-7");
   await user.click(screen.getByRole("button", { name: "Restablecer contraseña" }));

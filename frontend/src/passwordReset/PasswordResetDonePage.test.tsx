@@ -22,6 +22,7 @@ test.each([
   );
 
   expect(screen.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  expect(document.body.textContent).not.toMatch(/@/);
   const signIn = screen.getByRole("link", { name: link });
   expect(signIn).toHaveAttribute("href", "/login");
   expect(
