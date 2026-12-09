@@ -200,6 +200,11 @@ ERRORS: dict[str, dict[str, str]] = {
         "pt-BR": "Você não pode encerrar a sessão atual por esta ação.",
         "en": "You cannot revoke your current session with this action.",
     },
+    "superuser_required": {
+        "es": "Necesitas permiso de superadministrador para gestionar las sesiones.",
+        "pt-BR": "Você precisa de permissão de superadministrador para gerenciar as sessões.",
+        "en": "You need super administrator permission to manage sessions.",
+    },
     # Perfil y cambio de contraseña autenticado (perfil-y-cambio-contrasena).
     "email_immutable": {
         "es": "El correo electrónico no se puede modificar.",

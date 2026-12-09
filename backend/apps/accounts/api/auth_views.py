@@ -137,6 +137,12 @@ def _require_auth(
     return user, raw_key
 
 
+def _require_superuser(user: User, language: str) -> Response | None:
+    if user.is_superuser:
+        return None
+    return _err("superuser_required", language, status.HTTP_403_FORBIDDEN)
+
+
 class _BrowserCsrfMixin(APIView):
     client_kind: ClassVar[str] = "browser"
 
@@ -309,6 +315,9 @@ class AppSessionsView(APIView):
         if isinstance(auth, Response):
             return auth
         user, raw_key = auth
+        denied = _require_superuser(user, language)
+        if denied is not None:
+            return denied
         items = sessions.list_active_sessions(user, raw_key)
         return Response(
             {
@@ -344,6 +353,10 @@ class AppRevokeSessionView(APIView):
         auth = _require_auth(request, self.client_kind, language, require_terms=True)
         if isinstance(auth, Response):
             return auth
+        user, raw_key = auth
+        denied = _require_superuser(user, language)
+        if denied is not None:
+            return denied
         if not readable:
             return _unreadable(language)
         serializer = RevokeSessionSerializer(data=body)
@@ -352,7 +365,6 @@ class AppRevokeSessionView(APIView):
                 {"errors": _render(serializer.errors, language)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        user, raw_key = auth
         result = sessions.revoke_other_session(
             user, raw_key, serializer.validated_data["session_id"], request=request._request
         )
@@ -380,6 +392,9 @@ class AppRevokeOthersView(APIView):
         if isinstance(auth, Response):
             return auth
         user, raw_key = auth
+        denied = _require_superuser(user, language)
+        if denied is not None:
+            return denied
         revoked_count = sessions.revoke_all_other_sessions(user, raw_key, request=request._request)
         return Response({"result": "revoked", "revoked_count": revoked_count}, status=200)
 

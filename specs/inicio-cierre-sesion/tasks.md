@@ -402,7 +402,7 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   en esta máquina (sin Docker, PostgreSQL ni Redis) y queda pendiente de validar en la máquina
   virtual del usuario — [Cierto] — revertir: quitar el campo del payload.
 
-- [ ] T-029 Puerta de superadministrador en la API de sesiones
+- [x] T-029 Puerta de superadministrador en la API de sesiones
   RF: RF-008 (consulta de sesiones activas), RF-009 (cierre de otra sesión o de todas las demás),
   RF-019 (idioma de pantallas y mensajes) (M-04; CF-4) | Depende de: T-028 | Archivos: 4
   Archivos: `api/auth_views.py`, `api/messages.py`, `tests/test_sessions_api.py`,
@@ -415,6 +415,14 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   Excepción: la puerta, su texto trilingüe y los dos suites que la ejercitan (gestión de sesiones
   y guarda de términos) forman un único comportamiento comprobable; separarlos dejaría la vista sin
   prueba del orden de las puertas o el mensaje sin alguna lengua.
+  Decisiones: `test_auth_terms_gate.py` no necesitó cambios (su sonda prueba `_require_auth`
+  directamente y la puerta nueva vive en las vistas, después de la comprobación de términos), así
+  que la tarea quedó en 3 archivos y la excepción sobra; las tres pruebas existentes de
+  `test_sessions_api.py` pasan a cuentas superadministradoras y la nueva cubre el rechazo `403` sin
+  datos ni cierres más la precedencia de la puerta de términos; `black`, `ruff` y `mypy` pasan
+  localmente, pero `pytest` no se puede ejecutar en esta máquina (sin Docker, PostgreSQL ni Redis)
+  y queda pendiente de validar en la máquina virtual del usuario — [Cierto] — revertir: quitar
+  `_require_superuser` y sus tres llamadas.
 
 - [ ] T-030 Flag de superadministrador en los tipos del cliente
   RF: RF-022 | Depende de: — | Archivos: 2
