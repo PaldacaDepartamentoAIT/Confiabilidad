@@ -1,5 +1,5 @@
 # Spec: cambio-contrasena-flujo
-Estado: aprobada
+Estado: borrador
 Aprobación: ligera
 Validación: estricta
 
@@ -79,7 +79,7 @@ El sistema deberá mostrar las mismas pantallas, textos y temporizadores, y resp
 ### Servidor, límites y clientes
 
 ### RF-018 Límites de frecuencia al solicitar
-Si una misma pareja de correo normalizado e IP real del cliente supera el límite configurado de solicitudes de restablecimiento (5 por hora y espera mínima de 60 segundos entre intentos por defecto, `RF-023`), o si una IP supera el límite configurado por IP (20 por hora por defecto, `RF-023`), en contadores independientes de los del registro, entonces el sistema deberá rechazar las peticiones siguientes sin evaluar la cuenta ni crear plazas, con una respuesta de límite superado que indique cuántos segundos esperar. Estos límites solo aplican tras comprobar que el correo tiene formato válido, sin distinguir en ningún caso si pertenece a una cuenta.
+Si una IP real del cliente supera el límite configurado de solicitudes de restablecimiento por IP (20 por hora por defecto, `RF-023`, válidas o no), o si una misma pareja de correo normalizado e IP real supera el límite configurado por correo e IP (5 por hora y espera mínima de 60 segundos entre intentos por defecto, `RF-023`), en contadores independientes de los del registro, entonces el sistema deberá rechazar las peticiones siguientes sin evaluar la cuenta ni crear plazas, con una respuesta de límite superado que indique cuántos segundos esperar. El límite por IP se evalúa y contabiliza antes de validar el formato del correo (rechazando cualquier exceso antes de procesar el cuerpo), mientras que el límite por correo e IP aplica solo tras comprobar que el correo tiene formato válido, sin distinguir en ningún caso si pertenece a una cuenta.
 
 ### RF-019 Límite de frecuencia por IP en el flujo
 Si una IP real del cliente supera el número configurado de peticiones de verificar, reenviar o completar en una hora (60 por defecto, sumadas las tres, con contador independiente del registro), entonces el sistema deberá rechazar las siguientes sin evaluarlas, con una respuesta de límite superado que indique cuántos segundos esperar, igual sea cual sea el identificador. Consultar el estado para la pantalla de verificación no cuenta para este límite.
@@ -130,3 +130,4 @@ Cuando el servidor rechace por límite superado una acción de cualquier pantall
 ## Historial de cambios
 - 2026-12-07 — Creación (feature nueva a partir de entrevista SDD) — RF: RF-001…RF-024 — Estado: pendiente de clarificar
 - 2026-12-07 — Clarificación (C-01…C-05): consola conserva contrato, descarte total de sesión local en cliente al completar, ruta dedicada /password-reset/done, reenvío inicial habilitado con reajuste breve de temporizador y aviso con enlace ante solicitud caducada; Validación: estricta — RF: RF-005, RF-006, RF-008, RF-010, RF-011, RF-012, RF-015; S-02, S-05, S-10 y CF-5 — Estado: clarificado
+- 2026-12-09 — Cambio en RF-018: precisa que el límite por IP se aplica antes de validar el formato del correo (como en M-03 y `registro-api`) y el límite por correo e IP tras validarlo — RF: RF-018 — Estado: pendiente de clarificar
