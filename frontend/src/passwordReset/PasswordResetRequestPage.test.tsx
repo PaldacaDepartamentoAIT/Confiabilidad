@@ -61,13 +61,19 @@ test("validates email on client and server with focus and rejects invalid format
   fireEvent.blur(emailInput);
   expect(screen.getByText("Completa este campo.")).toBeInTheDocument();
 
-  await user.type(emailInput, "invalido");
   await user.click(screen.getByRole("button", { name: "Enviar código" }));
   expect(calls).toEqual([]);
   expect(emailInput).toHaveFocus();
+
+  await user.type(emailInput, "invalido");
+  fireEvent.blur(emailInput);
   expect(emailInput).toHaveAccessibleDescription(
     expect.stringContaining("Escribe un correo como nombre@empresa.com.") as string,
   );
+
+  await user.click(screen.getByRole("button", { name: "Enviar código" }));
+  expect(calls).toEqual([]);
+  expect(emailInput).toHaveFocus();
 
   await user.clear(emailInput);
   await user.type(emailInput, "ana@localhost");
@@ -85,6 +91,13 @@ test("validates email on client and server with focus and rejects invalid format
   reply = () => Promise.reject(new TypeError("network"));
   await user.click(screen.getByRole("button", { name: "Enviar código" }));
   expect(await screen.findByText(/No se pudo conectar/)).toBeInTheDocument();
+  expect(emailInput).toHaveValue("ana@localhost");
+
+  reply = () => Promise.resolve(json(500, {}));
+  await user.click(screen.getByRole("button", { name: "Enviar código" }));
+  expect(
+    await screen.findByText("Algo falló en nuestro servidor. Vuelve a intentarlo en unos minutos."),
+  ).toBeInTheDocument();
   expect(emailInput).toHaveValue("ana@localhost");
 });
 
