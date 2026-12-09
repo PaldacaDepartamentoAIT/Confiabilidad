@@ -87,6 +87,24 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test`, `pnpm --filter frontend typecheck`, `pnpm lint` y `pnpm format:check` pasan comprobando reenvío inicial habilitado y espera de 60 s posterior, tope de 5 reenvíos, bloqueo tras 5 fallos, recarga en paso de contraseña reaceptando código validado, error de política sin perder código, caducidad completa con enlace a `/password-reset`, `429`, `es`/`pt-BR`/`en` y auditoría `axe`.
   Decisiones: `PasswordResetVerifyPage.tsx` ya contemplaba reenvío inicial inmediato, espera de 60 s, bloqueo tras 5 fallos, conservación en memoria, devolución desde nueva contraseña ante rechazo y caducidad con enlace a `/password-reset`, por lo que `T-017` añade toda la cobertura en `PasswordResetVerifyPage.test.tsx` y `PasswordResetDonePage.test.tsx` (pendiente ejecutar Vitest, `tsc --noEmit`, ESLint y Prettier en Docker Linux) — Motivo: código existente ya alineado con la spec sin duplicación — Confianza: [Cierto] — Cómo revertirla: revertir las pruebas añadidas en `T-017`.
 
+- [x] T-018 Corrección: Completar pruebas de validación y error de servidor en `PasswordResetRequestPage.test.tsx`
+  Tipo: corrección | Origen: validación de RF-002
+  RF: RF-002 | Depende de: — | Archivos: 1 (`frontend/src/passwordReset/PasswordResetRequestPage.test.tsx`)
+  Causa: Falta cobertura en `PasswordResetRequestPage.test.tsx` para respuesta `500` (`validation.serverError` conservando el correo), `blur` con formato de correo inválido y envío con campo vacío.
+  Hecho cuando: `pnpm --filter frontend test src/passwordReset/PasswordResetRequestPage.test.tsx` y la suite completa pasan comprobando error `500` con conservación de correo, `blur` inválido y envío vacío.
+
+- [x] T-019 Corrección: Añadir aserciones de mensaje genérico, caducidad y botón deshabilitado en `PasswordResetVerifyPage` y `PasswordResetDonePage`
+  Tipo: corrección | Origen: validación de RF-005, RF-006, RF-010
+  RF: RF-005, RF-006, RF-010 | Depende de: — | Archivos: 2 (`frontend/src/passwordReset/PasswordResetVerifyPage.test.tsx`, `frontend/src/passwordReset/PasswordResetDonePage.test.tsx`)
+  Causa: Faltan aserciones directas para `auth.passwordResetVerifyText` en verificación, presencia de enlace `/password-reset` tras `resend` caducado y en `verify` caducado, recarga con `code_expires_in` actualizado, botón de reenvío `disabled` con `resends_left: 0` y ausencia de correo en `/password-reset/done`.
+  Hecho cuando: `pnpm --filter frontend test src/passwordReset/` y la suite completa pasan cubriendo todas las aserciones anteriores.
+
+- [x] T-020 Corrección: Cubrir estado previo a resolución de plaza y rechazo HTTP uniforme en reenvío
+  Tipo: corrección | Origen: validación de RF-006, RF-010
+  RF: RF-006, RF-010 | Depende de: — | Archivos: 2 (`backend/apps/accounts/tests/test_password_reset_flow_service.py`, `backend/apps/accounts/tests/test_password_reset_flow_api.py`)
+  Causa: Falta probar `status` antes de que `resolve_password_reset` resuelva la plaza (y su reajuste posterior), y probar en API HTTP `POST /password-reset/resend` igualdad exacta de código `400` y `message` entre `< 60 s`, 5 reenvíos y código ya validado.
+  Hecho cuando: `pytest apps/accounts/tests/test_password_reset_flow_service.py apps/accounts/tests/test_password_reset_flow_api.py` y la suite completa pasan con esas aserciones.
+
 ## Entregas
 Rama de integración: `feat/cambio-contrasena-flujo` (los PR de las entregas van contra ella; ver `AGENTS.md`)
 
