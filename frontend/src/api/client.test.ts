@@ -218,6 +218,15 @@ describe("cliente de la API", () => {
     });
   });
 
+  it("interpreta un 403 con otro código como rechazo con su código", async () => {
+    const { fetcher } = fakeFetch(json(403, { code: "superuser_required", message: "x" }));
+
+    expect(await createClient(config(fetcher)).get("auth/sessions")).toEqual({
+      kind: "refused",
+      code: "superuser_required",
+    });
+  });
+
   it("comparte peticiones GET concurrentes iguales y vuelve a pedir tras finalizar", async () => {
     let calls = 0;
     let release!: (res: Response) => void;

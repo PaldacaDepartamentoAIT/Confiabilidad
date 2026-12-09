@@ -449,10 +449,20 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   actualiza junto con la matriz de redirecciones) — [Cierto] — revertir: restaurar los tres
   valores anteriores y quitar la aserción.
 
-- [ ] T-032 Menú lateral condicional, persistencia del flag y rechazo en la pantalla
+- [x] T-032 Menú lateral condicional, persistencia del flag y rechazo en la pantalla
   RF: RF-016, RF-022 (M-10; C-02, permiso retirado a mitad de sesión) | Depende de: T-030, T-031 |
-  Archivos: 3
-  Archivos: `auth/privateNav.tsx`, `auth/HomePage.tsx`, `auth/HomePage.test.tsx`.
+  Archivos: 4
+  Archivos: `auth/privateNav.tsx`, `auth/HomePage.tsx`, `auth/HomePage.test.tsx`,
+  `auth/ProfilePage.tsx`.
+  Excepción: `rules-of-hooks` impide leer el contexto dentro de `privateNavItems` sin convertirla
+  en hook (`usePrivateNavItems`), y su otro call-site (`ProfilePage.tsx`, cambio mecánico de una
+  línea) debe ajustarse junto a ella; aprobado por el usuario durante la implementación.
+  Decisiones: `sessionStorage` conserva la marca (`readStoredUser`/`writeStoredUser`) para que el
+  menú no parpadee tras una recarga; la comprobación proactiva de `HomePage` va después de la de
+  términos (C-03) y el rechazo `403 superuser_required` redirige a `/profile` refrescando la
+  sesión con `getSession` (C-02); los tests envuelven el render en `UserProvider` para poder
+  afirmar la entrada de menú — [Cierto] — revertir: restaurar `privateNavItems` y quitar las dos
+  comprobaciones de `HomePage`.
   Hecho cuando: el menú lateral de las pantallas privadas incluye «Sesiones» solo cuando la cuenta
   tiene el permiso (también tras recargar, porque `sessionStorage` conserva la marca), y `HomePage`
   redirige a `/profile` actualizando la sesión cuando el servidor rechaza por
@@ -479,6 +489,18 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   Hecho cuando: el resumen refleja que «Sesiones» exige cuenta superadministradora y explica cómo
   crearla o promoverla, cómo ver el rechazo `403 superuser_required` con `curl` desde una cuenta
   normal y cómo comprobar en la aplicación las redirecciones a `/profile`.
+
+- [x] T-036 Cliente: rechazos 403 con código llegan como `refused`
+  RF: RF-016, RF-017 (M-06) | Depende de: — | Archivos: 2
+  Archivos: `api/client.ts`, `api/client.test.ts`.
+  Hecho cuando: una respuesta `403` con cuerpo `{"code": ...}` se interpreta como
+  `{ kind: "refused", code }` (igual que `400`), manteniendo `terms_required` como
+  `termsRequired` y el resto de estados como hasta hoy; suite verde.
+  Origen: hueco del plan detectado al implementar T-032 (el cliente perdía el código de los
+  `403` distintos de términos); ajuste de M-06 aprobado junto a esta tarea.
+  Decisiones: el `403` con cuerpo no JSON (por ejemplo el HTML de un fallo de CSRF) sigue siendo
+  `failed` sin código, como afirmaba el test existente de `client.test.ts` — [Cierto] — revertir:
+  restaurar la condición a solo `400`.
 
 ## Entregas
 Rama de integración: `feat/inicio-cierre-sesion` (los PR de las entregas van contra ella; ver
@@ -568,7 +590,7 @@ Rama de integración: `feat/inicio-cierre-sesion` (los PR de las entregas van co
   cuenta superadministradora y ver el listado y los cierres funcionar.
 
 - E-11 Pantalla «Sesiones» solo para superadministradores en el cliente
-  Tareas: T-030, T-031, T-032, T-033, T-034, T-035 | Líneas estimadas: 330 |
+  Tareas: T-030, T-031, T-032, T-033, T-034, T-035, T-036 | Líneas estimadas: 345 |
   Rama: feat/inicio-cierre-sesion-ui-sesiones-superadmin
   Resumen: specs/inicio-cierre-sesion/entregas/E-11-ui-sesiones-superadmin/resumen.md
   Cómo probarlo: en el navegador, iniciar sesión con cuenta superadministradora y ver «Sesiones» en

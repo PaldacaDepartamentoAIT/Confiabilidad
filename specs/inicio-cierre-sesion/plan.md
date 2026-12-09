@@ -164,8 +164,10 @@ Responsabilidad:
 - `TokenStorage` para el cliente `app` (Tauri): guarda, lee y borra el `session_token` en
   `localStorage` (con respaldo en memoria si el almacenamiento no está disponible).
 - En `frontend/src/api/client.ts`: en modo `app`, adjunta `X-Session-Token` cuando existe un token
-  guardado; interpreta además `401` como `{ kind: "unauthenticated" }` y `403` con
-  `code === "terms_required"` como `{ kind: "termsRequired", termsStatus }`.
+  guardado; interpreta además `401` como `{ kind: "unauthenticated" }`, `403` con
+  `code === "terms_required"` como `{ kind: "termsRequired", termsStatus }` y `403` con otro
+  `code` como `{ kind: "refused", code }` (igual que `400`), para que rechazos como
+  `superuser_required` lleguen con su código a las pantallas (RF-016, RF-017).
 - Funciones tipadas en `frontend/src/api/auth.ts`: `getSession`, `login`, `logout` (que en un bloque
   `finally` borra siempre el token local aunque el servidor responda `401` o falle la red; RF-006;
   S-07, limpieza local garantizada al cerrar sesión), `acceptTerms`, `listSessions`, `revokeSession`

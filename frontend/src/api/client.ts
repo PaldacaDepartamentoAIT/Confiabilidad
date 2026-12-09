@@ -96,7 +96,7 @@ async function interpret<Data>(response: Response): Promise<ApiResult<Data>> {
   if (response.status === 404) return { kind: "notFound" };
   if (response.status === 429)
     return { kind: "rateLimited", retryAfter: retryAfter(body, response) };
-  if (response.status === 400 && isRecord(body)) {
+  if ((response.status === 400 || response.status === 403) && isRecord(body)) {
     if (isRecord(body.errors)) {
       const errors = Object.fromEntries(
         Object.entries(body.errors).map(([field, list]) => [field, errorCodes(list)]),
