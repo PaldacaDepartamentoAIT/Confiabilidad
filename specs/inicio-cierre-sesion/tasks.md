@@ -388,8 +388,81 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   puntos de CF-8 en la aplicación y en consola (`curl` y `manage.py`) y alinea sus descripciones
   técnicas con la implementación real.
 
+### Cambio: «Sesiones» solo para superadministradores (2026-12-09)
+
+- [ ] T-028 Marca de superadministrador en la información de la sesión
+  RF: RF-022 (marca de superadministrador en la información de la sesión) | Depende de: — | Archivos: 2
+  Archivos: `api/auth_views.py`, `tests/test_auth_api.py`.
+  Hecho cuando: `POST /api/{browser,app}/v1/auth/login` y `GET .../auth/session` devuelven
+  `user.is_superuser` con `true` para una cuenta superadministradora y `false` para una normal, en
+  ambos clientes; suite verde.
+
+- [ ] T-029 Puerta de superadministrador en la API de sesiones
+  RF: RF-008 (consulta de sesiones activas), RF-009 (cierre de otra sesión o de todas las demás),
+  RF-019 (idioma de pantallas y mensajes) (M-04; CF-4) | Depende de: T-028 | Archivos: 4
+  Archivos: `api/auth_views.py`, `api/messages.py`, `tests/test_sessions_api.py`,
+  `tests/test_auth_terms_gate.py`.
+  Hecho cuando: sin permiso de superadministrador, `GET .../auth/sessions`,
+  `POST .../auth/sessions/revoke` y `POST .../auth/sessions/revoke-others` responden `403`
+  `{"code": "superuser_required", "message": ...}` (texto en `es`, `pt-BR` y `en`) sin listar,
+  borrar ni cerrar nada; con el permiso, listado y cierres siguen funcionando; y con términos
+  pendientes el rechazo sigue siendo `terms_required`, comprobado antes; suite verde.
+  Excepción: la puerta, su texto trilingüe y los dos suites que la ejercitan (gestión de sesiones
+  y guarda de términos) forman un único comportamiento comprobable; separarlos dejaría la vista sin
+  prueba del orden de las puertas o el mensaje sin alguna lengua.
+
+- [ ] T-030 Flag de superadministrador en los tipos del cliente
+  RF: RF-022 | Depende de: — | Archivos: 2
+  Archivos: `api/auth.ts`, `api/auth.test.ts`.
+  Hecho cuando: `AuthenticatedUser` y la información de sesión exponen `is_superuser` opcional
+  (la ausencia se trata como falta de permiso, fallo cerrado); suite verde.
+
+- [ ] T-031 Título «Sesiones» en tres idiomas
+  RF: RF-016 (pantalla «Sesiones» y gestión de sesiones en pantalla), RF-019 | Depende de: — |
+  Archivos: 4
+  Archivos: `i18n/locales/es.ts`, `i18n/locales/pt-BR.ts`, `i18n/locales/en.ts`,
+  `i18n/locales/locales.test.ts`.
+  Hecho cuando: `auth.homeTitle` vale «Sesiones» en `es`, «Sessions» en `en` y «Sessões» en
+  `pt-BR`, y el test de paridad de claves pasa; suite verde.
+  Excepción: los tres archivos de idioma y su test de paridad deben actualizarse juntos, como en
+  T-016 (textos de inicio de sesión, términos pendientes y sesiones activas en tres idiomas), para
+  no romper la comprobación de traducciones completas.
+
+- [ ] T-032 Menú lateral condicional, persistencia del flag y rechazo en la pantalla
+  RF: RF-016, RF-022 (M-10; C-02, permiso retirado a mitad de sesión) | Depende de: T-030, T-031 |
+  Archivos: 3
+  Archivos: `auth/privateNav.tsx`, `auth/HomePage.tsx`, `auth/HomePage.test.tsx`.
+  Hecho cuando: el menú lateral de las pantallas privadas incluye «Sesiones» solo cuando la cuenta
+  tiene el permiso (también tras recargar, porque `sessionStorage` conserva la marca), y `HomePage`
+  redirige a `/profile` actualizando la sesión cuando el servidor rechaza por
+  `superuser_required`; suite verde.
+
+- [ ] T-033 Redirecciones del enrutador según el permiso
+  RF: RF-017 (redirecciones según el estado de la sesión) (M-07; C-01, redirección de
+  `/password-reset` alineada; CF-7) | Depende de: T-030, T-031 | Archivos: 2
+  Archivos: `App.tsx`, `App.test.tsx`.
+  Hecho cuando: con sesión y términos aceptados, `/login`, `/register` y `/password-reset` llevan
+  a `/` a la superadministradora y a `/profile` al resto; `/` sin permiso lleva a `/profile`; y
+  `/terms` con términos aceptados lleva a `/` o `/profile` según el permiso; suite verde.
+
+- [ ] T-034 Destino tras aceptar términos según el permiso
+  RF: RF-017 (M-09; CF-7) | Depende de: T-030 | Archivos: 2
+  Archivos: `auth/TermsPage.tsx`, `auth/TermsPage.test.tsx`.
+  Hecho cuando: al aceptar los términos vigentes, la navegación lleva a `/` si la cuenta es
+  superadministradora o a `/profile` en caso contrario; suite verde.
+
+- [ ] T-035 Resumen de la feature al día
+  RF: RF-008, RF-009, RF-016, RF-017, RF-022 (M-10; CF-8, guía de prueba en aplicación y consola)
+  | Depende de: T-029, T-032, T-033, T-034 | Archivos: 1
+  Archivos: `specs/inicio-cierre-sesion/resumen.md`.
+  Hecho cuando: el resumen refleja que «Sesiones» exige cuenta superadministradora y explica cómo
+  crearla o promoverla, cómo ver el rechazo `403 superuser_required` con `curl` desde una cuenta
+  normal y cómo comprobar en la aplicación las redirecciones a `/profile`.
+
 ## Entregas
-Rama de integración: `feat/inicio-cierre-sesion` (los PR de las entregas van contra ella; ver `AGENTS.md`)
+Rama de integración: `feat/inicio-cierre-sesion` (los PR de las entregas van contra ella; ver
+`AGENTS.md`). Se recrea desde `main` para el cambio de «Sesiones» solo para superadministradores
+(2026-12-09); E-10 y E-11 salen de ella.
 
 - E-01 Configuración, límite por IP y cómputo de intentos en cuenta inactiva
   Tareas: T-001, T-002, T-003 | Líneas estimadas: 240 | Rama: feat/inicio-cierre-sesion-limites
@@ -464,6 +537,22 @@ Rama de integración: `feat/inicio-cierre-sesion` (los PR de las entregas van co
   Tareas: T-021, T-022, T-023, T-024 | Líneas estimadas: 500 | Rama: feat/inicio-cierre-sesion-rutas
   Cómo probarlo: abrir `http://localhost:5173/login`, iniciar sesión, aceptar términos si están pendientes, ver y cerrar sesiones en `/`, cerrar la sesión actual y navegar entre pantallas públicas y privadas comprobando el fade-out/fade-in del contenido, el crecimiento animado de tarjetas y los botones en línea en `/register/continue#<PUBLIC_ID>`, siguiendo `specs/inicio-cierre-sesion/resumen.md`.
   Excepción: 500 líneas reales (dentro de `sdd.max_lineas_pr_excepcion`, 500): reúne las tareas finales (`T-021`..`T-023`) con las transiciones entre pantallas, la altura animada de tarjetas y bloques y las acciones en línea en `VerifyPage` para que todo lo visual sea visible y verificable junto en la misma entrega.
+
+- E-10 Marca y puerta de superadministrador en la API de sesiones
+  Tareas: T-028, T-029 | Líneas estimadas: 220 | Rama: feat/inicio-cierre-sesion-api-sesiones-superadmin
+  Resumen: specs/inicio-cierre-sesion/entregas/E-10-api-sesiones-superadmin/resumen.md
+  Cómo probarlo: con `curl`, iniciar sesión con una cuenta normal y comprobar que
+  `/api/browser/v1/auth/session` devuelve `user.is_superuser: false` y que
+  `/api/browser/v1/auth/sessions` responde `403` con código `superuser_required`; repetir con una
+  cuenta superadministradora y ver el listado y los cierres funcionar.
+
+- E-11 Pantalla «Sesiones» solo para superadministradores en el cliente
+  Tareas: T-030, T-031, T-032, T-033, T-034, T-035 | Líneas estimadas: 330 |
+  Rama: feat/inicio-cierre-sesion-ui-sesiones-superadmin
+  Resumen: specs/inicio-cierre-sesion/entregas/E-11-ui-sesiones-superadmin/resumen.md
+  Cómo probarlo: en el navegador, iniciar sesión con cuenta superadministradora y ver «Sesiones» en
+  el menú y en `/`; iniciar sesión con cuenta normal, aterrizar en `/profile` sin la entrada
+  «Sesiones», y comprobar que abrir `/` directamente redirige a `/profile`.
 
 ## RF sin tarea
 Ninguno.
