@@ -103,7 +103,7 @@ test("redirects to verify route on 202 and links back to login", async () => {
 });
 
 test("shows 429 countdown keeping email and re-enables on zero", async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   let first = true;
   renderPage(() => {

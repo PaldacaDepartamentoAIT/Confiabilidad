@@ -190,7 +190,7 @@ test("locks verify on 5th failed attempt keeping resend active and handles reloa
 });
 
 test("handles code expiry timer, full request expiry and 429 countdowns", async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   renderPage([
     reply(200, { ...STATUS, code_expires_in: 2 }),
