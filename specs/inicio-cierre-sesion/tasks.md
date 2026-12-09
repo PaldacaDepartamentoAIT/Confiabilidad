@@ -456,7 +456,9 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   `auth/ProfilePage.tsx`.
   Excepción: `rules-of-hooks` impide leer el contexto dentro de `privateNavItems` sin convertirla
   en hook (`usePrivateNavItems`), y su otro call-site (`ProfilePage.tsx`, cambio mecánico de una
-  línea) debe ajustarse junto a ella; aprobado por el usuario durante la implementación.
+  línea) debe ajustarse junto a ella; aprobado por el usuario durante la implementación. La suite
+  completa exigió además actualizar el fixture de sesión de `auth/a11y.test.tsx`
+  (`is_superuser: true`), quinto ajuste mecánico de una línea, listado aquí para su trazabilidad.
   Decisiones: `sessionStorage` conserva la marca (`readStoredUser`/`writeStoredUser`) para que el
   menú no parpadee tras una recarga; la comprobación proactiva de `HomePage` va después de la de
   términos (C-03) y el rechazo `403 superuser_required` redirige a `/profile` refrescando la
