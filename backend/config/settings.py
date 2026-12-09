@@ -246,6 +246,13 @@ REGISTRATION_RESEND_INTERVAL_SECONDS = env.int("REGISTRATION_RESEND_INTERVAL_SEC
 REGISTRATION_MAX_RESENDS = env.int("REGISTRATION_MAX_RESENDS", default=5)
 REGISTRATION_RATE_FLOW_IP_PER_HOUR = env.int("REGISTRATION_RATE_FLOW_IP_PER_HOUR", default=60)
 REGISTRATION_PURGE_AFTER_HOURS = env.int("REGISTRATION_PURGE_AFTER_HOURS", default=24)
+# Límites de frecuencia del flujo de restablecimiento de contraseña (cambio-contrasena-flujo).
+PASSWORD_RESET_RATE_EMAIL_IP_INTERVAL_SECONDS = env.int(
+    "PASSWORD_RESET_RATE_EMAIL_IP_INTERVAL_SECONDS", default=60
+)
+PASSWORD_RESET_RATE_EMAIL_IP_PER_HOUR = env.int("PASSWORD_RESET_RATE_EMAIL_IP_PER_HOUR", default=5)
+PASSWORD_RESET_RATE_IP_PER_HOUR = env.int("PASSWORD_RESET_RATE_IP_PER_HOUR", default=20)
+PASSWORD_RESET_RATE_FLOW_IP_PER_HOUR = env.int("PASSWORD_RESET_RATE_FLOW_IP_PER_HOUR", default=60)
 PWNED_PASSWORDS_ENABLED = env.bool("PWNED_PASSWORDS_ENABLED", default=True)
 
 # Correos: proveedor de envío por entorno (D-02). Sin EMAIL_BACKEND, el correo completo sale
@@ -263,6 +270,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-responder@localhost")
 # Tareas periódicas de mantenimiento y alertas (tareas-purga-y-alertas).
 PURGE_STALE_REGISTRATIONS_INTERVAL_SECONDS = env.float(
     "PURGE_STALE_REGISTRATIONS_INTERVAL_SECONDS", default=3600.0
+)
+PURGE_STALE_PASSWORD_RESETS_INTERVAL_SECONDS = env.float(
+    "PURGE_STALE_PASSWORD_RESETS_INTERVAL_SECONDS", default=3600.0
 )
 PURGE_EXPIRED_SESSIONS_INTERVAL_SECONDS = env.float(
     "PURGE_EXPIRED_SESSIONS_INTERVAL_SECONDS", default=3600.0
@@ -292,6 +302,10 @@ CELERY_BEAT_SCHEDULE = {
     "accounts-purge-stale-registrations": {
         "task": "apps.accounts.tasks.purge_stale_registrations",
         "schedule": PURGE_STALE_REGISTRATIONS_INTERVAL_SECONDS,
+    },
+    "accounts-purge-stale-password-resets": {
+        "task": "apps.accounts.tasks.purge_stale_password_resets",
+        "schedule": PURGE_STALE_PASSWORD_RESETS_INTERVAL_SECONDS,
     },
     "accounts-purge-expired-sessions": {
         "task": "apps.accounts.tasks.purge_expired_sessions",

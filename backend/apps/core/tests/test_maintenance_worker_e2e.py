@@ -10,8 +10,8 @@ from django.core import mail
 from django.core.management import call_command
 from django.utils import timezone
 
-from apps.accounts.models import PendingRegistration, User, UserSession
-from apps.accounts.tests.factories import make_pending, make_user
+from apps.accounts.models import PasswordResetRequest, PendingRegistration, User, UserSession
+from apps.accounts.tests.factories import make_pending, make_reset_request, make_user
 from apps.audit.models import EventType, SecurityEvent
 from apps.core.management.commands.maintenance_tasks import TASK_PATHS
 from apps.core.models import MaintenanceAlert, MaintenanceTaskName, MaintenanceTaskStatus
@@ -40,6 +40,13 @@ def _seed(name: MaintenanceTaskName) -> Callable[[], bool]:
         qs = PendingRegistration.objects.filter(public_id=make_pending("e2e@ejemplo.com").public_id)
         qs.update(code_expires_at=timezone.now() - timedelta(hours=25))
         return qs.exists
+    if name == MaintenanceTaskName.PURGE_STALE_PASSWORD_RESETS:
+        make_user(email="e2e-reset@ejemplo.com")
+        reset_qs = PasswordResetRequest.objects.filter(
+            public_id=make_reset_request("e2e-reset@ejemplo.com").public_id
+        )
+        reset_qs.update(code_expires_at=timezone.now() - timedelta(hours=25))
+        return reset_qs.exists
     if name == MaintenanceTaskName.PURGE_EXPIRED_SESSIONS:
         row = UserSession.objects.create(
             user=make_user(email="e2e-s@ejemplo.com"),

@@ -14,6 +14,9 @@ import type { LanguageStorage } from "./i18n/language";
 import { useDocumentLanguage } from "./i18n/useDocumentLanguage";
 import { PublicLayout } from "./layouts/PublicLayout";
 import { TransitionPhaseContext, type TransitionPhase } from "./layouts/screenTransition";
+import { PasswordResetDonePage } from "./passwordReset/PasswordResetDonePage";
+import { PasswordResetRequestPage } from "./passwordReset/PasswordResetRequestPage";
+import { PasswordResetVerifyPage } from "./passwordReset/PasswordResetVerifyPage";
 import { DonePage } from "./registration/DonePage";
 import { RegisterPage } from "./registration/RegisterPage";
 import { VerifyPage } from "./registration/VerifyPage";
@@ -29,6 +32,9 @@ const ROUTES = [
   "/register",
   "/register/continue",
   "/register/done",
+  "/password-reset",
+  "/password-reset/continue",
+  "/password-reset/done",
 ] as const;
 
 type AppProps = {
@@ -38,7 +44,7 @@ type AppProps = {
 
 const redirectFor = (route: string, info: SessionInfo | null): string | null => {
   if (!info) return route === "/terms" ? "/login" : null;
-  if (route === "/login" || route === "/register") {
+  if (route === "/login" || route === "/register" || route === "/password-reset") {
     return info.terms_status === "accepted" ? "/" : "/terms";
   }
   return route === "/terms" && info.terms_status === "accepted" ? "/" : null;
@@ -71,7 +77,14 @@ export function App({ storage, client }: AppProps) {
   }, [route, shownRoute]);
 
   useEffect(() => {
-    if (route !== "/login" && route !== "/register" && route !== "/terms") return;
+    if (
+      route !== "/login" &&
+      route !== "/register" &&
+      route !== "/password-reset" &&
+      route !== "/terms"
+    ) {
+      return;
+    }
     const go = (info: SessionInfo | null) => {
       const target = redirectFor(route, info);
       if (target) navigate(target);
@@ -117,6 +130,11 @@ export function App({ storage, client }: AppProps) {
     "/register": <RegisterPage {...shared} />,
     "/register/continue": <VerifyPage {...shared} />,
     "/register/done": <DonePage storage={storage} />,
+    "/password-reset": <PasswordResetRequestPage {...shared} />,
+    "/password-reset/continue": (
+      <PasswordResetVerifyPage {...shared} onSessionCleared={() => setSession(null)} />
+    ),
+    "/password-reset/done": <PasswordResetDonePage storage={storage} />,
   }[shownRoute];
 
   const sessionUser = session === undefined ? undefined : (session?.user ?? null);

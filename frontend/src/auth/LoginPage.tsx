@@ -77,9 +77,11 @@ export function LoginPage({ client, storage, tokenStorage, onAuthenticated }: Lo
     }
   }
 
-  function goToRegister(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
-    navigate("/register");
+  function openRoute(path: string) {
+    return (event: MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      navigate(path);
+    };
   }
 
   const errorText = (list: readonly FieldError[] | undefined) =>
@@ -122,8 +124,13 @@ export function LoginPage({ client, storage, tokenStorage, onAuthenticated }: Lo
             error={errorText(allErrors.password)}
             onBlur={onBlur("password")}
           />
+          <div className="public-link-row">
+            <a href="/password-reset" onClick={openRoute("/password-reset")}>
+              {t("auth.forgotPasswordLink")}
+            </a>
+          </div>
           <div className="public-actions-row">
-            <a href="/register" className="btn btn-ghost hov" onClick={goToRegister}>
+            <a href="/register" className="btn btn-ghost hov" onClick={openRoute("/register")}>
               {t("auth.createAccountLink")}
             </a>
             <Button

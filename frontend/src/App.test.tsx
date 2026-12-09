@@ -145,13 +145,20 @@ const ROUTE_CASES = [
   ["/register", UNAUTH, null, "Create your account"],
   ["/register/continue#pid-1", UNAUTH, null, "Enter the verification code"],
   ["/register/done", UNAUTH, null, "Account created"],
+  ["/password-reset", UNAUTH, null, "Reset your password"],
+  ["/password-reset/continue#pid-1", UNAUTH, null, "Enter the verification code"],
+  ["/password-reset/continue#pid-1", undefined, null, "Enter the verification code"],
+  ["/password-reset/done", UNAUTH, null, "Password reset"],
+  ["/password-reset/done", undefined, null, "Password reset"],
   ["/", UNAUTH, "/login", "Sign in"],
   ["/profile", UNAUTH, "/login", "Sign in"],
   ["/terms", UNAUTH, "/login", "Sign in"],
   ["/login", undefined, "/", "Main panel"],
   ["/register", undefined, "/", "Main panel"],
+  ["/password-reset", undefined, "/", "Main panel"],
   ["/login", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/register", PENDING_TERMS, "/terms", "Pending terms and conditions"],
+  ["/password-reset", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/profile", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/terms", undefined, "/", "Main panel"],
@@ -249,4 +256,46 @@ test("without a given client, the screens use the one built from the environment
   );
   fetchSpy.mockRestore();
   window.history.replaceState(null, "", "/");
+});
+
+test("completing password reset drops active App session and /password-reset/done survives reload", async () => {
+  const user = userEvent.setup();
+  const jsonReply = (status: number, body: unknown) =>
+    Promise.resolve(new Response(JSON.stringify(body), { status }));
+  let loggedOut = false;
+  window.history.replaceState(null, "", "/");
+  document.cookie = "csrftoken=token";
+  const client = createClient({
+    kind: "browser",
+    appBaseUrl: "",
+    language: () => "en",
+    fetch: ((url: RequestInfo | URL) => {
+      const route = String(url).split("?")[0].split("/").pop() ?? "";
+      if (route === "logout") {
+        loggedOut = true;
+        return jsonReply(200, { result: "logged_out" });
+      }
+      if (route === "session" && loggedOut) return jsonReply(401, UNAUTH.body);
+      if (route === "verify") return jsonReply(200, { result: "verified" });
+      if (route === "complete") return jsonReply(200, { result: "password_reset" });
+      return jsonReply(200, answers[route] ?? {});
+    }) as typeof fetch,
+  });
+
+  renderApp(client);
+  expect(await screen.findByRole("heading", { level: 1, name: "Main panel" })).toBeInTheDocument();
+
+  act(() => navigate("/password-reset/continue#pid-1"));
+  await user.type(await screen.findByLabelText(/^Verification code/), "654321");
+  await user.click(screen.getByRole("button", { name: "Verify" }));
+  await user.type(await screen.findByLabelText(/^New password/), "turbina-compresor-7");
+  await user.click(screen.getByRole("button", { name: "Reset password" }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Password reset" })).toBeVisible();
+  expect(window.location.pathname).toBe("/password-reset/done");
+
+  act(() => navigate("/"));
+  expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
+  window.history.replaceState(null, "", "/");
+  document.cookie = "csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 });

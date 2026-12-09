@@ -76,6 +76,7 @@ export const es: Messages = {
     codeLocked: "Has agotado los intentos con este código. Pide uno nuevo.",
     codeExpired: "El código ha caducado. Pide uno nuevo.",
     registrationExpired: "El registro ha caducado. Vuelve a empezarlo.",
+    passwordResetExpired: "La solicitud de restablecimiento ha caducado. Vuelve a solicitarla.",
     resendUnavailable: "Ahora no se puede enviar otro código.",
     linkNotFound: "El enlace no es válido o ha caducado.",
     passwordTooSimilar: "La contraseña se parece demasiado a tu nombre o a tu correo.",
@@ -150,6 +151,25 @@ export const es: Messages = {
     passwordLabel: "Contraseña",
     loginSubmit: "Iniciar sesión",
     createAccountLink: "Crear una cuenta",
+    forgotPasswordLink: "¿Olvidaste tu contraseña?",
+    passwordResetRequestTitle: "Restablecer contraseña",
+    passwordResetRequestIntro:
+      "Escribe tu correo electrónico para enviarte un código y definir una nueva contraseña.",
+    passwordResetRequestSubmit: "Enviar código",
+    backToLoginLink: "Volver a iniciar sesión",
+    passwordResetVerifyTitle: "Escribe el código de verificación",
+    passwordResetVerifyText:
+      "Si tu correo corresponde a una cuenta activa, recibirás un código de 6 dígitos. Revisa también la carpeta de spam.",
+    passwordResetResent:
+      "Si tu correo corresponde a una cuenta activa, recibirás un código nuevo en unos minutos.",
+    passwordResetNoResendsLeft:
+      "No puedes pedir más códigos. Vuelve a solicitar el restablecimiento.",
+    passwordResetRequestAgainLink: "Volver a solicitar el restablecimiento",
+    passwordResetPasswordTitle: "Define tu nueva contraseña",
+    passwordResetPasswordSubmit: "Restablecer contraseña",
+    passwordResetDoneTitle: "Contraseña restablecida",
+    passwordResetDoneText:
+      "Tu contraseña se ha actualizado y se han cerrado tus sesiones abiertas.",
     termsTitle: "Términos y condiciones pendientes",
     termsIntro: "Revisa y acepta la versión vigente de los términos y condiciones para continuar.",
     termsLabel: "Acepto los términos y condiciones",

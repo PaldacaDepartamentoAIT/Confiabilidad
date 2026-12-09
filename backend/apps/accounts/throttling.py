@@ -17,13 +17,16 @@ class Verdict:
     retry_after: int
 
 
+def _email_ip_key(prefix: str, email: str, ip: str) -> str:
+    # upper() antes de lower() pliega "ı" y "ſ" como el iexact de Postgres.
+    folded = email.strip().upper().lower()
+    return f"{prefix}:email-ip:{consent_email_fingerprint(folded)}:{ip}"
+
+
 def check_email_ip(email: str, ip: str, *, now: float | None = None) -> Verdict:
     # La pareja correo e IP impide que un tercero agote el límite del correo de otra persona (C-01).
-    # upper() antes de lower() pliega "ı" y "ſ" como el iexact de Postgres que usa el registro.
-    folded = email.strip().upper().lower()
-    key = f"registration-rate:email-ip:{consent_email_fingerprint(folded)}:{ip}"
     return _check(
-        key,
+        _email_ip_key("registration-rate", email, ip),
         per_hour=conf.rate_email_ip_per_hour(),
         interval=conf.rate_email_ip_interval().total_seconds(),
         now=time.time() if now is None else now,
@@ -49,6 +52,44 @@ def check_flow_ip(ip: str, *, now: float | None = None) -> Verdict:
         interval=0.0,
         now=time.time() if now is None else now,
     )
+
+
+def check_password_reset_email_ip(email: str, ip: str, *, now: float | None = None) -> Verdict:
+    return _check(
+        _email_ip_key("password-reset-rate", email, ip),
+        per_hour=conf.password_reset_rate_email_ip_per_hour(),
+        interval=conf.password_reset_rate_email_ip_interval().total_seconds(),
+        now=time.time() if now is None else now,
+    )
+
+
+def check_password_reset_ip(ip: str, *, now: float | None = None, record: bool = True) -> Verdict:
+    return _check(
+        _password_reset_ip_key(ip),
+        per_hour=conf.password_reset_rate_ip_per_hour(),
+        interval=0.0,
+        now=time.time() if now is None else now,
+        record=record,
+    )
+
+
+def record_password_reset_ip(ip: str, *, now: float | None = None) -> None:
+    key = _password_reset_ip_key(ip)
+    moment = time.time() if now is None else now
+    _record(key, _recent(key, moment), moment)
+
+
+def check_password_reset_flow_ip(ip: str, *, now: float | None = None) -> Verdict:
+    return _check(
+        f"password-reset-rate:flow-ip:{ip}",
+        per_hour=conf.password_reset_rate_flow_ip_per_hour(),
+        interval=0.0,
+        now=time.time() if now is None else now,
+    )
+
+
+def _password_reset_ip_key(ip: str) -> str:
+    return f"password-reset-rate:ip:{ip}"
 
 
 def check_login_ip(ip: str, *, now: float | None = None) -> Verdict:

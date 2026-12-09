@@ -19,6 +19,9 @@ from django.utils import timezone
 
 from apps.accounts import codes, conf, processes, signals
 from apps.accounts.models import PasswordResetRequest, PhantomProcess, User
+from apps.accounts.processes import FlowResendRefusal as FlowResendRefusal
+from apps.accounts.processes import PasswordRejected as PasswordRejected
+from apps.accounts.processes import ProcessStatus as Status
 from apps.accounts.processes import VerifyResult as VerifyResult
 from apps.core import fingerprints
 from apps.emails import locales, outbox
@@ -27,6 +30,7 @@ _PURPOSE = codes.Purpose.PASSWORD_RESET
 _REPLACED_FIELDS = [*processes.ISSUED_FIELDS, "created_at", "account_stamp", "language"]
 RESOLVE_TASK = "apps.accounts.tasks.resolve_password_reset"
 REISSUE_TASK = "apps.accounts.tasks.reissue_code"
+REISSUE_FLOW_TASK = "apps.accounts.tasks.reissue_password_reset_flow_code"
 logger = logging.getLogger(__name__)
 
 
@@ -59,11 +63,13 @@ def start(*, email: str, language: str = locales.DEFAULT) -> Started:
 
 
 def _leave_as_issued(slot: PhantomProcess) -> None:
-    # Queda como una solicitud recién emitida (D-13): intentos, plazos y vida desde la resolución.
+    # Queda como una solicitud recién emitida (D-13, D-02): sin espera inicial de reenvío.
     now = timezone.now()
     slot.payload = None
     slot.failed_attempts = 0
     slot.code_validated_at = None
+    slot.resend_count = 0
+    slot.last_sent_at = None
     slot.code_expires_at = now + conf.code_ttl()
     slot.created_at = now
     slot.save(
@@ -71,6 +77,8 @@ def _leave_as_issued(slot: PhantomProcess) -> None:
             "payload",
             "failed_attempts",
             "code_validated_at",
+            "resend_count",
+            "last_sent_at",
             "code_expires_at",
             "created_at",
         ]
@@ -141,6 +149,14 @@ def resolve_password_reset(public_id: str) -> None:
         )
 
 
+def status(*, public_id: str) -> Status | None:
+    with transaction.atomic():
+        process = _locked_process(public_id)
+        if process is None:
+            return None
+        return processes.read_status(process, expired=_answers_expired(process))
+
+
 def verify(*, public_id: str, code: str) -> VerifyResult:
     with transaction.atomic():
         process = _locked_process(public_id)
@@ -152,6 +168,25 @@ def verify(*, public_id: str, code: str) -> VerifyResult:
             )
             return VerifyResult.EXPIRED
         result = processes.check_code(process, _PURPOSE, code)
+        signals.password_reset_code_verified.send(
+            sender=PasswordResetRequest,
+            email=_audit_email(process),
+            success=result is VerifyResult.VERIFIED,
+        )
+        return result
+
+
+def verify_code(*, public_id: str, code: str) -> VerifyResult:
+    with transaction.atomic():
+        process = _locked_process(public_id)
+        if process is None:
+            return VerifyResult.NOT_FOUND
+        if _answers_expired(process):
+            signals.password_reset_code_verified.send(
+                sender=PasswordResetRequest, email=_audit_email(process), success=False
+            )
+            return VerifyResult.EXPIRED
+        result = processes.verify_flow_code(process, _PURPOSE, code)
         signals.password_reset_code_verified.send(
             sender=PasswordResetRequest,
             email=_audit_email(process),
@@ -190,13 +225,37 @@ def resend(*, public_id: str) -> Resent | ResendRefusal:
         return Resent(public_id=public_id)
 
 
-def reissue_code(public_id: str) -> None:
+def resend_code(*, public_id: str) -> Resent | FlowResendRefusal:
+    with transaction.atomic():
+        process = _locked_process(public_id)
+        if process is None:
+            return FlowResendRefusal.NOT_FOUND
+        if _answers_expired(process):
+            return FlowResendRefusal.EXPIRED
+        now = timezone.now()
+        if not processes.can_flow_resend(process, now=now):
+            return FlowResendRefusal.UNAVAILABLE
+        type(process).objects.filter(pk=process.pk).update(
+            code_hash="",
+            code_expires_at=now + conf.code_ttl(),
+            failed_attempts=0,
+            resend_count=process.resend_count + 1,
+            last_sent_at=now,
+        )
+        transaction.on_commit(lambda: _queue(REISSUE_FLOW_TASK, [public_id]))
+        signals.password_reset_code_sent.send(
+            sender=PasswordResetRequest, email=_audit_email(process), success=True
+        )
+        return Resent(public_id=public_id)
+
+
+def reissue_code(public_id: str, *, keep_deadline: bool = False) -> None:
     # La plaza recibe también un código nuevo, que nunca se envía (D-13).
     with transaction.atomic():
         process = _locked_process(public_id)
         if process is None or _answers_expired(process) or process.code_validated_at is not None:
             return
-        code = processes.renew_code(process, _PURPOSE)
+        code = processes.renew_code(process, _PURPOSE, keep_deadline=keep_deadline)
         if isinstance(process, PasswordResetRequest):
             outbox.enqueue(
                 kind="password_reset_code",
@@ -259,6 +318,63 @@ def complete(*, public_id: str, password: str) -> Completed | CompleteRefusal:
         transaction.on_commit(lambda: _clear_failed_logins(email))
         signals.password_reset_completed.send(sender=User, email=email, success=True)
         return Completed(user=user)
+
+
+def complete_with_code(
+    *, public_id: str, code: str, password: str
+) -> Completed | VerifyResult | PasswordRejected:
+    # Mismo orden de bloqueo que complete (slot -> user -> request) para mantener equivalencia.
+    with transaction.atomic():
+        slot = _locked_slot(public_id)
+        user_id = _owner_id(public_id)
+        locked_user = User.objects.select_for_update().filter(pk=user_id or 0).first()
+        request = (
+            PasswordResetRequest.objects.select_for_update(of=("self",))
+            .select_related("user")
+            .filter(public_id=public_id, user=locked_user)
+            .first()
+        )
+        process = request or slot
+        if process is None:
+            return VerifyResult.NOT_FOUND
+        if _answers_expired(process):
+            return VerifyResult.EXPIRED
+        if process.is_locked:
+            return VerifyResult.LOCKED
+        matches = fingerprints.code_matches(_PURPOSE, process.public_id, code, process.code_hash)
+        if (
+            not matches
+            or process.code_validated_at is None
+            or not isinstance(process, PasswordResetRequest)
+        ):
+            process.failed_attempts += 1
+            process.save(update_fields=["failed_attempts"])
+            signals.password_reset_code_verified.send(
+                sender=PasswordResetRequest, email=_audit_email(process), success=False
+            )
+            return VerifyResult.WRONG_CODE
+        try:
+            with transaction.atomic():
+                result = complete(public_id=public_id, password=password)
+        except ValidationError as error:
+            # La contraseña no gasta intentos y el código sigue valiendo (RF-013).
+            return PasswordRejected(codes=tuple(str(item.code) for item in error.error_list))
+        if isinstance(result, Completed):
+            return result
+        return VerifyResult.NOT_FOUND
+
+
+def purge_stale() -> int:
+    # Mismo criterio y misma operación para solicitudes y plazas (RF-017, RF-020).
+    cutoff = timezone.now() - conf.purge_after()
+    with transaction.atomic():
+        requests, _by_model = PasswordResetRequest.objects.filter(
+            code_expires_at__lte=cutoff
+        ).delete()
+        slots, _by_model = PhantomProcess.objects.filter(
+            purpose=_PURPOSE, code_expires_at__lte=cutoff
+        ).delete()
+    return requests + slots
 
 
 def purge_expired() -> int:
@@ -361,6 +477,7 @@ def _locked_request(user: User) -> PasswordResetRequest | None:
 
 def _issue(request: PasswordResetRequest, public_id: str, language: str) -> str:
     code = processes.issue_code(request, _PURPOSE, public_id)
+    request.last_sent_at = None
     request.created_at = timezone.now()
     request.language = locales.normalize(language)
     request.account_stamp = fingerprints.account_stamp(request.user.email, request.user.password)

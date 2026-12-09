@@ -60,6 +60,11 @@ def reissue_flow_code(public_id: str) -> None:
     registration.reissue_code(public_id, keep_deadline=True)
 
 
+@shared_task(name="apps.accounts.tasks.reissue_password_reset_flow_code")  # type: ignore[untyped-decorator]
+def reissue_password_reset_flow_code(public_id: str) -> None:
+    password_reset.reissue_code(public_id, keep_deadline=True)
+
+
 @shared_task(name="apps.accounts.tasks.sweep_unresolved")  # type: ignore[untyped-decorator]
 def sweep_unresolved() -> int:
     # Recoge las plazas cuyo encolado se perdió (por ejemplo, con la cola caída) (D-15).
@@ -82,6 +87,16 @@ def purge_stale_registrations(simulate_failure: bool = False) -> int:
     return run_maintenance_task(
         MaintenanceTaskName.PURGE_STALE_REGISTRATIONS,
         registration.purge_stale,
+        simulate_failure=simulate_failure,
+    )
+
+
+@shared_task(name="apps.accounts.tasks.purge_stale_password_resets")  # type: ignore[untyped-decorator]
+def purge_stale_password_resets(simulate_failure: bool = False) -> int:
+    # Cada hora: una solicitud o plaza se borra entre 24 y 25 h tras caducar su código (RF-020).
+    return run_maintenance_task(
+        MaintenanceTaskName.PURGE_STALE_PASSWORD_RESETS,
+        password_reset.purge_stale,
         simulate_failure=simulate_failure,
     )
 
