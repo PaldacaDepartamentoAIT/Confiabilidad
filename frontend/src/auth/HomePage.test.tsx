@@ -8,9 +8,16 @@ import { LiveAnnouncer } from "../components/LiveAnnouncer";
 import { createI18n } from "../i18n";
 import { HomePage } from "./HomePage";
 import { createTokenStorage } from "./tokenStorage";
+import { UserProvider } from "./UserProvider";
 
 const SESSION: SessionInfo = {
-  user: { email: "ana@empresa.com", name: "Ana García" },
+  user: { email: "ana@empresa.com", name: "Ana García", is_superuser: true },
+  terms_status: "accepted",
+  terms: null,
+};
+
+const PLAIN_SESSION: SessionInfo = {
+  user: { email: "luis@empresa.com", name: "Luis Vega", is_superuser: false },
   terms_status: "accepted",
   terms: null,
 };
@@ -44,7 +51,12 @@ const json = (status: number, body: unknown) =>
 
 function renderHome(
   fetcher: typeof fetch,
-  callbacks: { onLoggedOut?: () => void; onTermsRequired?: (s: TermsStatus) => void } = {},
+  callbacks: {
+    onLoggedOut?: () => void;
+    onTermsRequired?: (s: TermsStatus) => void;
+    onSessionLoaded?: (s: SessionInfo) => void;
+  } = {},
+  session: SessionInfo = SESSION,
 ) {
   const i18n = createI18n("es");
   const storage = createTokenStorage(null);
@@ -58,9 +70,18 @@ function renderHome(
   });
   render(
     <I18nextProvider i18n={i18n}>
-      <LiveAnnouncer>
-        <HomePage client={client} session={SESSION} tokenStorage={storage} {...callbacks} />
-      </LiveAnnouncer>
+      <UserProvider sessionUser={session.user}>
+        <LiveAnnouncer>
+          <HomePage
+            client={client}
+            session={session}
+            tokenStorage={storage}
+            onLoggedOut={callbacks.onLoggedOut}
+            onTermsRequired={callbacks.onTermsRequired}
+            onSessionLoaded={callbacks.onSessionLoaded}
+          />
+        </LiveAnnouncer>
+      </UserProvider>
     </I18nextProvider>,
   );
   return { storage };
@@ -162,6 +183,36 @@ test("redirige a /terms ante 403 terms_required y a /login ante 401 al consultar
   );
   expect(loggedOut).toBe(true);
   expect(window.location.pathname).toBe("/login");
+});
+
+test("redirige a /profile sin pedir sesiones cuando la cuenta no es superadministradora", async () => {
+  const calls: string[] = [];
+  renderHome(
+    (url) => {
+      calls.push(String(url).split("?")[0]);
+      return Promise.resolve(json(200, { sessions: TWO_SESSIONS }));
+    },
+    {},
+    PLAIN_SESSION,
+  );
+
+  await waitFor(() => expect(window.location.pathname).toBe("/profile"));
+  expect(calls).toEqual([]);
+  expect(screen.queryByRole("link", { name: "Sesiones" })).not.toBeInTheDocument();
+});
+
+test("ante 403 superuser_required redirige a /profile y actualiza la sesión", async () => {
+  const loaded: SessionInfo[] = [];
+  renderHome(
+    (url) =>
+      String(url).split("?")[0].endsWith("/session")
+        ? Promise.resolve(json(200, PLAIN_SESSION))
+        : Promise.resolve(json(403, { code: "superuser_required", message: "x" })),
+    { onSessionLoaded: (s) => loaded.push(s) },
+  );
+
+  await waitFor(() => expect(window.location.pathname).toBe("/profile"));
+  expect(loaded).toEqual([PLAIN_SESSION]);
 });
 
 test("muestra skeleton en subtítulo y tabla mientras llegan session y sessions sin prop previo", async () => {
