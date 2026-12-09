@@ -1,5 +1,5 @@
 # Spec: cambio-contrasena-flujo
-Estado: borrador
+Estado: aprobada
 Aprobación: ligera
 Validación: estricta
 
@@ -130,4 +130,5 @@ Cuando el servidor rechace por límite superado una acción de cualquier pantall
 ## Historial de cambios
 - 2026-12-07 — Creación (feature nueva a partir de entrevista SDD) — RF: RF-001…RF-024 — Estado: pendiente de clarificar
 - 2026-12-07 — Clarificación (C-01…C-05): consola conserva contrato, descarte total de sesión local en cliente al completar, ruta dedicada /password-reset/done, reenvío inicial habilitado con reajuste breve de temporizador y aviso con enlace ante solicitud caducada; Validación: estricta — RF: RF-005, RF-006, RF-008, RF-010, RF-011, RF-012, RF-015; S-02, S-05, S-10 y CF-5 — Estado: clarificado
-- 2026-12-09 — Cambio en RF-018: precisa que el límite por IP se aplica antes de validar el formato del correo (como en M-03 y `registro-api`) y el límite por correo e IP tras validarlo — RF: RF-018 — Estado: pendiente de clarificar
+- 2026-12-09 — Cambio en RF-018: precisa que el límite por IP se aplica antes de validar el formato del correo (como en M-03 y `registro-api`) y el límite por correo e IP tras validarlo — RF: RF-018 — Estado: clarificado
+- 2026-12-09 — Validación: CUMPLIDA (subagente independiente; 2278 tests de backend pasados, 2 fallos ajenos a la feature; 904 de frontend en verde; cobertura backend 98,31 %; mypy/ruff/black/tsc/eslint/prettier limpios) — RF: RF-001…RF-024
