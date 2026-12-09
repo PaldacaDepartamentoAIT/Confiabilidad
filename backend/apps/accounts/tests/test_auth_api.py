@@ -53,7 +53,7 @@ def test_login_session_and_logout_lifecycle(kind: str) -> None:
     resp = _login(client, kind, " ANA@X.COM ")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["user"] == {"email": "ana@x.com", "name": "Ana"}
+    assert body["user"] == {"email": "ana@x.com", "name": "Ana", "is_superuser": False}
     assert body["terms_status"] == "no_current_version"
     user.refresh_from_db()
     assert user.last_login is not None
@@ -77,6 +77,36 @@ def test_login_session_and_logout_lifecycle(kind: str) -> None:
     event = SecurityEvent.objects.get(event_type=EventType.LOGOUT, success=True)
     if token:
         assert event.session_key == audit_session_fingerprint(token)
+
+
+@pytest.mark.parametrize("kind", ["browser", "app"])
+def test_session_payload_exposes_superuser_flag(kind: str) -> None:
+    superuser = make_user(email="root@x.com", name="Root", is_superuser=True)
+    plain = make_user(email="plain@x.com", name="Plain")
+
+    super_client = _client()
+    super_login = _login(super_client, kind, superuser.email)
+    assert super_login.status_code == 200
+    assert super_login.json()["user"] == {
+        "email": "root@x.com",
+        "name": "Root",
+        "is_superuser": True,
+    }
+    super_token = super_login.json().get("session_token")
+    super_headers = {"X-Session-Token": super_token} if kind == "app" else {}
+    super_session = super_client.get(f"/api/{kind}/v1/auth/session", headers=super_headers)
+    assert super_session.status_code == 200
+    assert super_session.json()["user"]["is_superuser"] is True
+
+    plain_client = _client()
+    plain_login = _login(plain_client, kind, plain.email)
+    assert plain_login.status_code == 200
+    assert plain_login.json()["user"]["is_superuser"] is False
+    plain_token = plain_login.json().get("session_token")
+    plain_headers = {"X-Session-Token": plain_token} if kind == "app" else {}
+    plain_session = plain_client.get(f"/api/{kind}/v1/auth/session", headers=plain_headers)
+    assert plain_session.status_code == 200
+    assert plain_session.json()["user"]["is_superuser"] is False
 
 
 def test_browser_csrf_and_unauthenticated_logout_without_audit() -> None:

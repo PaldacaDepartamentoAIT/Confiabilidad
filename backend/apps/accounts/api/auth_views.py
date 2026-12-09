@@ -51,7 +51,11 @@ def _terms_payload(terms_state: TermsState, language: str) -> dict[str, str] | N
 def _session_info_payload(user: User, language: str) -> dict[str, Any]:
     terms_state = consent_status(user).terms
     return {
-        "user": {"email": user.email, "name": user.name},
+        "user": {
+            "email": user.email,
+            "name": user.name,
+            "is_superuser": user.is_superuser,
+        },
         "terms_status": terms_state.value,
         "terms": _terms_payload(terms_state, language),
     }

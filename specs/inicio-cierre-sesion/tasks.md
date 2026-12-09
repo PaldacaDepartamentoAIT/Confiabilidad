@@ -390,12 +390,17 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
 
 ### Cambio: «Sesiones» solo para superadministradores (2026-12-09)
 
-- [ ] T-028 Marca de superadministrador en la información de la sesión
+- [x] T-028 Marca de superadministrador en la información de la sesión
   RF: RF-022 (marca de superadministrador en la información de la sesión) | Depende de: — | Archivos: 2
   Archivos: `api/auth_views.py`, `tests/test_auth_api.py`.
   Hecho cuando: `POST /api/{browser,app}/v1/auth/login` y `GET .../auth/session` devuelven
   `user.is_superuser` con `true` para una cuenta superadministradora y `false` para una normal, en
   ambos clientes; suite verde.
+  Decisiones: la marca se añade en `_session_info_payload` (payload compartido por login y
+  consulta de sesión, con y sin `session_token`) y se actualiza la aserción de igualdad exacta de
+  `test_auth_api.py`; `black`, `ruff` y `mypy` pasan localmente, pero `pytest` no se puede ejecutar
+  en esta máquina (sin Docker, PostgreSQL ni Redis) y queda pendiente de validar en la máquina
+  virtual del usuario — [Cierto] — revertir: quitar el campo del payload.
 
 - [ ] T-029 Puerta de superadministrador en la API de sesiones
   RF: RF-008 (consulta de sesiones activas), RF-009 (cierre de otra sesión o de todas las demás),
