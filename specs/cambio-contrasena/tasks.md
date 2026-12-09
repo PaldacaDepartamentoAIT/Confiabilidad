@@ -273,5 +273,13 @@ esquema, para que al final quede una sola migración (M-07).
   y la otra sigue siendo la principal; ese mutante muere ejecutando el archivo completo; la suite
   completa sigue en verde.
 
+- [x] T-024 Corrección: pasar `app="allauth.account"` a `allauth_ratelimit.get_cache_key` al limpiar y comprobar contadores de `login_failed`
+  Tipo: corrección | Origen: validación de RF-009
+  RF: RF-009 | Depende de: — | Archivos: 2
+  Archivos: `password_reset.py`, `tests/test_password_reset_sessions.py`.
+  Causa: `allauth.core.internal.ratelimit.get_cache_key` en `django-allauth 65.23.1` exige el argumento keyword-only `app` (`"allauth.account"`), provocando `TypeError` en `_clear_failed_logins` (código) y en `_ip_failed_logins` (test).
+  Hecho cuando: `test_completing_clears_the_failed_login_counter` y `test_completing_keeps_the_failed_login_counter_by_ip` pasan (verificando además con un mutante que quitar el filtro `rate.per == "key"` rompe el contador por IP) y la suite completa junto con `mypy .`, `ruff check .` y `black --check .` queda en verde.
+  Decisiones: se pasa `app="allauth.account"` porque es el identificador que usa `DefaultAccountAdapter._delete_login_attempts_cached_email` en `django-allauth 65.23.1` — [Cierto] — revertir: actualizar la firma si una versión futura de allauth cambia el parámetro.
+
 ## RF sin tarea
 Ninguno.

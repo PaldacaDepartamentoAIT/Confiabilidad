@@ -132,7 +132,11 @@ def _ip_failed_logins(client: Client) -> Any:
     ip_rates = [rate for rate in rates if rate.per == "ip"]
     assert ip_rates
     return [
-        cache.get(allauth_ratelimit.get_cache_key(request, action="login_failed", rate=rate))
+        cache.get(
+            allauth_ratelimit.get_cache_key(
+                request, app="allauth.account", action="login_failed", rate=rate
+            )
+        )
         for rate in ip_rates
     ]
 

@@ -174,7 +174,9 @@ def _clear_failed_logins(email: str) -> None:
     for rate in rates:
         if rate.per == "key":
             cache.delete(
-                allauth_ratelimit.get_cache_key(request, action="login_failed", rate=rate, key=key)
+                allauth_ratelimit.get_cache_key(
+                    request, app="allauth.account", action="login_failed", rate=rate, key=key
+                )
             )
 
 
