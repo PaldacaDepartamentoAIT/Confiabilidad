@@ -483,11 +483,15 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   `PLAIN` y `PENDING_TERMS_PLAIN` — [Cierto] — revertir: devolver `redirectFor` a siempre `/` y
   quitar los casos y el test unitario.
 
-- [ ] T-034 Destino tras aceptar términos según el permiso
+- [x] T-034 Destino tras aceptar términos según el permiso
   RF: RF-017 (M-09; CF-7) | Depende de: T-030 | Archivos: 2
   Archivos: `auth/TermsPage.tsx`, `auth/TermsPage.test.tsx`.
   Hecho cuando: al aceptar los términos vigentes, la navegación lleva a `/` si la cuenta es
   superadministradora o a `/profile` en caso contrario; suite verde.
+  Decisiones: el destino se decide con la sesión cargada en pantalla y trata la ausencia de la
+  marca como falta de permiso (fallo cerrado); el test existente de aceptación pasa a sesión
+  superadministradora y el nuevo cubre la cuenta normal — [Cierto] — revertir: restaurar
+  `navigate("/")`.
 
 - [ ] T-035 Resumen de la feature al día
   RF: RF-008, RF-009, RF-016, RF-017, RF-022 (M-10; CF-8, guía de prueba en aplicación y consola)

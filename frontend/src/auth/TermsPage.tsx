@@ -78,7 +78,7 @@ export function TermsPage({
     setProcessing(false);
     if (result.kind === "ok") {
       onAccepted?.();
-      navigate("/");
+      navigate(loadedSession?.user.is_superuser === true ? "/" : "/profile");
     } else if (result.kind === "unauthenticated") {
       onLoggedOut?.();
       navigate("/login");
