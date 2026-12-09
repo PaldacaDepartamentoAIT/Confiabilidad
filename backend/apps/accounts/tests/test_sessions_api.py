@@ -43,7 +43,7 @@ def _login(client: Client, kind: str, email: str) -> tuple[Any, dict[str, str]]:
 
 def test_private_session_endpoints_require_auth_csrf_and_current_terms() -> None:
     publish_version(version="1", published_at=timezone.now() - timedelta(days=2))
-    user = make_user()
+    user = make_user(is_superuser=True)
     client = _client()
 
     assert client.get("/api/app/v1/auth/sessions").status_code == 401
@@ -85,9 +85,43 @@ def test_private_session_endpoints_require_auth_csrf_and_current_terms() -> None
 
 
 @pytest.mark.parametrize("kind", ["browser", "app"])
-def test_list_and_revoke_other_session_across_clients(kind: str) -> None:
+def test_sessions_endpoints_reject_accounts_without_superuser(kind: str) -> None:
     publish_version(version="1", published_at=timezone.now() - timedelta(days=2))
     user = make_user()
+    accept_terms(user, version="1", locale="es")
+    client = _client()
+    _, headers = _login(client, kind, user.email)
+
+    listed = client.get(f"/api/{kind}/v1/auth/sessions", headers=headers)
+    assert listed.status_code == 403
+    body = listed.json()
+    assert body["code"] == "superuser_required"
+    assert "sessions" not in body
+    revoked = client.post(
+        f"/api/{kind}/v1/auth/sessions/revoke",
+        data=json.dumps({"session_id": 1}),
+        content_type="application/json",
+        headers=headers,
+    )
+    assert revoked.status_code == 403 and revoked.json()["code"] == "superuser_required"
+    others = client.post(f"/api/{kind}/v1/auth/sessions/revoke-others", headers=headers)
+    assert others.status_code == 403 and others.json()["code"] == "superuser_required"
+    assert UserSession.objects.filter(user=user).count() == 1
+    assert not SecurityEvent.objects.filter(event_type=EventType.LOGOUT).exists()
+
+    # Con términos pendientes, la puerta de términos se comprueba antes.
+    pending = make_user()
+    pending_client = _client()
+    _, pending_headers = _login(pending_client, kind, pending.email)
+    blocked = pending_client.get(f"/api/{kind}/v1/auth/sessions", headers=pending_headers)
+    assert blocked.status_code == 403
+    assert blocked.json()["code"] == "terms_required"
+
+
+@pytest.mark.parametrize("kind", ["browser", "app"])
+def test_list_and_revoke_other_session_across_clients(kind: str) -> None:
+    publish_version(version="1", published_at=timezone.now() - timedelta(days=2))
+    user = make_user(is_superuser=True)
     other_user = make_user(email="other@example.com")
     accept_terms(user, version="1", locale="es")
     accept_terms(other_user, version="1", locale="es")
@@ -157,7 +191,7 @@ def test_list_and_revoke_other_session_across_clients(kind: str) -> None:
 @pytest.mark.parametrize("kind", ["browser", "app"])
 def test_revoke_others_handles_multiple_and_zero_other_sessions(kind: str) -> None:
     publish_version(version="1", published_at=timezone.now() - timedelta(days=2))
-    user = make_user()
+    user = make_user(is_superuser=True)
     accept_terms(user, version="1", locale="es")
 
     c_main = _client()
