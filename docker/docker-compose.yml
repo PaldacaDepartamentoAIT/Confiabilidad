@@ -10,8 +10,11 @@ x-backend: &backend
     DJANGO_DEBUG: "1"
     DATABASE_URL: postgres://confiabilidad:confiabilidad@db:5432/confiabilidad
     REDIS_URL: redis://redis:6379/0
+    BACKUP_STORAGE_BACKEND: filesystem
+    BACKUP_LOCAL_DIR: /var/backups/confiabilidad
   volumes:
     - ../backend:/app
+    - backups_data:/var/backups/confiabilidad
   depends_on:
     - db
     - redis
@@ -60,3 +63,4 @@ services:
 
 volumes:
   pgdata:
+  backups_data:
