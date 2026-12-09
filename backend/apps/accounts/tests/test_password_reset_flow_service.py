@@ -60,6 +60,29 @@ def test_initial_status_allows_immediate_resend_for_request_and_slot(user: User)
     assert PhantomProcess.objects.get(public_id=slot_started.public_id).last_sent_at is None
 
 
+def test_status_starts_before_resolution_and_adjusts_deadline_on_resolve(user: User) -> None:
+    real_started = password_reset.start(email=EMAIL)
+    slot_started = password_reset.start(email="missing@x.com")
+
+    PhantomProcess.objects.filter(
+        public_id__in=[real_started.public_id, slot_started.public_id]
+    ).update(code_expires_at=timezone.now() + timedelta(minutes=14))
+    before_real = password_reset.status(public_id=real_started.public_id)
+    before_slot = password_reset.status(public_id=slot_started.public_id)
+    assert before_real is not None and before_slot is not None
+    assert (before_real.resend_in, before_real.resends_left, before_real.expired) == (0, 5, False)
+    assert before_real.code_expires_in <= 14 * 60
+    assert before_slot.code_expires_in <= 14 * 60
+
+    password_reset.resolve_password_reset(real_started.public_id)
+    password_reset.resolve_password_reset(slot_started.public_id)
+    after_real = password_reset.status(public_id=real_started.public_id)
+    after_slot = password_reset.status(public_id=slot_started.public_id)
+    assert after_real is not None and after_slot is not None
+    assert after_real.code_expires_in > before_real.code_expires_in
+    assert after_slot.code_expires_in > before_slot.code_expires_in
+
+
 def test_verify_code_reaccepts_already_validated_code_without_changing_attempts(user: User) -> None:
     started = make_reset_request(EMAIL)
     assert password_reset.verify_code(public_id=started.public_id, code=started.code) == (

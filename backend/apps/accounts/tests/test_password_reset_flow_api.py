@@ -109,18 +109,24 @@ def test_resend_immediately_available_then_enforces_cooldown_and_cap(
     after = _app(STATUS, {"public_id": started.public_id}).json()
     assert after["resend_in"] > 0 and after["resends_left"] == 4
 
-    for expected_code in ("resend_unavailable",):
-        refused = _app(RESEND, {"public_id": started.public_id, "language": "en"})
-        assert refused.status_code == 400
-        assert refused.json() == {
-            "code": expected_code,
-            "message": messages.error_text(expected_code, "en"),
-        }
+    cooldown_refused = _app(RESEND, {"public_id": started.public_id, "language": "en"})
 
     PasswordResetRequest.objects.update(
         last_sent_at=timezone.now() - timedelta(seconds=61), resend_count=5
     )
-    assert _app(RESEND, {"public_id": started.public_id}).json()["code"] == "resend_unavailable"
+    cap_refused = _app(RESEND, {"public_id": started.public_id, "language": "en"})
+
+    other = make_reset_request("ana@example.com")
+    assert _app(VERIFY, {"public_id": other.public_id, "code": other.code}).status_code == 200
+    validated_refused = _app(RESEND, {"public_id": other.public_id, "language": "en"})
+
+    expected = {
+        "code": "resend_unavailable",
+        "message": messages.error_text("resend_unavailable", "en"),
+    }
+    for refused in (cooldown_refused, cap_refused, validated_refused):
+        assert refused.status_code == 400
+        assert refused.json() == expected
 
 
 def test_complete_validates_code_preserves_on_policy_error_and_closes_all_sessions(
