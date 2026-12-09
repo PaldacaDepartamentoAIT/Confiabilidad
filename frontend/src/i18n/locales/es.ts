@@ -177,7 +177,7 @@ export const es: Messages = {
     termsUnavailableNotice:
       "No es posible continuar en este momento porque no hay una versión de términos vigente.",
     logout: "Cerrar sesión",
-    homeTitle: "Panel principal",
+    homeTitle: "Sesiones",
     signedInAs: "Sesión iniciada como {{name}} ({{email}})",
     sessionsTitle: "Sesiones activas",
     sessionsEmpty: "No hay sesiones activas.",

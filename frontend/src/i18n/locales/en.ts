@@ -170,7 +170,7 @@ export const en = {
     termsUnavailableNotice:
       "It is not possible to continue right now because there are no terms in force.",
     logout: "Sign out",
-    homeTitle: "Main panel",
+    homeTitle: "Sessions",
     signedInAs: "Signed in as {{name}} ({{email}})",
     sessionsTitle: "Active sessions",
     sessionsEmpty: "There are no active sessions.",

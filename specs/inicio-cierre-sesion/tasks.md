@@ -433,7 +433,7 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   `tsc --noEmit` (TS2353) y no Vitest, porque el cambio es de tipos; el comentario del campo
   documenta el fallo cerrado — [Cierto] — revertir: quitar el campo y el test.
 
-- [ ] T-031 Título «Sesiones» en tres idiomas
+- [x] T-031 Título «Sesiones» en tres idiomas
   RF: RF-016 (pantalla «Sesiones» y gestión de sesiones en pantalla), RF-019 | Depende de: — |
   Archivos: 4
   Archivos: `i18n/locales/es.ts`, `i18n/locales/pt-BR.ts`, `i18n/locales/en.ts`,
@@ -443,6 +443,11 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   Excepción: los tres archivos de idioma y su test de paridad deben actualizarse juntos, como en
   T-016 (textos de inicio de sesión, términos pendientes y sesiones activas en tres idiomas), para
   no romper la comprobación de traducciones completas.
+  Decisiones: se añadió al test de paridad una aserción de los tres valores de `auth.homeTitle`
+  para que el rojo de TDD lo dé Vitest; el cambio deja en rojo exactamente los 8 casos de
+  `App.test.tsx` que afirman la cabecera «Main panel» (dependencia declarada de T-033, que los
+  actualiza junto con la matriz de redirecciones) — [Cierto] — revertir: restaurar los tres
+  valores anteriores y quitar la aserción.
 
 - [ ] T-032 Menú lateral condicional, persistencia del flag y rechazo en la pantalla
   RF: RF-016, RF-022 (M-10; C-02, permiso retirado a mitad de sesión) | Depende de: T-030, T-031 |
