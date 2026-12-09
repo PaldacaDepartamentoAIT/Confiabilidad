@@ -493,13 +493,17 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   superadministradora y el nuevo cubre la cuenta normal — [Cierto] — revertir: restaurar
   `navigate("/")`.
 
-- [ ] T-035 Resumen de la feature al día
+- [x] T-035 Resumen de la feature al día
   RF: RF-008, RF-009, RF-016, RF-017, RF-022 (M-10; CF-8, guía de prueba en aplicación y consola)
   | Depende de: T-029, T-032, T-033, T-034 | Archivos: 1
   Archivos: `specs/inicio-cierre-sesion/resumen.md`.
   Hecho cuando: el resumen refleja que «Sesiones» exige cuenta superadministradora y explica cómo
   crearla o promoverla, cómo ver el rechazo `403 superuser_required` con `curl` desde una cuenta
   normal y cómo comprobar en la aplicación las redirecciones a `/profile`.
+  Decisiones: se reescribieron los pasos de navegador y `curl` para cubrir ambos tipos de cuenta
+  (promoción con `manage.py shell` y reversión con `is_superuser=False`) y se añadió la sección
+  «Pantalla “Sesiones” y cuentas superadministradoras» al marco teórico — [Cierto] — revertir:
+  restaurar el texto previo del resumen.
 
 - [x] T-036 Cliente: rechazos 403 con código llegan como `refused`
   RF: RF-016, RF-017 (M-06) | Depende de: — | Archivos: 2
