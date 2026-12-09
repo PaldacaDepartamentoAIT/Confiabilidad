@@ -468,13 +468,20 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   redirige a `/profile` actualizando la sesión cuando el servidor rechaza por
   `superuser_required`; suite verde.
 
-- [ ] T-033 Redirecciones del enrutador según el permiso
+- [x] T-033 Redirecciones del enrutador según el permiso
   RF: RF-017 (redirecciones según el estado de la sesión) (M-07; C-01, redirección de
   `/password-reset` alineada; CF-7) | Depende de: T-030, T-031 | Archivos: 2
   Archivos: `App.tsx`, `App.test.tsx`.
   Hecho cuando: con sesión y términos aceptados, `/login`, `/register` y `/password-reset` llevan
   a `/` a la superadministradora y a `/profile` al resto; `/` sin permiso lleva a `/profile`; y
   `/terms` con términos aceptados lleva a `/` o `/profile` según el permiso; suite verde.
+  Decisiones: `redirectFor` se exporta con supresión puntual de
+  `react-refresh/only-export-components` para probar su tabla directamente, porque la matriz de
+  rutas no distingue la redirección directa del rebote vía `HomePage` (ambas acaban en
+  `/profile`); el rojo se comprobó con un mutante (sin el permiso, el test unitario falla); el
+  fixture base `answers.session` pasó a cuenta superadministradora y se añadieron los fixtures
+  `PLAIN` y `PENDING_TERMS_PLAIN` — [Cierto] — revertir: devolver `redirectFor` a siempre `/` y
+  quitar los casos y el test unitario.
 
 - [ ] T-034 Destino tras aceptar términos según el permiso
   RF: RF-017 (M-09; CF-7) | Depende de: T-030 | Archivos: 2
