@@ -37,6 +37,13 @@ no decisiones ya adoptadas.
 - El procedimiento técnico de suspensión, reactivación y borrado definitivo después del periodo de
   conservación deberá concretarse en la feature correspondiente.
 
+## Auditoría de cambios
+
+- Todo cambio realizado en una empresa queda registrado en su auditoría.
+- La auditoría conserva el nombre de la persona que realizó cada cambio.
+- Si el usuario que realizó un cambio es eliminado, su nombre se mantiene en el registro de
+  auditoría; la autoría histórica no se pierde.
+
 ## Propiedades dinámicas
 
 Los tipos de propiedades dinámicas permitidos son:
