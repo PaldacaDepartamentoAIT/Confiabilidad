@@ -6,7 +6,7 @@ Estado: aprobado
   Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0002_company_membership.py`, `apps/companies/tests/test_models.py`
   Hecho cuando: `pytest apps/companies/tests/test_models.py` pasa (nombre strip/vacío/máx. 100, duplicados permitidos, membresía owner única por `(company, user)`, migración que crea membresías owner en empresas previas) y `pytest apps/companies` sigue en verde.
 
-- [ ] T-002 Servicios de creación, listado, detalle y membresía
+- [x] T-002 Servicios de creación, listado, detalle y membresía
   RF: RF-005, RF-012, RF-013 | Depende de: T-001 | Archivos: 2
   Archivos previstos: `apps/companies/services.py`, `apps/companies/tests/test_services.py`
   Hecho cuando: `pytest apps/companies/tests/test_services.py` pasa: `create_company` crea empresa + membresía owner en una transacción, `list_companies` devuelve solo las del usuario ordenadas por nombre, `get_company_detail` incluye propiedades y miembros (owner primero) y devuelve `None` para no miembros, `is_member` valida el vínculo.
