@@ -1,4 +1,4 @@
-﻿from typing import Any
+from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError, CommandParser
