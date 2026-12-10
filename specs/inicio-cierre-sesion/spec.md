@@ -32,10 +32,11 @@ la sesión tanto en el cliente como en el servidor.
    cerrar sesión (RF-011, bloqueo del área privada mientras falten los términos vigentes; RF-012,
    aceptación de los términos vigentes con sesión iniciada; RF-015, pantalla de aceptación de
    términos pendientes).
-4. Con los términos vigentes aceptados, la persona accede al área privada (`/`), donde puede ver sus
-   sesiones activas, cerrar cualquiera de las otras o todas las demás, o cerrar su sesión actual
-   (RF-006, cierre de la sesión actual; RF-008, consulta de sesiones activas; RF-009, cierre de otra
-   sesión o de todas las demás; RF-016, área privada y gestión de sesiones en pantalla).
+4. Con los términos vigentes aceptados, la persona accede al área privada: la cuenta con permiso de
+   superadministrador entra en la pantalla «Sesiones» (`/`), donde puede ver sus sesiones activas,
+   cerrar cualquiera de las otras o todas las demás, o cerrar su sesión actual (RF-006, RF-008,
+   RF-009, RF-016); el resto de cuentas entra en su perfil (`/profile`), sin acceso a la gestión de
+   sesiones (RF-008, RF-009, RF-016, RF-017, RF-022).
 
 En este documento, las menciones a `RF-0xx` o `S-0x` de otras features remiten a sus respectivas
 specs (`auth-headless`, `usuario-personalizado`, `consentimientos`, `auditoria-eventos-seguridad`,
@@ -124,18 +125,21 @@ no existe en el almacén de sesiones del servidor. Cuando una sesión se cierre,
 caduque, el sistema deberá borrar su fila (RF-008, RF-021).
 
 ### RF-008 Consulta de sesiones activas
-El sistema deberá permitir a la persona autenticada que tenga los términos vigentes aceptados
-(RF-011) consultar la lista de sus sesiones activas vigentes. En cada consulta, el sistema deberá
-descartar y borrar de `UserSession` las filas de esa cuenta que hayan caducado o cuya sesión ya no
-exista en el almacén de sesiones (RF-007), y devolver las vigentes ordenadas de la actividad más
-reciente a la más antigua con su identificador, la dirección IP, el agente de usuario, la fecha de
-inicio, la fecha de última actividad y una marca que indique si es la sesión actual, sin exponer
-nunca la clave de sesión ni su huella.
+El sistema deberá permitir a la persona autenticada con permiso de superadministrador que tenga los
+términos vigentes aceptados (RF-011) consultar la lista de sus sesiones activas vigentes. En cada
+consulta, el sistema deberá descartar y borrar de `UserSession` las filas de esa cuenta que hayan
+caducado o cuya sesión ya no exista en el almacén de sesiones (RF-007), y devolver las vigentes
+ordenadas de la actividad más reciente a la más antigua con su identificador, la dirección IP, el
+agente de usuario, la fecha de inicio, la fecha de última actividad y una marca que indique si es
+la sesión actual, sin exponer nunca la clave de sesión ni su huella. Si la petición llega de una
+persona autenticada sin permiso de superadministrador, el sistema deberá rechazarla sin devolver
+ningún dato de sesión e informar de que se requiere permiso de superadministrador.
 
 ### RF-009 Cierre de otra sesión o de todas las demás
-Cuando una persona autenticada con los términos vigentes aceptados (RF-011) solicite cerrar otra de
-sus sesiones activas indicando su identificador, o solicite cerrar todas las demás sesiones
-distintas de la actual, el sistema deberá invalidar en el servidor las sesiones afectadas para que
+Cuando una persona autenticada con permiso de superadministrador y con los términos vigentes
+aceptados (RF-011) solicite cerrar otra de sus sesiones activas indicando su identificador, o
+solicite cerrar todas las demás sesiones distintas de la actual, el sistema deberá invalidar en el
+servidor las sesiones afectadas para que
 dejen de autenticar de inmediato en web y escritorio, borrar sus filas del registro de sesiones
 activas (RF-007), registrar un evento de cierre de sesión por cada sesión efectivamente cerrada
 (RF-009 de `auditoria-eventos-seguridad`) y mantener activa la sesión desde la que se hizo la
@@ -143,7 +147,9 @@ solicitud. Si se solicita cerrar todas las demás sesiones y no existe ninguna o
 aparte de la actual, entonces el sistema deberá responder con éxito sin cerrar ninguna sesión ni
 registrar eventos de cierre de sesión. Si se solicita cerrar por identificador la propia sesión
 actual, una sesión inexistente o una sesión de otra cuenta, entonces el sistema deberá rechazar la
-operación sin cerrar ninguna sesión.
+operación sin cerrar ninguna sesión. Si la persona autenticada no tiene permiso de
+superadministrador, el sistema deberá rechazar la operación sin cerrar ninguna sesión e informar
+de que se requiere permiso de superadministrador.
 
 ### RF-010 Invalidación de sesiones al cambiar o restablecer la contraseña
 Cuando cambie la contraseña de una cuenta por cualquier vía (al completarse un restablecimiento de
@@ -202,21 +208,32 @@ ninguna versión de términos vigente publicada, entonces la pantalla deberá in
 posible continuar en este momento, ocultar el formulario de aceptación y ofrecer la acción para
 cerrar la sesión actual.
 
-### RF-016 Área privada y gestión de sesiones en pantalla
-El sistema deberá ofrecer en la ruta `/`, para la persona autenticada con los términos vigentes
-aceptados, una pantalla privada que muestre su nombre y su correo, la acción para cerrar la sesión
-actual (RF-006) y la lista de sus sesiones activas (RF-008), señalando cuál es la sesión actual, con
-una acción en cada una de las demás para cerrarla individualmente y una acción para cerrar todas las
-demás sesiones a la vez (RF-009). Cuando no exista ninguna otra sesión activa aparte de la actual,
-la acción para cerrar todas las demás sesiones deberá mostrarse desactivada u ocultarse.
+### RF-016 Pantalla «Sesiones» y gestión de sesiones en pantalla
+El sistema deberá ofrecer en la ruta `/`, solo para la persona autenticada con permiso de
+superadministrador y con los términos vigentes aceptados, una pantalla titulada «Sesiones» que
+muestre su nombre y su correo, la acción para cerrar la sesión actual (RF-006) y la lista de sus
+sesiones activas (RF-008), señalando cuál es la sesión actual, con una acción en cada una de las
+demás para cerrarla individualmente y una acción para cerrar todas las demás sesiones a la vez
+(RF-009). Cuando no exista ninguna otra sesión activa aparte de la actual, la acción para cerrar
+todas las demás sesiones deberá mostrarse desactivada u ocultarse. El sistema deberá ocultar esta
+pantalla y su entrada de menú a las cuentas sin permiso de superadministrador: su menú lateral no
+deberá incluir la entrada «Sesiones» y, con los términos vigentes aceptados, al abrir `/`, deberán
+ser llevadas a su perfil (RF-017); con los términos pendientes, la redirección será a `/terms`
+conforme a RF-011 y RF-017.
 
 ### RF-017 Redirecciones según el estado de la sesión
 Cuando se abra `/` o `/terms` sin una sesión válida, el sistema deberá redirigir a `/login`. Cuando
 se abra `/login` o `/register` teniendo una sesión válida, el sistema deberá redirigir a `/` si la
-cuenta tiene los términos vigentes aceptados, o a `/terms` (RF-015) en caso contrario. Cuando se
+cuenta tiene permiso de superadministrador y los términos vigentes aceptados, a `/profile` si tiene
+los términos vigentes aceptados sin ese permiso, o a `/terms` (RF-015) en caso contrario. Cuando se
 abra `/` teniendo sesión válida pero términos pendientes, o cuando una petición desde `/` reciba un
 rechazo del servidor por términos pendientes (RF-011), el sistema deberá redirigir a `/terms`; y
-cuando se abra `/terms` teniéndolos ya aceptados, deberá redirigir a `/`.
+cuando se abra `/terms` teniéndolos ya aceptados, deberá redirigir a `/` si la cuenta tiene permiso
+de superadministrador o a `/profile` en caso contrario. Cuando se abra `/` con una sesión válida,
+los términos vigentes aceptados y una cuenta sin permiso de superadministrador, el sistema deberá
+redirigir a `/profile`; y cuando una petición desde `/` reciba un rechazo del servidor por falta de
+permiso de superadministrador (RF-008, RF-009), también deberá redirigir a `/profile` y actualizar
+la información de la sesión que conserva el cliente.
 
 ### Clientes, idioma y configuración
 
@@ -243,6 +260,13 @@ por defecto, RF-007).
 El sistema deberá permitir borrar desde consola todas las filas de `UserSession` correspondientes a
 sesiones caducadas o que ya no existan en el almacén de sesiones (RF-007), informando de cuántas
 borró, y deberá ejecutar esa misma limpieza de forma automática y periódica sin intervención manual.
+
+### RF-022 Marca de superadministrador en la información de la sesión
+Cuando el sistema entregue la información de la sesión a un cliente —al iniciar sesión (RF-001) o
+al consultar el estado de la sesión (RF-011)—, deberá incluir en los datos de la cuenta una marca
+que indique si tiene permiso de superadministrador, para que el cliente pueda mostrar u ocultar la
+pantalla y la entrada de menú de RF-016 y aplicar las redirecciones de RF-017 sin peticiones
+adicionales.
 
 ## Supuestos
 - S-01 Alcance completo de extremo a extremo (pregunta 1): incluye las reglas del servidor y las
@@ -310,6 +334,9 @@ borró, y deberá ejecutar esa misma limpieza de forma automática y periódica 
 - Proveedores de acceso social o de terceros (S-04 de `auth-headless`, solo cuenta local).
 - Segundo factor de autenticación (2FA / MFA) y CAPTCHA.
 - Conservación de un historial de sesiones cerradas en `UserSession` (pregunta 4).
+- Ver, cerrar o auditar las sesiones de otras cuentas: la pantalla «Sesiones» y la API de esta
+  feature gestionan únicamente las sesiones propias de la cuenta superadministradora que las
+  consulta.
 
 ## Criterios de finalización
 - CF-1 Hay tests para cada RF en backend y frontend. `pytest` y `pnpm --filter frontend test` están
@@ -323,9 +350,11 @@ borró, y deberá ejecutar esa misma limpieza de forma automática y periódica 
   token), y también al desactivar una cuenta con sesiones abiertas, la cookie y el token dejan de
   autenticar de inmediato en el servidor y desaparece su fila de `UserSession` (RF-003, RF-006,
   RF-007).
-- CF-4 Un test demuestra que una cuenta con varias sesiones abiertas puede listarlas viendo cuál es
-  la actual, cerrar otra sesión concreta o cerrar todas las demás sin perder la suya, y que las
-  sesiones cerradas dejan de autenticar al instante en el servidor (RF-008, RF-009).
+- CF-4 Un test demuestra que una cuenta superadministradora con varias sesiones abiertas puede
+  listarlas viendo cuál es la actual, cerrar otra sesión concreta o cerrar todas las demás sin
+  perder la suya, y que las sesiones cerradas dejan de autenticar al instante en el servidor; y que
+  una cuenta autenticada sin permiso de superadministrador recibe el rechazo del servidor al
+  listar o intentar cerrar sesiones (RF-008, RF-009).
 - CF-5 Un test demuestra que una cuenta autenticada sin los términos vigentes aceptados (al iniciar
   sesión o cuando entra en vigor una nueva versión obligatoria con la sesión ya abierta, o cuando no
   hay términos vigentes publicados) no puede listar ni cerrar otras sesiones y solo puede consultar
@@ -336,8 +365,10 @@ borró, y deberá ejecutar esa misma limpieza de forma automática y periódica 
 - CF-7 Tests del frontend demuestran la validación del formulario de inicio de sesión, el vaciado de
   la contraseña tras un fallo de credenciales, el paso por la pantalla de términos pendientes, el
   cierre de la sesión actual (incluso si falla la red o ya caducó), el cierre de otras sesiones, las
-  redirecciones entre rutas públicas y privadas (`/`, `/login`, `/terms`, `/register`, `/showcase`)
-  y el enlace desde la pantalla de cuenta creada (RF-006, RF-013…RF-017).
+  redirecciones entre rutas públicas y privadas (`/`, `/profile`, `/login`, `/terms`, `/register`,
+  `/showcase`), que la pantalla «Sesiones» y su entrada de menú solo aparecen para cuentas
+  superadministradoras mientras las demás aterrizan en `/profile`, y el enlace desde la pantalla de
+  cuenta creada (RF-006, RF-013…RF-017, RF-022).
 - CF-8 `resumen.md` explica cómo probar el inicio y cierre de sesión, la cuenta inactiva, los
   términos pendientes, la gestión de sesiones y la orden de limpieza tanto en la aplicación como
   desde consola con `curl` y `manage.py`.
@@ -350,3 +381,14 @@ borró, y deberá ejecutar esa misma limpieza de forma automática y periódica 
 - 2026-11-18 — Aprobación por el usuario — Estado: aprobada
 - 2026-11-24 — Validación: cerrada con riesgo residual aceptado — Riesgos: (1) `apps/emails/tests/test_rendering.py::test_template_syntax_is_checked_quickly[closed-blocks]` superó el umbral de 1 s de CPU (`1.408 s`) bajo `--cov=.` y carga paralela de Vitest (fuera de `inicio-cierre-sesion`); (2) `pnpm --filter frontend test:visual` no se ejecutó en `confiabilidad-dev-frontend-1` por ausencia de Chromium en ese contenedor.
 - 2026-11-27 — Clarificación del cambio (`S-06`, sin hallazgos; `Validación: ligera`) y aprobación de la spec — RF: RF-002 — Estado: impacto analizado (sin código pendiente; implementado y validado en `deshabilitar-cuenta`)
+- 2026-12-09 — Cambio: la pantalla de sesiones pasa a ser exclusiva de cuentas superadministradoras
+  y se titula «Sesiones»; las demás cuentas aterrizan en `/profile`, el servidor rechaza que
+  consulten o cierren sesiones y la información de la sesión expone la marca de superadministrador
+  — RF: RF-008, RF-009, RF-016 y RF-017 modificados; RF-022 añadido; Secuencia y CF-4, CF-7
+  ajustados; fuera de alcance ampliado — Estado: pendiente de clarificar
+- 2026-12-09 — Clarificación del cambio (C-01…C-03): la redirección desde `/` tras un rechazo
+  por falta de permiso de superadministrador va a `/profile` con la sesión actualizada; el
+  destino `/profile` de RF-016 exige términos aceptados (con pendientes, `/terms`); y la
+  delegación de la redirección de `/password-reset` en `cambio-contrasena-flujo` (RF-001) se
+  alinea con RF-017 — RF: RF-016 y RF-017 ajustados — Estado: impacto analizado (código pendiente;
+  siguiente paso: sdd-tareas)

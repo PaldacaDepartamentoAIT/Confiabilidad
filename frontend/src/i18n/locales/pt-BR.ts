@@ -174,7 +174,7 @@ export const ptBR: Messages = {
     termsUnavailableNotice:
       "Não é possível continuar no momento porque não há uma versão vigente dos termos.",
     logout: "Encerrar sessão",
-    homeTitle: "Painel principal",
+    homeTitle: "Sessões",
     signedInAs: "Sessão iniciada como {{name}} ({{email}})",
     sessionsTitle: "Sessões ativas",
     sessionsEmpty: "Não há sessões ativas.",

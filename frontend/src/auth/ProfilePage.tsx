@@ -41,7 +41,7 @@ import { translateCode, translateFieldErrors } from "../registration/serverError
 import { useCountdown } from "../registration/useCountdown";
 import { navigate } from "../routing/router";
 import { required } from "../showcase/validators";
-import { privateNavItems, privateSidebarUser, usePrivateUser } from "./privateNav";
+import { privateSidebarUser, usePrivateNavItems, usePrivateUser } from "./privateNav";
 import type { TokenStorage } from "./tokenStorage";
 import "./ProfilePage.css";
 
@@ -217,7 +217,7 @@ export function ProfilePage({
 
   return (
     <AppLayout
-      items={privateNavItems(t)}
+      items={usePrivateNavItems(t)}
       activeId="profile"
       user={privateSidebarUser(profile ?? session?.user ?? ctxUser, t, () => void handleLogout())}
       storage={storage}

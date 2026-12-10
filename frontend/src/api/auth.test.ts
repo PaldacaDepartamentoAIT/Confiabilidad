@@ -7,6 +7,7 @@ import {
   logout,
   revokeOtherSessions,
   revokeSession,
+  type SessionInfo,
 } from "./auth";
 import type { ApiClient, ApiResult } from "./client";
 
@@ -36,6 +37,18 @@ describe("llamadas de autenticación y sesiones", () => {
     const info = {
       user: { email: "ana@example.com", name: "Ana" },
       terms_status: "accepted" as const,
+      terms: null,
+    };
+    const { client, sent } = recordingClient({ kind: "ok", status: 200, data: info });
+
+    expect(await getSession(client)).toEqual({ kind: "ok", status: 200, data: info });
+    expect(sent).toEqual([{ method: "get", path: "auth/session" }]);
+  });
+
+  it("conserva la marca de superadministrador de la sesión", async () => {
+    const info: SessionInfo = {
+      user: { email: "root@example.com", name: "Root", is_superuser: true },
+      terms_status: "accepted",
       terms: null,
     };
     const { client, sent } = recordingClient({ kind: "ok", status: 200, data: info });

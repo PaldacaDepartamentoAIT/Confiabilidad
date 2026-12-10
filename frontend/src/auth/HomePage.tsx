@@ -22,7 +22,7 @@ import { IconLogOut } from "../icons";
 import { AppLayout } from "../layouts/AppLayout";
 import { translateCode } from "../registration/serverErrors";
 import { navigate } from "../routing/router";
-import { privateNavItems, privateSidebarUser, usePrivateUser } from "./privateNav";
+import { privateSidebarUser, usePrivateNavItems, usePrivateUser } from "./privateNav";
 import type { TokenStorage } from "./tokenStorage";
 
 type HomePageProps = {
@@ -76,11 +76,24 @@ export function HomePage({
     navigate("/terms");
   }, []);
 
+  const redirectToProfile = useCallback(async () => {
+    const info = await getSession(client);
+    if (info.kind === "ok") {
+      setUser(info.data.user);
+      cbRef.current.setCtxUser(info.data.user);
+      cbRef.current.onSessionLoaded?.(info.data);
+    }
+    navigate("/profile");
+  }, [client]);
+
   const handleOutcomeFailure = useCallback(
     (result: { kind: string; termsStatus?: TermsStatus; code?: string }) => {
       if (result.kind === "unauthenticated") return redirectToLogin();
       if (result.kind === "termsRequired") {
         return redirectToTerms(result.termsStatus ?? "not_accepted");
+      }
+      if (result.kind === "refused" && result.code === "superuser_required") {
+        return void redirectToProfile();
       }
       if (result.kind === "refused" && result.code) {
         setErrorKey(`validation.${translateCode(result.code).key}`);
@@ -90,7 +103,7 @@ export function HomePage({
         );
       }
     },
-    [redirectToLogin, redirectToTerms],
+    [redirectToLogin, redirectToProfile, redirectToTerms],
   );
 
   useEffect(() => {
@@ -107,6 +120,7 @@ export function HomePage({
       setUser(current.user);
       cbRef.current.setCtxUser(current.user);
       if (current.terms_status !== "accepted") return redirectToTerms(current.terms_status);
+      if (!current.user.is_superuser) return navigate("/profile");
       const listed = await listSessions(client);
       if (!active) return;
       if (listed.kind === "ok") {
@@ -193,7 +207,7 @@ export function HomePage({
 
   return (
     <AppLayout
-      items={privateNavItems(t)}
+      items={usePrivateNavItems(t)}
       activeId="home"
       user={privateSidebarUser(user ?? ctxUser, t, () => void handleLogout())}
       storage={storage}

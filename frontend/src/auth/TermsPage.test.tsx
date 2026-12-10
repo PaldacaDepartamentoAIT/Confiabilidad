@@ -11,7 +11,13 @@ import { createTokenStorage } from "./tokenStorage";
 import { TermsPage } from "./TermsPage";
 
 const PENDING_SESSION: SessionInfo = {
-  user: { email: "ana@empresa.com", name: "Ana" },
+  user: { email: "ana@empresa.com", name: "Ana", is_superuser: true },
+  terms_status: "not_accepted",
+  terms: { version: "2.0", locale: "es", content: "Texto **obligatorio** de términos." },
+};
+
+const PENDING_PLAIN_SESSION: SessionInfo = {
+  user: { email: "luis@empresa.com", name: "Luis", is_superuser: false },
   terms_status: "not_accepted",
   terms: { version: "2.0", locale: "es", content: "Texto **obligatorio** de términos." },
 };
@@ -99,6 +105,20 @@ test("muestra el documento en Markdown, exige marcar la casilla y navega a / al 
   ]);
   expect(accepted).toBe(true);
   expect(window.location.pathname).toBe("/");
+});
+
+test("lleva a /profile al aceptar una cuenta sin permiso de superadministradora", async () => {
+  renderTerms(
+    PENDING_PLAIN_SESSION,
+    () => Promise.resolve(json(200, { terms_status: "accepted" })),
+  );
+
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: "Acepto los términos y condiciones" }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Aceptar y continuar" }));
+
+  expect(window.location.pathname).toBe("/profile");
 });
 
 test("muestra error cuando los términos cambiaron y cierra sesión incluso si falla la red", async () => {

@@ -20,7 +20,7 @@ En este documento, las menciones a `RF-0xx` o `S-0x` de otras features remiten a
 ### Acceso desde el inicio de sesión y solicitud
 
 ### RF-001 Enlace desde el inicio de sesión y acceso a la solicitud
-El sistema deberá ofrecer en la pantalla de inicio de sesión (`/login`, `RF-013` de `inicio-cierre-sesion`) un enlace a la pantalla de solicitud de restablecimiento de contraseña (`/password-reset`), con un campo de correo electrónico, la acción de envío y un enlace para volver a `/login`. Si la persona accede a `/password-reset` teniendo ya una sesión iniciada válida, entonces el sistema deberá redirigirla a `/` si tiene aceptados los términos vigentes o a `/terms` en caso contrario (`RF-017` de `inicio-cierre-sesion`).
+El sistema deberá ofrecer en la pantalla de inicio de sesión (`/login`, `RF-013` de `inicio-cierre-sesion`) un enlace a la pantalla de solicitud de restablecimiento de contraseña (`/password-reset`), con un campo de correo electrónico, la acción de envío y un enlace para volver a `/login`. Si la persona accede a `/password-reset` teniendo ya una sesión iniciada válida, entonces el sistema deberá redirigirla conforme a `RF-017` de `inicio-cierre-sesion`: a `/` si la cuenta tiene permiso de superadministrador y aceptados los términos vigentes, a `/profile` si tiene aceptados los términos vigentes sin ese permiso, o a `/terms` en caso contrario.
 
 ### RF-002 Validación básica y envío de la solicitud
 Cuando la persona salga del campo de correo o envíe el formulario en `/password-reset`, el sistema deberá comprobar en el cliente que no está vacío y que tiene forma de dirección de correo. Si alguna comprobación falla al enviar, entonces el sistema no deberá enviar la petición al servidor, mostrará el error debajo del campo y llevará el foco a él. Las reglas estrictas de formato de correo las decide el servidor; si el servidor rechaza el formato, el sistema deberá mostrar el error bajo el campo. Si la respuesta es de límite superado (`RF-018`), el sistema deberá actuar según `RF-024`; si es un error de red o del servidor, deberá mostrar un mensaje general y conservar el correo escrito.
@@ -132,3 +132,8 @@ Cuando el servidor rechace por límite superado una acción de cualquier pantall
 - 2026-12-07 — Clarificación (C-01…C-05): consola conserva contrato, descarte total de sesión local en cliente al completar, ruta dedicada /password-reset/done, reenvío inicial habilitado con reajuste breve de temporizador y aviso con enlace ante solicitud caducada; Validación: estricta — RF: RF-005, RF-006, RF-008, RF-010, RF-011, RF-012, RF-015; S-02, S-05, S-10 y CF-5 — Estado: clarificado
 - 2026-12-09 — Cambio en RF-018: precisa que el límite por IP se aplica antes de validar el formato del correo (como en M-03 y `registro-api`) y el límite por correo e IP tras validarlo — RF: RF-018 — Estado: clarificado
 - 2026-12-09 — Validación: CUMPLIDA (subagente independiente; 2278 tests de backend pasados, 2 fallos ajenos a la feature; 904 de frontend en verde; cobertura backend 98,31 %; mypy/ruff/black/tsc/eslint/prettier limpios) — RF: RF-001…RF-024
+- 2026-12-09 — Alineación de la delegación de RF-001 con el cambio de `inicio-cierre-sesion` en
+  `RF-017` (sus redirecciones con sesión distinguen superadministradores): la redirección de
+  `/password-reset` con sesión válida pasa a delegar plenamente en RF-017, sin enumeración
+  propia — RF: RF-001 — Estado: impacto analizado (sin código propio pendiente; se implementa
+  junto con el cambio de `inicio-cierre-sesion`)

@@ -14,7 +14,7 @@ import { TermsPage } from "./TermsPage";
 import { createTokenStorage } from "./tokenStorage";
 
 const info = (terms_status: SessionInfo["terms_status"], content?: string): SessionInfo => ({
-  user: { email: "ana@empresa.com", name: "Ana García" },
+  user: { email: "ana@empresa.com", name: "Ana García", is_superuser: true },
   terms_status,
   terms: content ? { version: "1", locale: "es", content } : null,
 });

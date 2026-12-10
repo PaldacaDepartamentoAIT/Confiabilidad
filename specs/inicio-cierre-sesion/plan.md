@@ -106,14 +106,15 @@ pantallas y mensajes):
        cookies en los tres casos (RF-002; S-03, rechazo neutro de cuenta inactiva).
      - Si la cuenta está activa y las credenciales son válidas → inicia la sesión, crea la fila en
        `UserSession`, registra el evento `LOGIN` exitoso y responde `200` con `user` (`email`,
-       `name`), `terms_status` (`accepted`, `not_accepted`, `no_current_version`), `terms` (el
-       documento vigente en el idioma de la solicitud cuando `terms_status == "not_accepted"`, o
-       `null`) y, en la variante `app`, `session_token` (RF-001, RF-007).
+       `name`, `is_superuser`), `terms_status` (`accepted`, `not_accepted`, `no_current_version`),
+       `terms` (el documento vigente en el idioma de la solicitud cuando
+       `terms_status == "not_accepted"`, o `null`) y, en la variante `app`, `session_token`
+       (RF-001, RF-007, RF-022).
 - `GET /api/{browser,app}/v1/auth/session` (con `ensure_csrf_cookie` en `browser`):
   - Si no hay sesión válida o la cuenta está inactiva → `401`
     `{"code": "unauthenticated", "message": ...}`.
   - Si es válida → actualiza la actividad si corresponde (`touch_session`) y responde `200` con
-    `user`, `terms_status` y `terms`.
+    `user` (incluida la marca `is_superuser` de RF-022), `terms_status` y `terms`.
 - `POST /api/{browser,app}/v1/auth/logout`:
   - Si no hay sesión válida → `401` sin registrar evento de auditoría (RF-006, C-05).
   - Si hay sesión válida → invalida la sesión en el servidor, borra su fila de `UserSession`,
@@ -130,11 +131,15 @@ pantallas y mensajes):
   - Exige sesión válida (`401`) y comprueba en cada petición `consent_status(user).terms` (RF-011;
     C-06, comprobación de términos en cada petición privada): si no es `ACCEPTED`, responde `403`
     `{"code": "terms_required", "terms_status": ..., "message": ...}`.
-  - Limpia las sesiones caducadas de la cuenta y devuelve `200` `{"sessions": [...]}` con `id`, `ip`,
-    `user_agent`, `created_at`, `last_seen_at` e `is_current` (RF-008).
+  - Comprueba después el permiso de superadministrador: sin él responde `403`
+    `{"code": "superuser_required", "message": ...}` sin listar ni borrar filas (RF-008).
+  - Con el permiso, limpia las sesiones caducadas de la cuenta y devuelve `200`
+    `{"sessions": [...]}` con `id`, `ip`, `user_agent`, `created_at`, `last_seen_at` e `is_current`
+    (RF-008).
 - `POST /api/{browser,app}/v1/auth/sessions/revoke` y `.../sessions/revoke-others`:
-  - Exigen sesión válida (`401`), CSRF en `browser` y términos vigentes aceptados (`403`
-    `terms_required`; RF-011, C-06).
+  - Exigen sesión válida (`401`), CSRF en `browser`, términos vigentes aceptados (`403`
+    `terms_required`; RF-011, C-06) y permiso de superadministrador: sin él, `403`
+    `{"code": "superuser_required", "message": ...}` sin cerrar ninguna sesión (RF-009).
   - `revoke` recibe `{"session_id": int}`: si es la sesión actual → `400`
     `{"code": "cannot_revoke_current_session", "message": ...}`; si no existe o es de otra cuenta →
     `404` `{"code": "not_found", "message": ...}`; si es otra sesión activa de la cuenta → la
@@ -142,7 +147,7 @@ pantallas y mensajes):
   - `revoke-others` cierra todas las demás sesiones activas de la cuenta y responde `200`
     `{"result": "revoked", "revoked_count": <n>}` (con `revoked_count: 0` y sin eventos si solo
     estaba abierta la actual; RF-009, C-05).
-RF: RF-001, RF-002, RF-003, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011, RF-012, RF-018, RF-019
+RF: RF-001, RF-002, RF-003, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011, RF-012, RF-018, RF-019, RF-022
 
 ### M-05 Comando de consola y tarea programada de limpieza (`apps/accounts/management/commands/purge_expired_sessions.py`, `apps/accounts/tasks.py`, `config/settings.py`)
 Responsabilidad:
@@ -159,25 +164,33 @@ Responsabilidad:
 - `TokenStorage` para el cliente `app` (Tauri): guarda, lee y borra el `session_token` en
   `localStorage` (con respaldo en memoria si el almacenamiento no está disponible).
 - En `frontend/src/api/client.ts`: en modo `app`, adjunta `X-Session-Token` cuando existe un token
-  guardado; interpreta además `401` como `{ kind: "unauthenticated" }` y `403` con
-  `code === "terms_required"` como `{ kind: "termsRequired", termsStatus }`.
+  guardado; interpreta además `401` como `{ kind: "unauthenticated" }`, `403` con
+  `code === "terms_required"` como `{ kind: "termsRequired", termsStatus }` y `403` con otro
+  `code` como `{ kind: "refused", code }` (igual que `400`), para que rechazos como
+  `superuser_required` lleguen con su código a las pantallas (RF-016, RF-017).
 - Funciones tipadas en `frontend/src/api/auth.ts`: `getSession`, `login`, `logout` (que en un bloque
   `finally` borra siempre el token local aunque el servidor responda `401` o falle la red; RF-006;
   S-07, limpieza local garantizada al cerrar sesión), `acceptTerms`, `listSessions`, `revokeSession`
-  y `revokeOtherSessions`.
-RF: RF-006, RF-008, RF-009, RF-011, RF-012, RF-018, RF-019
+  y `revokeOtherSessions`. La información de sesión expone `user.is_superuser` (opcional en el
+  tipo: su ausencia se trata como falta de permiso, fallo cerrado; RF-022), y el usuario persistido
+  en `sessionStorage` (`privateNav.tsx`) conserva la marca para decidir el menú tras una recarga.
+RF: RF-006, RF-008, RF-009, RF-011, RF-012, RF-018, RF-019, RF-022
 
 ### M-07 Enrutamiento, guardia de sesión y enlaces con registro (`frontend/src/App.tsx`, `frontend/src/registration/RegisterPage.tsx`, `frontend/src/registration/DonePage.tsx`, `frontend/src/i18n/locales/`)
 Responsabilidad:
 - Rutas en `App.tsx` (C-07, rutas de navegación del cliente; RF-013, pantalla de inicio de sesión y
   enlaces con el registro; RF-017, redirecciones según el estado de la sesión):
-  - `/`: área privada (`HomePage`), redirige a `/login` sin sesión o a `/terms` si `terms_status !== "accepted"`.
+  - `/`: pantalla «Sesiones» (`HomePage`), solo para cuentas con permiso de superadministrador:
+    redirige a `/login` sin sesión, a `/terms` si `terms_status !== "accepted"` y a `/profile` si la
+    cuenta carece del permiso (RF-016, RF-017).
   - `/terms`: pantalla de aceptación de términos pendientes (`TermsPage`), redirige a `/login` sin
-    sesión o a `/` si `terms_status === "accepted"`.
-  - `/login`: pantalla de inicio de sesión (`LoginPage`), redirige a `/` o `/terms` si ya hay sesión
-    activa.
-  - `/register`: formulario de registro (redirige a `/` o `/terms` si ya hay sesión activa, e incluye
-    enlace a `/login`).
+    sesión o, con `terms_status === "accepted"`, a `/` o `/profile` según el permiso.
+  - `/login`: pantalla de inicio de sesión (`LoginPage`), redirige con sesión activa a `/`
+    (superadministradora con términos aceptados), a `/profile` (resto con términos aceptados) o a
+    `/terms`; la redirección de `/password-reset` (RF-001 de `cambio-contrasena-flujo`) delega en
+    estas mismas reglas.
+  - `/register`: formulario de registro (redirige con sesión activa según las mismas reglas e
+    incluye enlace a `/login`).
   - `/register/continue` y `/register/done` (que añade el enlace a `/login`; RF-013; S-08, enlace
     desde cuenta creada).
   - `/showcase`: página de muestra de componentes (`ShowcasePage`; C-07; S-10, identidad visual y
@@ -201,8 +214,8 @@ Responsabilidad:
     conservando el correo.
   - Por límite por IP (`rateLimited`, `429`): muestra `FormAlert` con cuenta atrás (`useCountdown`)
     y desactiva el envío hasta llegar a cero (RF-014).
-- Al autenticar con éxito: navega a `/` si `terms_status === "accepted"` o a `/terms` en caso
-  contrario (RF-017).
+- Al autenticar con éxito: termina en `/` (superadministradora con `terms_status === "accepted"`),
+  en `/profile` (resto con términos aceptados) o en `/terms` en caso contrario (RF-017).
 RF: RF-013, RF-014, RF-017, RF-019
 
 ### M-09 Pantalla de términos pendientes (`frontend/src/auth/TermsPage.tsx`)
@@ -211,8 +224,9 @@ Responsabilidad:
   pendientes).
 - Si `terms_status === "not_accepted"` y existe documento vigente: muestra el texto Markdown de la
   versión vigente en un bloque desplegable/legible, la casilla obligatoria `Checkbox`, el botón
-  principal para confirmar la aceptación (`acceptTerms` → navega a `/`) y el botón secundario para
-  cerrar la sesión actual (`logout` → `/login`) (RF-012, RF-015).
+  principal para confirmar la aceptación (`acceptTerms` → navega a `/` o `/profile` según el
+  permiso; RF-017) y el botón secundario para cerrar la sesión actual (`logout` → `/login`)
+  (RF-012, RF-015).
 - Si `terms_status === "no_current_version"` (o no hay documento vigente): oculta la casilla y el
   botón de aceptar, muestra un `FormAlert` informando de que no es posible continuar en este momento
   y ofrece el botón para cerrar la sesión actual (RF-011, RF-015; S-06, exigencia de términos
@@ -221,9 +235,11 @@ RF: RF-011, RF-012, RF-015, RF-017, RF-019
 
 ### M-10 Pantalla del área privada y gestión de sesiones (`frontend/src/auth/HomePage.tsx`, `specs/inicio-cierre-sesion/resumen.md`)
 Responsabilidad:
-- Usa `AppLayout` (`docs/identidad-visual.md`) en `/`, mostrando el nombre y correo de la persona
-  autenticada, el botón para cerrar la sesión actual (RF-006) y el bloque de sesiones activas
-  (RF-008; RF-016, área privada y gestión de sesiones en pantalla).
+- Usa `AppLayout` (`docs/identidad-visual.md`) en `/`, titulada «Sesiones» y solo para cuentas con
+  permiso de superadministrador y términos aceptados (RF-016), mostrando el nombre y correo de la
+  persona autenticada, el botón para cerrar la sesión actual (RF-006) y el bloque de sesiones
+  activas (RF-008). La entrada de menú «Sesiones» (compartida con `/profile` en `privateNav.tsx`)
+  solo aparece con ese permiso.
 - En la lista de sesiones activas: muestra para cada fila su IP y fechas en monoespaciada, el agente
   de usuario, una etiqueta (`Chip`) señalando cuál es la sesión actual y, en cada una de las demás,
   un botón secundario para cerrarla individualmente (`revokeSession`). En la cabecera del bloque, un
@@ -232,7 +248,9 @@ Responsabilidad:
 - Si al listar o cerrar sesiones el servidor responde `403` `terms_required` (porque entró en vigor
   una nueva versión obligatoria con la sesión abierta; D-06, comprobación de términos vigentes en
   cada petición privada; C-06) o `401` (`unauthenticated`), redirige de inmediato a `/terms` o
-  `/login` respectivamente (RF-011, RF-017).
+  `/login` respectivamente (RF-011, RF-017); y si responde `403` `superuser_required` (permiso
+  retirado con la sesión abierta), redirige a `/profile` actualizando la información de la sesión
+  que conserva el cliente (RF-017).
 - Documentación ejecutable en `specs/inicio-cierre-sesion/resumen.md` (CF-8, guía de prueba en
   aplicación y consola).
 RF: RF-006, RF-008, RF-009, RF-011, RF-016, RF-017, RF-019
@@ -343,8 +361,8 @@ Se sigue TDD estricto (P-04, TDD estricto) con cobertura de líneas ≥ 80 % en 
     contraseña por consola, panel o guardado del modelo (RF-003, RF-010, C-03).
 - **Integración de API en backend (`apps/accounts/tests/test_auth_api.py`, `test_auth_neutrality.py`, `test_auth_limits.py`, `test_auth_terms_gate.py`, `test_sessions_api.py`)**:
   - Inicio de sesión exitoso en `browser` (con CSRF y cookie) y en `app` (con `X-Session-Token`),
-    normalización de correo, actualización de `last_login`, creación de `UserSession` y registro en
-    `SecurityEvent` (RF-001, RF-007, RF-018).
+    normalización de correo, actualización de `last_login`, creación de `UserSession`, registro en
+    `SecurityEvent` y `user.is_superuser` según la cuenta (RF-001, RF-007, RF-018, RF-022).
   - Rechazo cuando ya existe sesión activa en la petición sin alterar la sesión en curso (RF-001,
     C-04).
   - Indistinguibilidad de la respuesta (`400`, estructura, mensaje, cabeceras y cookies) entre correo
@@ -358,11 +376,12 @@ Se sigue TDD estricto (P-04, TDD estricto) con cobertura de líneas ≥ 80 % en 
   - Cierre de la sesión actual en ambos clientes (invalida cookie y token, borra `UserSession`,
     registra `LOGOUT`) y respuesta `401` sin evento de auditoría cuando la sesión ya no existe
     (RF-006, C-05; CF-3, test de invalidación al cerrar sesión o desactivar cuenta).
-  - Listado de sesiones activas (limpia vencidas, ordena por actividad reciente, marca `is_current` y
-    no expone `session_key`), cierre de otra sesión concreta (`400` si es la actual, `404` si es
+  - Listado de sesiones activas (limpia vencidas, ordena por actividad reciente, marca `is_current`
+    y no expone `session_key`), cierre de otra sesión concreta (`400` si es la actual, `404` si es
     ajena o inexistente) y cierre de todas las demás (incluyendo el caso con 0 adicionales que
-    responde `200` sin eventos de auditoría) (RF-008, RF-009, C-01, C-05; CF-4, test de listado y
-    cierre de otras sesiones).
+    responde `200` sin eventos de auditoría), siempre con cuenta superadministradora; y rechazo
+    `403 superuser_required` de cuentas sin permiso, sin datos ni cierres (RF-008, RF-009, C-01,
+    C-05; CF-4, test de listado y cierre de otras sesiones).
   - Bloqueo por términos pendientes (`403` `terms_required`) al iniciar sesión, al no existir versión
     vigente y cuando se publica una versión obligatoria nueva con la sesión ya abierta; y desbloqueo
     tras aceptar los términos vigentes en `/api/.../auth/terms/accept` (RF-011, RF-012, C-06; CF-5,
@@ -383,9 +402,10 @@ Se sigue TDD estricto (P-04, TDD estricto) con cobertura de líneas ≥ 80 % en 
     desactivado cuando solo hay una sesión, cierre de otra sesión individual, cierre de todas las
     demás, cierre de la sesión actual (incluso cuando el servidor devuelve `401` o falla la red,
     borrando el token local y llevando a `/login`) y redirección a `/terms` si una llamada devuelve
-    `terms_required` (RF-006, RF-008, RF-009, RF-016, RF-017, C-05, C-06, CF-7).
-  - Redirecciones entre `/`, `/login`, `/terms`, `/register` y `/showcase` según el estado de la
-    sesión y de los términos (RF-017, CF-7).
+    `terms_required`, o a `/profile` (con la sesión refrescada) si devuelve `superuser_required`
+    (RF-006, RF-008, RF-009, RF-016, RF-017, C-05, C-06, CF-7).
+  - Redirecciones entre `/`, `/profile`, `/login`, `/terms`, `/register` y `/showcase` según el
+    estado de la sesión, el permiso de superadministrador y los términos (RF-017, CF-7).
 
 ## Trazabilidad
 | RF | Módulo(s) | Nivel de test |
@@ -405,12 +425,13 @@ Se sigue TDD estricto (P-04, TDD estricto) con cobertura de líneas ≥ 80 % en 
 | RF-013 | M-07, M-08 | Frontend (`LoginPage.test.tsx`, `RegisterPage.test.tsx`, `DonePage.test.tsx`, `App.test.tsx`) |
 | RF-014 | M-08 | Frontend (`LoginPage.test.tsx`) |
 | RF-015 | M-09 | Frontend (`TermsPage.test.tsx`) |
-| RF-016 | M-10 | Frontend (`HomePage.test.tsx`) |
+| RF-016 | M-07, M-10 | Frontend (`App.test.tsx`, `HomePage.test.tsx`) |
 | RF-017 | M-07, M-08, M-09, M-10 | Frontend (`App.test.tsx`, `HomePage.test.tsx`, `TermsPage.test.tsx`) |
 | RF-018 | M-04, M-06 (D-01, D-04) | Integración backend (`test_auth_api`, `test_sessions_api`) + frontend (`client.test.ts`, `auth.test.ts`) |
 | RF-019 | M-04, M-07, M-08, M-09, M-10 | Integración backend (`test_auth_api`) + frontend (`i18n`, tests de pantallas) |
 | RF-020 | M-01, M-03 | Unitario + integración (`test_auth_limits`, `test_sessions_service`) |
 | RF-021 | M-01, M-05 | Comando + integración (`test_purge_expired_sessions`) |
+| RF-022 | M-04, M-06 | Integración backend (`test_auth_api`) + frontend (`auth.test.ts`) |
 
 ## RF sin cobertura
 Ninguno.
