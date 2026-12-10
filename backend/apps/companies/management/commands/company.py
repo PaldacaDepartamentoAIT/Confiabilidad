@@ -7,10 +7,11 @@ from django.utils.translation import gettext as _
 from apps.accounts.management.console import format_validation_error
 from apps.accounts.models import User
 from apps.companies.models import Company
+from apps.companies.services import create_company, list_companies
 
 
 class Command(BaseCommand):
-    help = "Create, list, or delete preliminary companies from the console."
+    help = "Create, list, or delete companies from the console."
 
     def add_arguments(self, parser: CommandParser) -> None:
         actions = parser.add_subparsers(dest="action", required=True)
@@ -35,22 +36,25 @@ class Command(BaseCommand):
         if owner is None:
             raise CommandError(_("Unknown or inactive account: %(email)s") % {"email": email})
         try:
-            company = Company.objects.create(name=str(options["name"]), owner=owner)
+            company = create_company(owner, name=str(options["name"]))
         except ValidationError as error:
             raise CommandError(format_validation_error(error)) from error
         self.stdout.write(f"id={company.pk} name={company.name} owner={owner.email}")
 
     def _list(self, options: dict[str, Any]) -> None:
-        queryset = Company.objects.select_related("owner").order_by("id")
         email = str(options["email"]).strip()
         if email:
-            queryset = queryset.filter(owner__email__iexact=email)
-        rows = list(queryset)
-        if not rows:
+            user = User.objects.filter(email__iexact=email).first()
+            items = list_companies(user) if user is not None else []
+            lines = [f"id={i.company.pk} name={i.company.name} role={i.role}" for i in items]
+        else:
+            queryset = Company.objects.select_related("owner").order_by("id")
+            lines = [f"id={c.pk} name={c.name} owner={c.owner.email}" for c in queryset]
+        if not lines:
             self.stdout.write("none")
             return
-        for item in rows:
-            self.stdout.write(f"id={item.pk} name={item.name} owner={item.owner.email}")
+        for line in lines:
+            self.stdout.write(line)
 
     def _delete(self, options: dict[str, Any]) -> None:
         company_id = int(options["id"])

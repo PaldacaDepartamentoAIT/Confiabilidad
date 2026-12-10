@@ -1,0 +1,51 @@
+from io import StringIO
+
+import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
+
+from apps.accounts.tests.factories import make_user
+from apps.companies.models import Company, CompanyMembership
+
+
+def _run(*args: str) -> str:
+    out = StringIO()
+    call_command("company", *args, stdout=out)
+    return out.getvalue()
+
+
+@pytest.mark.django_db
+def test_create_adds_owner_membership() -> None:
+    owner = make_user(email="owner@example.com")
+
+    output = _run("create", "--email", owner.email, "--name", "Planta Norte")
+    company = Company.objects.get(owner=owner)
+    assert f"id={company.pk}" in output
+    assert company.memberships.get().role == CompanyMembership.Role.OWNER
+
+
+@pytest.mark.django_db
+def test_create_with_invalid_name_creates_nothing() -> None:
+    owner = make_user()
+
+    with pytest.raises(CommandError):
+        _run("create", "--email", owner.email, "--name", "A" * 101)
+
+    assert not Company.objects.exists()
+    assert not CompanyMembership.objects.exists()
+
+
+@pytest.mark.django_db
+def test_list_by_email_shows_member_companies_with_role() -> None:
+    owner = make_user(email="owner@example.com")
+    other = make_user(email="other@example.com")
+    _run("create", "--email", owner.email, "--name", "Beta")
+    _run("create", "--email", owner.email, "--name", "Alfa")
+    _run("create", "--email", other.email, "--name", "Ajena")
+
+    lines = _run("list", "--email", owner.email).splitlines()
+
+    assert len(lines) == 2
+    assert "name=Alfa role=owner" in lines[0]
+    assert "name=Beta role=owner" in lines[1]
+    assert _run("list", "--email", "nobody@example.com").strip() == "none"

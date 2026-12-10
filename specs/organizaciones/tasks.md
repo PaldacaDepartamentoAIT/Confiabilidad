@@ -1,17 +1,17 @@
 # Tareas: organizaciones
 Estado: aprobado
 
-- [ ] T-001 Modelo `Company` a 100 caracteres y `CompanyMembership` con migración de datos
+- [x] T-001 Modelo `Company` a 100 caracteres y `CompanyMembership` con migración de datos
   RF: RF-008, RF-010, RF-012 | Depende de: — | Archivos: 3
   Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0002_company_membership.py`, `apps/companies/tests/test_models.py`
   Hecho cuando: `pytest apps/companies/tests/test_models.py` pasa (nombre strip/vacío/máx. 100, duplicados permitidos, membresía owner única por `(company, user)`, migración que crea membresías owner en empresas previas) y `pytest apps/companies` sigue en verde.
 
-- [ ] T-002 Servicios de creación, listado, detalle y membresía
+- [x] T-002 Servicios de creación, listado, detalle y membresía
   RF: RF-005, RF-012, RF-013 | Depende de: T-001 | Archivos: 2
   Archivos previstos: `apps/companies/services.py`, `apps/companies/tests/test_services.py`
   Hecho cuando: `pytest apps/companies/tests/test_services.py` pasa: `create_company` crea empresa + membresía owner en una transacción, `list_companies` devuelve solo las del usuario ordenadas por nombre, `get_company_detail` incluye propiedades y miembros (owner primero) y devuelve `None` para no miembros, `is_member` valida el vínculo.
 
-- [ ] T-003 CLI `company` create/list/show sobre el servicio
+- [~] T-003 CLI `company` create/list/show sobre el servicio (create/list en E-01; show en E-01b)
   RF: RF-008, RF-012, RF-013 | Depende de: T-002 | Archivos: 2
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Norte"` crea la empresa con su membresía owner y `python manage.py company show --id <id>` imprime nombre y miembros; `pytest apps/companies` en verde (incluida la regresión de `test_companies.py`).
@@ -90,9 +90,15 @@ Estado: aprobado
 Rama de integración: feat/organizaciones (los PR de las entregas van contra ella; ver `AGENTS.md`)
 
 - E-01 Alta y consulta de organizaciones desde CLI (nombre y miembro owner)
-  Tareas: T-001, T-002, T-003 | Líneas estimadas: 400 | Rama: feat/organizaciones-alta-cli
+  Tareas: T-001, T-002, T-003 (create/list) | Líneas estimadas: 400 | Rama: feat/organizaciones-alta-cli
+  División: al implementarse midió 430 líneas; `company show` y `get_company_detail` pasan a E-01b.
   Resumen: specs/organizaciones/entregas/E-01-alta-cli/resumen.md
   Cómo probarlo: `python manage.py company create --email <email> --name "Planta Norte"`, `python manage.py company list` y `python manage.py company show --id <id>` muestran la empresa creada con su owner.
+
+- E-01b Consulta de organizaciones desde CLI (`company show`)
+  Tareas: T-003 (show) | Rama: feat/organizaciones-consulta-cli
+  Resumen: specs/organizaciones/entregas/E-01b-consulta-cli/resumen.md
+  Cómo probarlo: `python manage.py company show --id <id>` imprime el nombre y los miembros con su rol.
 
 - E-02 Propiedades dinámicas en dominio y CLI
   Tareas: T-004, T-005 | Líneas estimadas: 380 | Rama: feat/organizaciones-propiedades-cli
