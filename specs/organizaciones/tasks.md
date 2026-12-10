@@ -1,0 +1,136 @@
+# Tareas: organizaciones
+Estado: aprobado
+
+- [ ] T-001 Modelo `Company` a 100 caracteres y `CompanyMembership` con migración de datos
+  RF: RF-008, RF-010, RF-012 | Depende de: — | Archivos: 3
+  Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0002_company_membership.py`, `apps/companies/tests/test_models.py`
+  Hecho cuando: `pytest apps/companies/tests/test_models.py` pasa (nombre strip/vacío/máx. 100, duplicados permitidos, membresía owner única por `(company, user)`, migración que crea membresías owner en empresas previas) y `pytest apps/companies` sigue en verde.
+
+- [ ] T-002 Servicios de creación, listado, detalle y membresía
+  RF: RF-005, RF-012, RF-013 | Depende de: T-001 | Archivos: 2
+  Archivos previstos: `apps/companies/services.py`, `apps/companies/tests/test_services.py`
+  Hecho cuando: `pytest apps/companies/tests/test_services.py` pasa: `create_company` crea empresa + membresía owner en una transacción, `list_companies` devuelve solo las del usuario ordenadas por nombre, `get_company_detail` incluye propiedades y miembros (owner primero) y devuelve `None` para no miembros, `is_member` valida el vínculo.
+
+- [ ] T-003 CLI `company` create/list/show sobre el servicio
+  RF: RF-008, RF-012, RF-013 | Depende de: T-002 | Archivos: 2
+  Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
+  Hecho cuando: `python manage.py company create --email <email> --name "Planta Norte"` crea la empresa con su membresía owner y `python manage.py company show --id <id>` imprime nombre y miembros; `pytest apps/companies` en verde (incluida la regresión de `test_companies.py`).
+
+- [ ] T-004 `CompanyProperty` con validación por tipo y creación con propiedades
+  RF: RF-009, RF-011 | Depende de: T-002 | Archivos: 4
+  Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0003_company_property.py`, `apps/companies/services.py`, `apps/companies/tests/test_properties.py`
+  Hecho cuando: `pytest apps/companies/tests/test_properties.py` pasa la matriz de validación (texto/correo ≤ 500, entero de 32 bits sin booleanos, decimal finito, correo válido, URL absoluta http/https incluido rechazo de `javascript:`, nombre de propiedad vacío o duplicado) y la creación con una propiedad inválida no persiste nada.
+  Excepción: la migración generada acompaña al modelo y al servicio que la consumen; separarla dejaría el esquema sin sincronizar dentro de la misma tarea.
+
+- [ ] T-005 CLI `company` con `--property` y `show` con propiedades
+  RF: RF-009, RF-011, RF-013 | Depende de: T-004 | Archivos: 2
+  Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
+  Hecho cuando: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` crea la empresa con dos propiedades y `python manage.py company show --id <id>` las imprime con su tipo y valor; un valor inválido devuelve `CommandError` sin crear nada.
+
+- [ ] T-006 API dual de lista y creación de organizaciones
+  RF: RF-002, RF-003, RF-008, RF-010, RF-011, RF-012 | Depende de: T-004 | Archivos: 6
+  Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/serializers.py`, `apps/companies/api/urls.py`, `apps/companies/api/messages.py`, `config/urls.py`, `apps/companies/tests/test_companies_api.py`
+  Hecho cuando: `pytest apps/companies/tests/test_companies_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): `GET companies` devuelve solo las del usuario, `POST companies` con nombre y propiedades devuelve 201 con el detalle, errores 400 por campo (`name`, `properties.<índice>.<campo>`) con códigos en `es`/`pt-BR`/`en`, 401 sin sesión y 403 `terms_required`.
+  Excepción: andamiaje inicial de la API de la app (vistas, serializers, urls, catálogo de mensajes y registro en `config/urls.py`); dividirlo dejaría endpoints sin registrar o sin catálogo de errores.
+
+- [ ] T-007 API dual de detalle de organización
+  RF: RF-005, RF-013 | Depende de: T-006 | Archivos: 3
+  Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/urls.py`, `apps/companies/tests/test_companies_api.py`
+  Hecho cuando: `GET /api/browser/v1/companies/{id}` devuelve nombre, propiedades y miembros con rol, y `404` para no miembros o ids inexistentes (igual en `app/v1`); `pytest apps/companies` en verde.
+
+- [ ] T-008 Cliente API, almacenamiento de activa y `CompaniesProvider`
+  RF: RF-004, RF-005, RF-007, RF-012 | Depende de: T-006, T-007 | Archivos: 4
+  Archivos previstos: `frontend/src/api/companies.ts`, `frontend/src/companies/activeCompanyStorage.ts`, `frontend/src/companies/CompaniesProvider.tsx`, `frontend/src/companies/CompaniesProvider.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test` pasa los tests del provider: carga la lista con sesión, restaura el id de `localStorage`, lo descarta sin error si no está entre las membresías, `activate` solo persiste al cambiar y `created` inserta y activa la nueva.
+  Excepción: cliente, almacenamiento y contexto forman el andamiaje mínimo del estado de activa y se verifican juntos en un mismo test de provider.
+
+- [ ] T-009 Textos i18n de la feature en `es`, `en` y `pt-BR`
+  RF: apoyo transversal (textos de RF-001 a RF-016) | Depende de: — | Archivos: 3
+  Archivos previstos: `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
+  Hecho cuando: `pnpm --filter frontend test` pasa (incluidos `keys.test.ts` y `locales.test.ts` con las claves `companies.*` de menú, creación, detalle, validaciones y confirmación en los tres idiomas).
+
+- [ ] T-010 Página de creación con nombre (sin editor de propiedades)
+  RF: RF-008, RF-010, RF-012 | Depende de: T-008, T-009 | Archivos: 3
+  Archivos previstos: `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CompanyPages.css`, `frontend/src/companies/CreateCompanyPage.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test` pasa: valida nombre vacío y > 100 en blur y al enviar, mapea errores de servidor y al éxito llama a `created()` y navega a `/company`; `pnpm --filter frontend typecheck` y `pnpm lint` sin errores.
+
+- [ ] T-011 Página de detalle de la organización activa y rutas privadas
+  RF: RF-012, RF-013, RF-014, RF-015 | Depende de: T-010 | Archivos: 3
+  Archivos previstos: `frontend/src/companies/CompanyPage.tsx`, `frontend/src/App.tsx`, `frontend/src/companies/CompanyPage.test.tsx`
+  Hecho cuando: `/companies/new` y `/company` funcionan dentro de `AppLayout`; `/company` muestra nombre, avatar de iniciales, propiedades y miembros con rol de la activa, estado vacío con acción de crear si no hay activa y descarte de la activa ante 404; `pnpm --filter frontend test` y `App.test.tsx` en verde.
+
+- [ ] T-012 Editor de propiedades dinámicas en la creación con validación local
+  RF: RF-009, RF-011 | Depende de: T-011 | Archivos: 3
+  Archivos previstos: `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/companyValidation.ts`, `frontend/src/companies/CreateCompanyPage.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test` pasa: añadir/quitar propiedades, selector con los cinco tipos, validación local por tipo (texto/correo ≤ 500, entero de 32 bits, decimal finito, correo, URL http/https, nombre vacío o duplicado) y errores de servidor por propiedad (`properties.<índice>.<campo>`); al crear con propiedades, `/company` las muestra.
+
+- [ ] T-013 Submenú opcional en el componente `Menu`
+  RF: RF-001 | Depende de: — | Archivos: 3
+  Archivos previstos: `frontend/src/components/menu/Menu.tsx`, `frontend/src/components/menu/Menu.css`, `frontend/src/components/menu/Menu.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test` pasa los tests de submenú (flecha derecha abre, izquierda cierra, Escape cierra todo, `aria-haspopup`/`aria-expanded`) y sigue en verde la suite previa de `Menu` (idioma, usuario) incluido axe.
+
+- [ ] T-014 «Manage organization» en el menú de usuario con lista, activación y acciones
+  RF: RF-001, RF-002, RF-003, RF-004, RF-006, RF-007 | Depende de: T-008, T-013 | Archivos: 4
+  Archivos previstos: `frontend/src/companies/OrganizationsUserMenu.tsx`, `frontend/src/auth/privateNav.tsx`, `frontend/src/layouts/Sidebar.tsx`, `frontend/src/companies/OrganizationsUserMenu.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test` pasa: submenú con las organizaciones y la activa destacada, «View active organization» oculta sin activa, estado vacío con «Create organization», seleccionar una organización navega a `/company` y la activa si es distinta, y las acciones navegan a `/companies/new` y `/company`; chequeo axe.
+  Excepción: integración del submenú en el botón de usuario (componente nuevo, configuración compartida `privateNav` y renderizado en `Sidebar`); separarlos dejaría el menú desconectado.
+
+- [ ] T-015 Guardas de navegación en el router
+  RF: RF-016 | Depende de: — | Archivos: 2
+  Archivos previstos: `frontend/src/routing/router.ts`, `frontend/src/routing/router.test.ts`
+  Hecho cuando: `pnpm --filter frontend test` pasa: una guarda registrada puede bloquear `navigate` y `popstate` (pidiendo confirmación) y, al no haber guardas, la navegación sigue igual.
+
+- [ ] T-016 Confirmación al abandonar la creación con datos sin confirmar
+  RF: RF-016 | Depende de: T-012, T-015 | Archivos: 3
+  Archivos previstos: `frontend/src/companies/useUnsavedChangesGuard.ts`, `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CreateCompanyPage.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test` pasa: con datos sin confirmar se pide confirmación al navegar, al cambiar de organización desde el menú (vía guarda de `navigate`) y en `beforeunload`; sin datos o tras crear con éxito no se pide.
+
+## Entregas
+
+Rama de integración: feat/organizaciones (los PR de las entregas van contra ella; ver `AGENTS.md`)
+
+- E-01 Alta y consulta de organizaciones desde CLI (nombre y miembro owner)
+  Tareas: T-001, T-002, T-003 | Líneas estimadas: 400 | Rama: feat/organizaciones-alta-cli
+  Resumen: specs/organizaciones/entregas/E-01-alta-cli/resumen.md
+  Cómo probarlo: `python manage.py company create --email <email> --name "Planta Norte"`, `python manage.py company list` y `python manage.py company show --id <id>` muestran la empresa creada con su owner.
+
+- E-02 Propiedades dinámicas en dominio y CLI
+  Tareas: T-004, T-005 | Líneas estimadas: 380 | Rama: feat/organizaciones-propiedades-cli
+  Resumen: specs/organizaciones/entregas/E-02-propiedades-cli/resumen.md
+  Cómo probarlo: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` y `company show --id <id>` las lista; un valor inválido (p. ej. `web:link:javascript:alert(1)`) se rechaza sin crear nada.
+
+- E-03 API de lista y creación de organizaciones (dual browser/app)
+  Tareas: T-006 | Líneas estimadas: 350 | Rama: feat/organizaciones-api
+  Resumen: specs/organizaciones/entregas/E-03-api/resumen.md
+  Cómo probarlo: con sesión iniciada, `http POST :8000/api/browser/v1/companies name="Planta Este" properties:='[{"name":"web","type":"link","value":"https://ejemplo.com"}]'` devuelve 201 y `http GET :8000/api/browser/v1/companies` la incluye.
+
+- E-04 API de detalle de organización
+  Tareas: T-007 | Líneas estimadas: 250 | Rama: feat/organizaciones-api-detalle
+  Resumen: specs/organizaciones/entregas/E-04-api-detalle/resumen.md
+  Cómo probarlo: `http GET :8000/api/browser/v1/companies/<id>` devuelve nombre, propiedades y miembros con rol; con otro usuario devuelve 404.
+
+- E-05 Crear organización desde la interfaz y ver su detalle (recorrido crear → activa → detalle)
+  Tareas: T-008, T-009, T-010, T-011 | Líneas estimadas: 480 | Rama: feat/organizaciones-crear-ui
+  Resumen: specs/organizaciones/entregas/E-05-crear-ui/resumen.md
+  Cómo probarlo: en el navegador, entrar en `/companies/new`, crear una organización con nombre y comprobar que se abre `/company` con su nombre, avatar y miembros; recargar y seguir viéndola; sin activa, `/company` muestra el estado vacío.
+  Excepción: dividir la entrega dejaría la primera interfaz sin el recorrido completo crear → activa → detalle (formulario sin destino o detalle sin forma de activar), rompiendo el corte vertical exigido en `AGENTS.md`.
+
+- E-06 Propiedades dinámicas en el formulario de creación
+  Tareas: T-012 | Líneas estimadas: 350 | Rama: feat/organizaciones-propiedades-ui
+  Resumen: specs/organizaciones/entregas/E-06-propiedades-ui/resumen.md
+  Cómo probarlo: en `/companies/new`, añadir propiedades de los cinco tipos, comprobar las validaciones en vivo (entero fuera de rango, URL `javascript:`, nombre duplicado…) y, al crear, verlas en `/company`.
+
+- E-07 Menú de usuario «Manage organization»: lista, activa destacada, cambio y acciones
+  Tareas: T-013, T-014 | Líneas estimadas: 480 | Rama: feat/organizaciones-menu
+  Resumen: specs/organizaciones/entregas/E-07-menu/resumen.md
+  Cómo probarlo: abrir el menú de usuario → «Manage organization», crear una segunda organización desde «Create organization», cambiar la activa en el submenú y comprobar la marca y la navegación a `/company`; «View active organization» solo aparece con activa.
+  Excepción: un menú sin activación o sin submenú no permite verificar el comportamiento pedido; dividirlo separaría la capacidad de su única verificación real, rompiendo el corte vertical.
+
+- E-08 Confirmación al abandonar el formulario con datos sin confirmar
+  Tareas: T-015, T-016 | Líneas estimadas: 300 | Rama: feat/organizaciones-confirmar-salida
+  Resumen: specs/organizaciones/entregas/E-08-confirmar-salida/resumen.md
+  Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: se pide confirmación; sin datos no se pide.
+
+## RF sin tarea
+
+ninguno
