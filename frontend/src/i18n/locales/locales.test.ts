@@ -69,6 +69,12 @@ test("every language covers the groups used by the components", () => {
   ]);
 });
 
+test("the private sessions screen keeps its title in every language", () => {
+  expect(es.auth.homeTitle).toBe("Sesiones");
+  expect(en.auth.homeTitle).toBe("Sessions");
+  expect(ptBR.auth.homeTitle).toBe("Sessões");
+});
+
 function placeholders(text: string): string[] {
   return [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]).sort();
 }

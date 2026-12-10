@@ -14,7 +14,11 @@ export function readStoredUser(): AuthenticatedUser | null {
     if (!raw) return null;
     const data = JSON.parse(raw) as Partial<AuthenticatedUser>;
     return typeof data.email === "string"
-      ? { email: data.email, name: typeof data.name === "string" ? data.name : "" }
+      ? {
+          email: data.email,
+          name: typeof data.name === "string" ? data.name : "",
+          is_superuser: typeof data.is_superuser === "boolean" ? data.is_superuser : undefined,
+        }
       : null;
   } catch {
     return null;
@@ -26,7 +30,11 @@ export function writeStoredUser(user: AuthenticatedUser | null) {
     if (user) {
       window.sessionStorage.setItem(
         USER_STORAGE_KEY,
-        JSON.stringify({ email: user.email, name: user.name }),
+        JSON.stringify({
+          email: user.email,
+          name: user.name,
+          is_superuser: user.is_superuser,
+        }),
       );
     } else {
       window.sessionStorage.removeItem(USER_STORAGE_KEY);
@@ -56,16 +64,29 @@ const go = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
   navigate(href);
 };
 
-export const privateNavItems = (t: TFunction): SidebarItem[] => [
-  { id: "home", label: t("auth.homeTitle"), href: "/", icon: <IconHouse />, onSelect: go("/") },
-  {
-    id: "profile",
-    label: t("auth.profileNav"),
-    href: "/profile",
-    icon: <IconUser />,
-    onSelect: go("/profile"),
-  },
-];
+export function usePrivateNavItems(t: TFunction): SidebarItem[] {
+  const { user } = usePrivateUser();
+  return [
+    ...(user?.is_superuser
+      ? [
+          {
+            id: "home",
+            label: t("auth.homeTitle"),
+            href: "/",
+            icon: <IconHouse />,
+            onSelect: go("/"),
+          },
+        ]
+      : []),
+    {
+      id: "profile",
+      label: t("auth.profileNav"),
+      href: "/profile",
+      icon: <IconUser />,
+      onSelect: go("/profile"),
+    },
+  ];
+}
 
 export function privateSidebarUser(
   user: AuthenticatedUser | null | undefined,

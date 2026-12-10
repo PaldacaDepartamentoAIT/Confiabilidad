@@ -424,13 +424,16 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   y queda pendiente de validar en la máquina virtual del usuario — [Cierto] — revertir: quitar
   `_require_superuser` y sus tres llamadas.
 
-- [ ] T-030 Flag de superadministrador en los tipos del cliente
+- [x] T-030 Flag de superadministrador en los tipos del cliente
   RF: RF-022 | Depende de: — | Archivos: 2
   Archivos: `api/auth.ts`, `api/auth.test.ts`.
   Hecho cuando: `AuthenticatedUser` y la información de sesión exponen `is_superuser` opcional
   (la ausencia se trata como falta de permiso, fallo cerrado); suite verde.
+  Decisiones: el test nuevo anota `SessionInfo` explícitamente para que el rojo de TDD lo dé
+  `tsc --noEmit` (TS2353) y no Vitest, porque el cambio es de tipos; el comentario del campo
+  documenta el fallo cerrado — [Cierto] — revertir: quitar el campo y el test.
 
-- [ ] T-031 Título «Sesiones» en tres idiomas
+- [x] T-031 Título «Sesiones» en tres idiomas
   RF: RF-016 (pantalla «Sesiones» y gestión de sesiones en pantalla), RF-019 | Depende de: — |
   Archivos: 4
   Archivos: `i18n/locales/es.ts`, `i18n/locales/pt-BR.ts`, `i18n/locales/en.ts`,
@@ -440,37 +443,81 @@ conectan todas a la vez en `E-09`, para no exponer en la interfaz nada que aún 
   Excepción: los tres archivos de idioma y su test de paridad deben actualizarse juntos, como en
   T-016 (textos de inicio de sesión, términos pendientes y sesiones activas en tres idiomas), para
   no romper la comprobación de traducciones completas.
+  Decisiones: se añadió al test de paridad una aserción de los tres valores de `auth.homeTitle`
+  para que el rojo de TDD lo dé Vitest; el cambio deja en rojo exactamente los 8 casos de
+  `App.test.tsx` que afirman la cabecera «Main panel» (dependencia declarada de T-033, que los
+  actualiza junto con la matriz de redirecciones) — [Cierto] — revertir: restaurar los tres
+  valores anteriores y quitar la aserción.
 
-- [ ] T-032 Menú lateral condicional, persistencia del flag y rechazo en la pantalla
+- [x] T-032 Menú lateral condicional, persistencia del flag y rechazo en la pantalla
   RF: RF-016, RF-022 (M-10; C-02, permiso retirado a mitad de sesión) | Depende de: T-030, T-031 |
-  Archivos: 3
-  Archivos: `auth/privateNav.tsx`, `auth/HomePage.tsx`, `auth/HomePage.test.tsx`.
+  Archivos: 4
+  Archivos: `auth/privateNav.tsx`, `auth/HomePage.tsx`, `auth/HomePage.test.tsx`,
+  `auth/ProfilePage.tsx`.
+  Excepción: `rules-of-hooks` impide leer el contexto dentro de `privateNavItems` sin convertirla
+  en hook (`usePrivateNavItems`), y su otro call-site (`ProfilePage.tsx`, cambio mecánico de una
+  línea) debe ajustarse junto a ella; aprobado por el usuario durante la implementación. La suite
+  completa exigió además actualizar el fixture de sesión de `auth/a11y.test.tsx`
+  (`is_superuser: true`), quinto ajuste mecánico de una línea, listado aquí para su trazabilidad.
+  Decisiones: `sessionStorage` conserva la marca (`readStoredUser`/`writeStoredUser`) para que el
+  menú no parpadee tras una recarga; la comprobación proactiva de `HomePage` va después de la de
+  términos (C-03) y el rechazo `403 superuser_required` redirige a `/profile` refrescando la
+  sesión con `getSession` (C-02); los tests envuelven el render en `UserProvider` para poder
+  afirmar la entrada de menú — [Cierto] — revertir: restaurar `privateNavItems` y quitar las dos
+  comprobaciones de `HomePage`.
   Hecho cuando: el menú lateral de las pantallas privadas incluye «Sesiones» solo cuando la cuenta
   tiene el permiso (también tras recargar, porque `sessionStorage` conserva la marca), y `HomePage`
   redirige a `/profile` actualizando la sesión cuando el servidor rechaza por
   `superuser_required`; suite verde.
 
-- [ ] T-033 Redirecciones del enrutador según el permiso
+- [x] T-033 Redirecciones del enrutador según el permiso
   RF: RF-017 (redirecciones según el estado de la sesión) (M-07; C-01, redirección de
   `/password-reset` alineada; CF-7) | Depende de: T-030, T-031 | Archivos: 2
   Archivos: `App.tsx`, `App.test.tsx`.
   Hecho cuando: con sesión y términos aceptados, `/login`, `/register` y `/password-reset` llevan
   a `/` a la superadministradora y a `/profile` al resto; `/` sin permiso lleva a `/profile`; y
   `/terms` con términos aceptados lleva a `/` o `/profile` según el permiso; suite verde.
+  Decisiones: `redirectFor` se exporta con supresión puntual de
+  `react-refresh/only-export-components` para probar su tabla directamente, porque la matriz de
+  rutas no distingue la redirección directa del rebote vía `HomePage` (ambas acaban en
+  `/profile`); el rojo se comprobó con un mutante (sin el permiso, el test unitario falla); el
+  fixture base `answers.session` pasó a cuenta superadministradora y se añadieron los fixtures
+  `PLAIN` y `PENDING_TERMS_PLAIN` — [Cierto] — revertir: devolver `redirectFor` a siempre `/` y
+  quitar los casos y el test unitario.
 
-- [ ] T-034 Destino tras aceptar términos según el permiso
+- [x] T-034 Destino tras aceptar términos según el permiso
   RF: RF-017 (M-09; CF-7) | Depende de: T-030 | Archivos: 2
   Archivos: `auth/TermsPage.tsx`, `auth/TermsPage.test.tsx`.
   Hecho cuando: al aceptar los términos vigentes, la navegación lleva a `/` si la cuenta es
   superadministradora o a `/profile` en caso contrario; suite verde.
+  Decisiones: el destino se decide con la sesión cargada en pantalla y trata la ausencia de la
+  marca como falta de permiso (fallo cerrado); el test existente de aceptación pasa a sesión
+  superadministradora y el nuevo cubre la cuenta normal — [Cierto] — revertir: restaurar
+  `navigate("/")`.
 
-- [ ] T-035 Resumen de la feature al día
+- [x] T-035 Resumen de la feature al día
   RF: RF-008, RF-009, RF-016, RF-017, RF-022 (M-10; CF-8, guía de prueba en aplicación y consola)
   | Depende de: T-029, T-032, T-033, T-034 | Archivos: 1
   Archivos: `specs/inicio-cierre-sesion/resumen.md`.
   Hecho cuando: el resumen refleja que «Sesiones» exige cuenta superadministradora y explica cómo
   crearla o promoverla, cómo ver el rechazo `403 superuser_required` con `curl` desde una cuenta
   normal y cómo comprobar en la aplicación las redirecciones a `/profile`.
+  Decisiones: se reescribieron los pasos de navegador y `curl` para cubrir ambos tipos de cuenta
+  (promoción con `manage.py shell` y reversión con `is_superuser=False`) y se añadió la sección
+  «Pantalla “Sesiones” y cuentas superadministradoras» al marco teórico — [Cierto] — revertir:
+  restaurar el texto previo del resumen.
+
+- [x] T-036 Cliente: rechazos 403 con código llegan como `refused`
+  RF: RF-016, RF-017 (M-06) | Depende de: — | Archivos: 2
+  Archivos: `api/client.ts`, `api/client.test.ts`.
+  Hecho cuando: una respuesta `403` con cuerpo `{"code": ...}` se interpreta como
+  `{ kind: "refused", code }` (igual que `400`), manteniendo `terms_required` como
+  `termsRequired` y el resto de estados como hasta hoy; suite verde.
+  Origen: hueco del plan detectado al implementar T-032 (el cliente perdía el código de los
+  `403` distintos de términos); ajuste de M-06 aprobado junto a esta tarea.
+  Decisiones: el `403` con cuerpo no JSON (por ejemplo el HTML de un fallo de CSRF) sigue siendo
+  `failed` sin código, como afirmaba el test existente de `client.test.ts` — [Cierto] — revertir:
+  restaurar la condición a solo `400`.
 
 ## Entregas
 Rama de integración: `feat/inicio-cierre-sesion` (los PR de las entregas van contra ella; ver
@@ -560,7 +607,7 @@ Rama de integración: `feat/inicio-cierre-sesion` (los PR de las entregas van co
   cuenta superadministradora y ver el listado y los cierres funcionar.
 
 - E-11 Pantalla «Sesiones» solo para superadministradores en el cliente
-  Tareas: T-030, T-031, T-032, T-033, T-034, T-035 | Líneas estimadas: 330 |
+  Tareas: T-030, T-031, T-032, T-033, T-034, T-035, T-036 | Líneas estimadas: 345 |
   Rama: feat/inicio-cierre-sesion-ui-sesiones-superadmin
   Resumen: specs/inicio-cierre-sesion/entregas/E-11-ui-sesiones-superadmin/resumen.md
   Cómo probarlo: en el navegador, iniciar sesión con cuenta superadministradora y ver «Sesiones» en

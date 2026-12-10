@@ -42,12 +42,14 @@ type AppProps = {
   client?: ApiClient;
 };
 
-const redirectFor = (route: string, info: SessionInfo | null): string | null => {
+// eslint-disable-next-line react-refresh/only-export-components -- exportado para su prueba directa
+export const redirectFor = (route: string, info: SessionInfo | null): string | null => {
   if (!info) return route === "/terms" ? "/login" : null;
+  const privateHome = info.user.is_superuser ? "/" : "/profile";
   if (route === "/login" || route === "/register" || route === "/password-reset") {
-    return info.terms_status === "accepted" ? "/" : "/terms";
+    return info.terms_status === "accepted" ? privateHome : "/terms";
   }
-  return route === "/terms" && info.terms_status === "accepted" ? "/" : null;
+  return route === "/terms" && info.terms_status === "accepted" ? privateHome : null;
 };
 
 export function App({ storage, client }: AppProps) {

@@ -2,7 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 
-import { App } from "./App";
+import { App, redirectFor } from "./App";
+import type { SessionInfo } from "./api/auth";
 import { createClient } from "./api/client";
 import { createI18n } from "./i18n";
 import { LANGUAGE_STORAGE_KEY, type LanguageStorage } from "./i18n/language";
@@ -76,7 +77,7 @@ const answers: Record<string, unknown> = {
   },
   status: { code_expires_in: 900, resend_in: 60, resends_left: 5, locked: false, expired: false },
   session: {
-    user: { email: "ana@example.com", name: "Ana" },
+    user: { email: "ana@example.com", name: "Ana", is_superuser: true },
     terms_status: "accepted",
     terms: null,
   },
@@ -128,6 +129,22 @@ const PENDING_TERMS = {
     terms: { version: "1", locale: "en", content: "T" },
   },
 };
+const PLAIN = {
+  status: 200,
+  body: {
+    user: { email: "luis@example.com", name: "Luis", is_superuser: false },
+    terms_status: "accepted",
+    terms: null,
+  },
+};
+const PENDING_TERMS_PLAIN = {
+  status: 200,
+  body: {
+    user: { email: "luis@example.com", name: "Luis", is_superuser: false },
+    terms_status: "not_accepted",
+    terms: { version: "1", locale: "en", content: "T" },
+  },
+};
 const renderApp = (client?: ReturnType<typeof fakeClient>) =>
   render(
     <I18nextProvider i18n={createI18n("en")}>
@@ -136,9 +153,9 @@ const renderApp = (client?: ReturnType<typeof fakeClient>) =>
   );
 
 const ROUTE_CASES = [
-  ["/", undefined, null, "Main panel"],
+  ["/", undefined, null, "Sessions"],
   ["/profile", undefined, null, "My profile"],
-  ["/ruta-que-no-existe", undefined, null, "Main panel"],
+  ["/ruta-que-no-existe", undefined, null, "Sessions"],
   ["/showcase", undefined, null, "Reliability"],
   ["/login", UNAUTH, null, "Sign in"],
   ["/terms", PENDING_TERMS, null, "Pending terms and conditions"],
@@ -153,15 +170,21 @@ const ROUTE_CASES = [
   ["/", UNAUTH, "/login", "Sign in"],
   ["/profile", UNAUTH, "/login", "Sign in"],
   ["/terms", UNAUTH, "/login", "Sign in"],
-  ["/login", undefined, "/", "Main panel"],
-  ["/register", undefined, "/", "Main panel"],
-  ["/password-reset", undefined, "/", "Main panel"],
+  ["/login", undefined, "/", "Sessions"],
+  ["/register", undefined, "/", "Sessions"],
+  ["/password-reset", undefined, "/", "Sessions"],
   ["/login", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/register", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/password-reset", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/", PENDING_TERMS, "/terms", "Pending terms and conditions"],
   ["/profile", PENDING_TERMS, "/terms", "Pending terms and conditions"],
-  ["/terms", undefined, "/", "Main panel"],
+  ["/terms", undefined, "/", "Sessions"],
+  ["/", PLAIN, "/profile", "My profile"],
+  ["/login", PLAIN, "/profile", "My profile"],
+  ["/register", PLAIN, "/profile", "My profile"],
+  ["/password-reset", PLAIN, "/profile", "My profile"],
+  ["/terms", PLAIN, "/profile", "My profile"],
+  ["/login", PENDING_TERMS_PLAIN, "/terms", "Pending terms and conditions"],
 ] as const;
 
 test.each(ROUTE_CASES)(
@@ -176,6 +199,26 @@ test.each(ROUTE_CASES)(
     document.cookie = "csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
   },
 );
+
+test("redirectFor aplica el permiso de superadministrador sin pasar por la pantalla de sesiones", () => {
+  const superSession = answers.session as SessionInfo;
+  const plainSession: SessionInfo = {
+    ...superSession,
+    user: { ...superSession.user, is_superuser: false },
+  };
+
+  expect(redirectFor("/login", superSession)).toBe("/");
+  expect(redirectFor("/register", superSession)).toBe("/");
+  expect(redirectFor("/password-reset", superSession)).toBe("/");
+  expect(redirectFor("/terms", superSession)).toBe("/");
+  expect(redirectFor("/login", plainSession)).toBe("/profile");
+  expect(redirectFor("/register", plainSession)).toBe("/profile");
+  expect(redirectFor("/password-reset", plainSession)).toBe("/profile");
+  expect(redirectFor("/terms", plainSession)).toBe("/profile");
+  expect(redirectFor("/login", { ...plainSession, terms_status: "not_accepted" })).toBe("/terms");
+  expect(redirectFor("/", plainSession)).toBe(null);
+  expect(redirectFor("/login", null)).toBe(null);
+});
 
 test("moving between screens does not reload the page, keeps the bar and fades out then in", async () => {
   window.history.replaceState(null, "", "/register/done");
@@ -217,7 +260,7 @@ test("navigates from home sidebar to /profile keeping user button visible and up
     }) as typeof fetch,
   });
   renderApp(client);
-  await screen.findByRole("heading", { level: 1, name: "Main panel" });
+  await screen.findByRole("heading", { level: 1, name: "Sessions" });
   expect(await screen.findByRole("combobox", { name: "Ana" })).toBeInTheDocument();
   act(() => screen.getByRole("button", { name: "Collapse menu" }).click());
   expect(screen.getByRole("complementary", { name: "Main menu" })).toHaveClass("collapsed");
@@ -283,7 +326,7 @@ test("completing password reset drops active App session and /password-reset/don
   });
 
   renderApp(client);
-  expect(await screen.findByRole("heading", { level: 1, name: "Main panel" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Sessions" })).toBeInTheDocument();
 
   act(() => navigate("/password-reset/continue#pid-1"));
   await user.type(await screen.findByLabelText(/^Verification code/), "654321");
