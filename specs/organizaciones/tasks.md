@@ -1,7 +1,7 @@
 # Tareas: organizaciones
 Estado: aprobado
 
-- [ ] T-001 Modelo `Company` a 100 caracteres y `CompanyMembership` con migración de datos
+- [x] T-001 Modelo `Company` a 100 caracteres y `CompanyMembership` con migración de datos
   RF: RF-008, RF-010, RF-012 | Depende de: — | Archivos: 3
   Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0002_company_membership.py`, `apps/companies/tests/test_models.py`
   Hecho cuando: `pytest apps/companies/tests/test_models.py` pasa (nombre strip/vacío/máx. 100, duplicados permitidos, membresía owner única por `(company, user)`, migración que crea membresías owner en empresas previas) y `pytest apps/companies` sigue en verde.
