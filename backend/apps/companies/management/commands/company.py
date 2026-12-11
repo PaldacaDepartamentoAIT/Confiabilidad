@@ -7,11 +7,11 @@ from django.utils.translation import gettext as _
 from apps.accounts.management.console import format_validation_error
 from apps.accounts.models import User
 from apps.companies.models import Company
-from apps.companies.services import create_company, list_companies
+from apps.companies.services import create_company, get_company_detail, list_companies
 
 
 class Command(BaseCommand):
-    help = "Create, list, or delete companies from the console."
+    help = "Create, list, show, or delete companies from the console."
 
     def add_arguments(self, parser: CommandParser) -> None:
         actions = parser.add_subparsers(dest="action", required=True)
@@ -22,6 +22,9 @@ class Command(BaseCommand):
 
         list_parser = actions.add_parser("list", help="List companies, optionally by owner.")
         list_parser.add_argument("--email", default="")
+
+        show_parser = actions.add_parser("show", help="Show a company and its members.")
+        show_parser.add_argument("--id", type=int, required=True)
 
         delete_parser = actions.add_parser("delete", help="Delete a preliminary company.")
         delete_parser.add_argument("--id", type=int, required=True)
@@ -55,6 +58,18 @@ class Command(BaseCommand):
             return
         for line in lines:
             self.stdout.write(line)
+
+    def _show(self, options: dict[str, Any]) -> None:
+        company_id = int(options["id"])
+        company = Company.objects.select_related("owner").filter(pk=company_id).first()
+        if company is None:
+            raise CommandError(_("Unknown company id: %(id)s") % {"id": company_id})
+        detail = get_company_detail(company.owner, company.pk)
+        assert detail is not None
+        self.stdout.write(f"id={company.pk} name={company.name}")
+        self.stdout.write("members:")
+        for member in detail.members:
+            self.stdout.write(f"  {member.user.email} role={member.role}")
 
     def _delete(self, options: dict[str, Any]) -> None:
         company_id = int(options["id"])
