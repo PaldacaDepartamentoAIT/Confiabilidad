@@ -31,20 +31,20 @@ PR: pendiente
 Levanta los servicios si aún no están activos:
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml up -d
 ```
 
 Aplica la nueva migración (`0003_company_property`):
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend python manage.py migrate
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec backend python manage.py migrate
 ```
 
 Crea una empresa con propiedades dinámicas usando una cuenta activa existente (`<EMAIL>` es su
 correo):
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend python manage.py company create --email <EMAIL> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25" --property "web:link:https://planta.example.com"
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec backend python manage.py company create --email <EMAIL> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25" --property "web:link:https://planta.example.com"
 ```
 
 Deberías ver `id=<ID> name=Planta Sur owner=<EMAIL>`.
@@ -52,7 +52,7 @@ Deberías ver `id=<ID> name=Planta Sur owner=<EMAIL>`.
 Consulta su detalle con el `<ID>` obtenido:
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend python manage.py company show --id <ID>
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec backend python manage.py company show --id <ID>
 ```
 
 Deberías ver `id=<ID> name=Planta Sur`, la sección `properties:` con
@@ -63,7 +63,7 @@ seguida de `members:` con `<EMAIL> role=owner`. Si intentas crear otra con
 Tests:
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend pytest apps/companies
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec backend pytest apps/companies
 ```
 
 ## Líneas
