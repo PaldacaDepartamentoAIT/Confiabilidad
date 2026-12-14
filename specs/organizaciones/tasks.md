@@ -16,7 +16,7 @@ Estado: aprobado
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Norte"` crea la empresa con su membresía owner y `python manage.py company show --id <id>` imprime nombre y miembros; `pytest apps/companies` en verde (incluida la regresión de `test_companies.py`).
 
-- [ ] T-004 `CompanyProperty` con validación por tipo y creación con propiedades
+- [x] T-004 `CompanyProperty` con validación por tipo y creación con propiedades
   RF: RF-009, RF-011 | Depende de: T-002 | Archivos: 4
   Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0003_company_property.py`, `apps/companies/services.py`, `apps/companies/tests/test_properties.py`
   Hecho cuando: `pytest apps/companies/tests/test_properties.py` pasa la matriz de validación (texto/correo ≤ 500, entero de 32 bits sin booleanos, decimal finito, correo válido, URL absoluta http/https incluido rechazo de `javascript:`, nombre de propiedad vacío o duplicado) y la creación con una propiedad inválida no persiste nada.
