@@ -27,7 +27,7 @@ Estado: aprobado
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` crea la empresa con dos propiedades y `python manage.py company show --id <id>` las imprime con su tipo y valor; un valor inválido devuelve `CommandError` sin crear nada.
 
-- [~] T-006 API dual de lista y creación de organizaciones (lista y creación por nombre en E-03; propiedades en E-03b)
+- [x] T-006 API dual de lista y creación de organizaciones (lista y creación por nombre en E-03; propiedades en E-03b)
   RF: RF-002, RF-003, RF-008, RF-010, RF-011, RF-012 | Depende de: T-004 | Archivos: 6
   Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/serializers.py`, `apps/companies/api/urls.py`, `apps/companies/api/messages.py`, `config/urls.py`, `apps/companies/tests/test_companies_api.py`
   Hecho cuando: `pytest apps/companies/tests/test_companies_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): `GET companies` devuelve solo las del usuario, `POST companies` con nombre y propiedades devuelve 201 con el detalle, errores 400 por campo (`name`, `properties.<índice>.<campo>`) con códigos en `es`/`pt-BR`/`en`, 401 sin sesión y 403 `terms_required`.
