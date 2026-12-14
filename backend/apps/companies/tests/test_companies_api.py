@@ -9,7 +9,7 @@ from apps.accounts.models import User
 from apps.accounts.tests.factories import DEFAULT_PASSWORD, make_user
 from apps.companies.api import messages
 from apps.companies.models import Company
-from apps.companies.services import create_company
+from apps.companies.services import PropertyInput, create_company
 from apps.consents.models import UserTerms
 from apps.consents.tests.factories import publish_version
 from apps.emails import locales
@@ -249,3 +249,48 @@ def test_create_company_translates_errors_by_language(language: str) -> None:
         "code": "invalid_int",
         "message": messages.error_text("invalid_int", language),
     }
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("kind", ["browser", "app"])
+def test_company_detail_endpoint_in_both_clients(kind: str) -> None:
+    owner = make_user(email="owner@example.com", name="Ana")
+    stranger = make_user(email="stranger@example.com")
+    company = create_company(
+        owner,
+        name="Planta Norte",
+        properties=[PropertyInput(name="ubicacion", type="string", value="Valencia")],
+    )
+    foreign = create_company(stranger, name="Ajena")
+
+    client = _client()
+    assert client.get(f"/api/{kind}/v1/companies/{company.pk}").status_code == 401
+
+    no_terms = _login_headers(client, kind, owner, accept_terms=False)
+    blocked = client.get(f"/api/{kind}/v1/companies/{company.pk}", headers=no_terms)
+    assert blocked.status_code == 403
+    assert blocked.json()["code"] == "terms_required"
+
+    authed = _client()
+    headers = _login_headers(authed, kind, owner, accept_terms=True)
+    ok = authed.get(f"/api/{kind}/v1/companies/{company.pk}", headers=headers)
+    assert ok.status_code == 200
+    assert ok.json() == {
+        "id": company.pk,
+        "name": "Planta Norte",
+        "properties": [
+            {
+                "id": company.properties.get().pk,
+                "name": "ubicacion",
+                "type": "string",
+                "value": "Valencia",
+            }
+        ],
+        "members": [{"name": "Ana", "email": "owner@example.com", "role": "owner"}],
+    }
+
+    assert authed.get(f"/api/{kind}/v1/companies/{foreign.pk}", headers=headers).status_code == 404
+    assert (
+        authed.get(f"/api/{kind}/v1/companies/{company.pk + 1000}", headers=headers).status_code
+        == 404
+    )

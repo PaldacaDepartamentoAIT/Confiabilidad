@@ -59,3 +59,28 @@ class AppCompaniesView(APIView):
 @method_decorator(ensure_csrf_cookie, name="get")
 class BrowserCompaniesView(_BrowserCsrfMixin, AppCompaniesView):
     pass
+
+
+class AppCompanyDetailView(APIView):
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+    parser_classes = [JSONParser]
+    client_kind: ClassVar[str] = "app"
+
+    def get(self, request: Request, company_id: int) -> Response:
+        language = request_language(
+            request.query_params.get("language"), request.headers.get("Accept-Language")
+        )
+        auth = _require_auth(request, self.client_kind, language, require_terms=True)
+        if isinstance(auth, Response):
+            return auth
+        user, _ = auth
+        detail = get_company_detail(user, company_id)
+        if detail is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response(serialize_company_detail(detail), status=status.HTTP_200_OK)
+
+
+@method_decorator(ensure_csrf_cookie, name="get")
+class BrowserCompanyDetailView(_BrowserCsrfMixin, AppCompanyDetailView):
+    pass
