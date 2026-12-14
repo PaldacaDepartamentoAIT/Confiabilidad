@@ -27,7 +27,7 @@ Estado: aprobado
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` crea la empresa con dos propiedades y `python manage.py company show --id <id>` las imprime con su tipo y valor; un valor inválido devuelve `CommandError` sin crear nada.
 
-- [ ] T-006 API dual de lista y creación de organizaciones
+- [~] T-006 API dual de lista y creación de organizaciones (lista y creación por nombre en E-03; propiedades en E-03b)
   RF: RF-002, RF-003, RF-008, RF-010, RF-011, RF-012 | Depende de: T-004 | Archivos: 6
   Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/serializers.py`, `apps/companies/api/urls.py`, `apps/companies/api/messages.py`, `config/urls.py`, `apps/companies/tests/test_companies_api.py`
   Hecho cuando: `pytest apps/companies/tests/test_companies_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): `GET companies` devuelve solo las del usuario, `POST companies` con nombre y propiedades devuelve 201 con el detalle, errores 400 por campo (`name`, `properties.<índice>.<campo>`) con códigos en `es`/`pt-BR`/`en`, 401 sin sesión y 403 `terms_required`.
@@ -107,9 +107,15 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` y `company show --id <id>` las lista; un valor inválido (p. ej. `web:link:javascript:alert(1)`) se rechaza sin crear nada.
 
 - E-03 API de lista y creación de organizaciones (dual browser/app)
-  Tareas: T-006 | Líneas estimadas: 350 | Rama: feat/organizaciones-api
+  Tareas: T-006 (lista y alta por nombre) | Líneas estimadas: 350 | Rama: feat/organizaciones-api
+  División: al implementarse con propiedades midió 610 líneas; la validación y alta de propiedades en la API pasan a E-03b.
   Resumen: specs/organizaciones/entregas/E-03-api/resumen.md
-  Cómo probarlo: con sesión iniciada, `http POST :8000/api/browser/v1/companies name="Planta Este" properties:='[{"name":"web","type":"link","value":"https://ejemplo.com"}]'` devuelve 201 y `http GET :8000/api/browser/v1/companies` la incluye.
+  Cómo probarlo: con sesión iniciada, `POST /api/browser/v1/companies` con `{"name":"Planta Este"}` devuelve 201 y `GET /api/browser/v1/companies` la incluye.
+
+- E-03b Propiedades dinámicas en `POST companies`
+  Tareas: T-006 (propiedades en API) | Rama: feat/organizaciones-api-propiedades
+  Resumen: specs/organizaciones/entregas/E-03b-api-propiedades/resumen.md
+  Cómo probarlo: con sesión iniciada, `POST /api/browser/v1/companies` con `properties` de distintos tipos devuelve 201 y un valor inválido devuelve 400 en `properties.<índice>.<campo>`.
 
 - E-04 API de detalle de organización
   Tareas: T-007 | Líneas estimadas: 250 | Rama: feat/organizaciones-api-detalle
