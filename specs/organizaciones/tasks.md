@@ -33,7 +33,7 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_companies_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): `GET companies` devuelve solo las del usuario, `POST companies` con nombre y propiedades devuelve 201 con el detalle, errores 400 por campo (`name`, `properties.<índice>.<campo>`) con códigos en `es`/`pt-BR`/`en`, 401 sin sesión y 403 `terms_required`.
   Excepción: andamiaje inicial de la API de la app (vistas, serializers, urls, catálogo de mensajes y registro en `config/urls.py`); dividirlo dejaría endpoints sin registrar o sin catálogo de errores.
 
-- [ ] T-007 API dual de detalle de organización
+- [x] T-007 API dual de detalle de organización
   RF: RF-005, RF-013 | Depende de: T-006 | Archivos: 3
   Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/urls.py`, `apps/companies/tests/test_companies_api.py`
   Hecho cuando: `GET /api/browser/v1/companies/{id}` devuelve nombre, propiedades y miembros con rol, y `404` para no miembros o ids inexistentes (igual en `app/v1`); `pytest apps/companies` en verde.
