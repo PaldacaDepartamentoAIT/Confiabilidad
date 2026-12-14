@@ -16,13 +16,13 @@ Estado: aprobado
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Norte"` crea la empresa con su membresía owner y `python manage.py company show --id <id>` imprime nombre y miembros; `pytest apps/companies` en verde (incluida la regresión de `test_companies.py`).
 
-- [ ] T-004 `CompanyProperty` con validación por tipo y creación con propiedades
+- [x] T-004 `CompanyProperty` con validación por tipo y creación con propiedades
   RF: RF-009, RF-011 | Depende de: T-002 | Archivos: 4
   Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0003_company_property.py`, `apps/companies/services.py`, `apps/companies/tests/test_properties.py`
   Hecho cuando: `pytest apps/companies/tests/test_properties.py` pasa la matriz de validación (texto/correo ≤ 500, entero de 32 bits sin booleanos, decimal finito, correo válido, URL absoluta http/https incluido rechazo de `javascript:`, nombre de propiedad vacío o duplicado) y la creación con una propiedad inválida no persiste nada.
   Excepción: la migración generada acompaña al modelo y al servicio que la consumen; separarla dejaría el esquema sin sincronizar dentro de la misma tarea.
 
-- [ ] T-005 CLI `company` con `--property` y `show` con propiedades
+- [x] T-005 CLI `company` con `--property` y `show` con propiedades
   RF: RF-009, RF-011, RF-013 | Depende de: T-004 | Archivos: 2
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` crea la empresa con dos propiedades y `python manage.py company show --id <id>` las imprime con su tipo y valor; un valor inválido devuelve `CommandError` sin crear nada.
@@ -101,7 +101,8 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: `python manage.py company show --id <id>` imprime el nombre y los miembros con su rol.
 
 - E-02 Propiedades dinámicas en dominio y CLI
-  Tareas: T-004, T-005 | Líneas estimadas: 380 | Rama: feat/organizaciones-propiedades-cli
+  Tareas: T-004, T-005 | Líneas reales: 490 | Rama: feat/organizaciones-propiedades-cli
+  Excepción: mide 490 líneas (≤ 500) porque T-004 (modelo `CompanyProperty`, migración, validador de 5 tipos y matriz de tests) sin T-005 (CLI `--property` y `show`) no tiene verificación real en consola y rompería el corte vertical.
   Resumen: specs/organizaciones/entregas/E-02-propiedades-cli/resumen.md
   Cómo probarlo: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` y `company show --id <id>` las lista; un valor inválido (p. ej. `web:link:javascript:alert(1)`) se rechaza sin crear nada.
 

@@ -59,3 +59,58 @@ def test_list_by_email_shows_member_companies_with_role() -> None:
 def test_show_unknown_company_fails() -> None:
     with pytest.raises(CommandError, match="Unknown company id"):
         _run("show", "--id", "999")
+
+
+@pytest.mark.django_db
+def test_create_with_properties_and_show_prints_them() -> None:
+    owner = make_user(email="owner@example.com")
+
+    _run(
+        "create",
+        "--email",
+        owner.email,
+        "--name",
+        "Planta Sur",
+        "--property",
+        "ubicacion:string:Valencia",
+        "--property",
+        "empleados:int:25",
+        "--property",
+        "web:link:https://planta.example.com",
+    )
+    company = Company.objects.get(owner=owner)
+
+    shown = _run("show", "--id", str(company.pk))
+    assert "name=Planta Sur" in shown
+    assert "ubicacion (string)=Valencia" in shown
+    assert "empleados (int)=25" in shown
+    assert "web (link)=https://planta.example.com" in shown
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "bad_property",
+    [
+        "sin_formato",
+        "empleados:int:veinticinco",
+        "capacidad:float:abc",
+        "web:link:javascript:alert(1)",
+    ],
+)
+def test_create_with_invalid_property_fails_without_creating(bad_property: str) -> None:
+    owner = make_user(email="owner@example.com")
+
+    with pytest.raises(CommandError):
+        _run(
+            "create",
+            "--email",
+            owner.email,
+            "--name",
+            "Planta Fallida",
+            "--property",
+            "ubicacion:string:Valencia",
+            "--property",
+            bad_property,
+        )
+
+    assert not Company.objects.exists()
