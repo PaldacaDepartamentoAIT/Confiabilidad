@@ -101,7 +101,8 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: `python manage.py company show --id <id>` imprime el nombre y los miembros con su rol.
 
 - E-02 Propiedades dinámicas en dominio y CLI
-  Tareas: T-004, T-005 | Líneas estimadas: 380 | Rama: feat/organizaciones-propiedades-cli
+  Tareas: T-004, T-005 | Líneas reales: 490 | Rama: feat/organizaciones-propiedades-cli
+  Excepción: mide 490 líneas (≤ 500) porque T-004 (modelo `CompanyProperty`, migración, validador de 5 tipos y matriz de tests) sin T-005 (CLI `--property` y `show`) no tiene verificación real en consola y rompería el corte vertical.
   Resumen: specs/organizaciones/entregas/E-02-propiedades-cli/resumen.md
   Cómo probarlo: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` y `company show --id <id>` las lista; un valor inválido (p. ej. `web:link:javascript:alert(1)`) se rechaza sin crear nada.
 
