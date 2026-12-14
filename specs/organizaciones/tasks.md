@@ -11,7 +11,7 @@ Estado: aprobado
   Archivos previstos: `apps/companies/services.py`, `apps/companies/tests/test_services.py`
   Hecho cuando: `pytest apps/companies/tests/test_services.py` pasa: `create_company` crea empresa + membresía owner en una transacción, `list_companies` devuelve solo las del usuario ordenadas por nombre, `get_company_detail` incluye propiedades y miembros (owner primero) y devuelve `None` para no miembros, `is_member` valida el vínculo.
 
-- [~] T-003 CLI `company` create/list/show sobre el servicio (create/list en E-01; show en E-01b)
+- [x] T-003 CLI `company` create/list/show sobre el servicio (create/list en E-01; show en E-01b)
   RF: RF-008, RF-012, RF-013 | Depende de: T-002 | Archivos: 2
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Norte"` crea la empresa con su membresía owner y `python manage.py company show --id <id>` imprime nombre y miembros; `pytest apps/companies` en verde (incluida la regresión de `test_companies.py`).

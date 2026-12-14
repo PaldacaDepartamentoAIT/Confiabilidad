@@ -3,7 +3,12 @@ from django.core.exceptions import ValidationError
 
 from apps.accounts.tests.factories import make_user
 from apps.companies.models import Company, CompanyMembership
-from apps.companies.services import create_company, is_member, list_companies
+from apps.companies.services import (
+    create_company,
+    get_company_detail,
+    is_member,
+    list_companies,
+)
 
 
 @pytest.mark.django_db
@@ -44,6 +49,32 @@ def test_list_companies_returns_only_member_companies_sorted() -> None:
 
     assert [item.company for item in items] == [first, duplicate, second]
     assert all(item.role == CompanyMembership.Role.OWNER for item in items)
+
+
+@pytest.mark.django_db
+def test_get_company_detail_lists_owner_first() -> None:
+    owner = make_user()
+    member = make_user()
+    company = create_company(owner, name="Planta")
+    CompanyMembership.objects.create(
+        company=company, user=member, role=CompanyMembership.Role.MEMBER
+    )
+
+    detail = get_company_detail(owner, company.pk)
+
+    assert detail is not None
+    assert detail.company == company
+    assert [m.user for m in detail.members] == [owner, member]
+
+
+@pytest.mark.django_db
+def test_get_company_detail_returns_none_for_non_member_or_missing() -> None:
+    owner = make_user()
+    stranger = make_user()
+    company = create_company(owner, name="Planta")
+
+    assert get_company_detail(stranger, company.pk) is None
+    assert get_company_detail(owner, company.pk + 1000) is None
 
 
 @pytest.mark.django_db

@@ -15,13 +15,17 @@ def _run(*args: str) -> str:
 
 
 @pytest.mark.django_db
-def test_create_adds_owner_membership() -> None:
+def test_create_adds_owner_membership_and_show_prints_members() -> None:
     owner = make_user(email="owner@example.com")
 
     output = _run("create", "--email", owner.email, "--name", "Planta Norte")
     company = Company.objects.get(owner=owner)
     assert f"id={company.pk}" in output
     assert company.memberships.get().role == CompanyMembership.Role.OWNER
+
+    shown = _run("show", "--id", str(company.pk))
+    assert "name=Planta Norte" in shown
+    assert "owner@example.com role=owner" in shown
 
 
 @pytest.mark.django_db
@@ -49,3 +53,9 @@ def test_list_by_email_shows_member_companies_with_role() -> None:
     assert "name=Alfa role=owner" in lines[0]
     assert "name=Beta role=owner" in lines[1]
     assert _run("list", "--email", "nobody@example.com").strip() == "none"
+
+
+@pytest.mark.django_db
+def test_show_unknown_company_fails() -> None:
+    with pytest.raises(CommandError, match="Unknown company id"):
+        _run("show", "--id", "999")

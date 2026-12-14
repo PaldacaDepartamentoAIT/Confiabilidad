@@ -1,7 +1,9 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Lower
 
 from apps.companies.models import Company, CompanyMembership
@@ -11,6 +13,12 @@ from apps.companies.models import Company, CompanyMembership
 class CompanyListItem:
     company: Company
     role: str
+
+
+@dataclass(frozen=True)
+class CompanyDetail:
+    company: Company
+    members: Sequence[CompanyMembership]
 
 
 @transaction.atomic
@@ -27,6 +35,24 @@ def list_companies(user: Any) -> list[CompanyListItem]:
         .order_by(Lower("company__name"), "company_id")
     )
     return [CompanyListItem(company=m.company, role=m.role) for m in memberships]
+
+
+def get_company_detail(user: Any, company_id: int) -> CompanyDetail | None:
+    if not is_member(user, company_id):
+        return None
+    company = Company.objects.get(pk=company_id)
+    members = list(
+        company.memberships.select_related("user")
+        .annotate(
+            is_owner=Case(
+                When(role=CompanyMembership.Role.OWNER, then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("is_owner", "created_at", "id")
+    )
+    return CompanyDetail(company=company, members=members)
 
 
 def is_member(user: Any, company_id: int) -> bool:
