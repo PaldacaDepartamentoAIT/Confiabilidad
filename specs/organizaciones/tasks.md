@@ -38,13 +38,13 @@ Estado: aprobado
   Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/urls.py`, `apps/companies/tests/test_companies_api.py`
   Hecho cuando: `GET /api/browser/v1/companies/{id}` devuelve nombre, propiedades y miembros con rol, y `404` para no miembros o ids inexistentes (igual en `app/v1`); `pytest apps/companies` en verde.
 
-- [ ] T-008 Cliente API, almacenamiento de activa y `CompaniesProvider`
+- [x] T-008 Cliente API, almacenamiento de activa y `CompaniesProvider`
   RF: RF-004, RF-005, RF-007, RF-012 | Depende de: T-006, T-007 | Archivos: 4
   Archivos previstos: `frontend/src/api/companies.ts`, `frontend/src/companies/activeCompanyStorage.ts`, `frontend/src/companies/CompaniesProvider.tsx`, `frontend/src/companies/CompaniesProvider.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa los tests del provider: carga la lista con sesión, restaura el id de `localStorage`, lo descarta sin error si no está entre las membresías, `activate` solo persiste al cambiar y `created` inserta y activa la nueva.
   Excepción: cliente, almacenamiento y contexto forman el andamiaje mínimo del estado de activa y se verifican juntos en un mismo test de provider.
 
-- [ ] T-009 Textos i18n de la feature en `es`, `en` y `pt-BR`
+- [x] T-009 Textos i18n de la feature en `es`, `en` y `pt-BR`
   RF: apoyo transversal (textos de RF-001 a RF-016) | Depende de: — | Archivos: 3
   Archivos previstos: `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
   Hecho cuando: `pnpm --filter frontend test` pasa (incluidos `keys.test.ts` y `locales.test.ts` con las claves `companies.*` de menú, creación, detalle, validaciones y confirmación en los tres idiomas).
@@ -122,11 +122,21 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Resumen: specs/organizaciones/entregas/E-04-api-detalle/resumen.md
   Cómo probarlo: `http GET :8000/api/browser/v1/companies/<id>` devuelve nombre, propiedades y miembros con rol; con otro usuario devuelve 404.
 
-- E-05 Crear organización desde la interfaz y ver su detalle (recorrido crear → activa → detalle)
-  Tareas: T-008, T-009, T-010, T-011 | Líneas estimadas: 480 | Rama: feat/organizaciones-crear-ui
+- E-05 Base de estado, cliente API e i18n de organizaciones
+  Tareas: T-008, T-009 | Líneas reales: 386 | Rama: feat/organizaciones-crear-ui
+  División: al implementarse E-05 completa medía 1067 líneas; se divide en E-05 (base de estado, API e i18n), E-05b (formulario de creación `/companies/new`) y E-05c (página de detalle `/company`).
   Resumen: specs/organizaciones/entregas/E-05-crear-ui/resumen.md
-  Cómo probarlo: en el navegador, entrar en `/companies/new`, crear una organización con nombre y comprobar que se abre `/company` con su nombre, avatar y miembros; recargar y seguir viéndola; sin activa, `/company` muestra el estado vacío.
-  Excepción: dividir la entrega dejaría la primera interfaz sin el recorrido completo crear → activa → detalle (formulario sin destino o detalle sin forma de activar), rompiendo el corte vertical exigido en `AGENTS.md`.
+  Cómo probarlo: `pnpm --filter frontend test src/companies/CompaniesProvider.test.tsx src/i18n/locales/locales.test.ts src/i18n/keys.test.ts`.
+
+- E-05b Formulario de creación de organización (`/companies/new`)
+  Tareas: T-010 | Rama: feat/organizaciones-form-crear-ui
+  Resumen: specs/organizaciones/entregas/E-05b-form-crear-ui/resumen.md
+  Cómo probarlo: en el navegador, abrir `/companies/new`, validar nombre vacío / > 100 caracteres, crear una organización y comprobar la petición `POST` 201 y `confiabilidad.activeCompanyId` en `localStorage`.
+
+- E-05c Página de detalle de organización activa (`/company`)
+  Tareas: T-011 | Rama: feat/organizaciones-detalle-ui
+  Resumen: specs/organizaciones/entregas/E-05c-detalle-ui/resumen.md
+  Cómo probarlo: en el navegador, abrir `/company` con una activa (muestra nombre, avatar y miembros) y sin activa (muestra el estado vacío con acción de crear).
 
 - E-06 Propiedades dinámicas en el formulario de creación
   Tareas: T-012 | Líneas estimadas: 350 | Rama: feat/organizaciones-propiedades-ui
