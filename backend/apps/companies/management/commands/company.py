@@ -7,7 +7,31 @@ from django.utils.translation import gettext as _
 from apps.accounts.management.console import format_validation_error
 from apps.accounts.models import User
 from apps.companies.models import Company
-from apps.companies.services import create_company, get_company_detail, list_companies
+from apps.companies.services import (
+    PropertyInput,
+    create_company,
+    get_company_detail,
+    list_companies,
+)
+
+
+def _parse_property(raw: str) -> PropertyInput:
+    parts = raw.split(":", 2)
+    if len(parts) != 3:
+        raise CommandError(_("Invalid property format. Use name:type:value."))
+    name, prop_type, raw_value = parts
+    value: Any = raw_value
+    if prop_type == "int":
+        try:
+            value = int(raw_value)
+        except ValueError as error:
+            raise CommandError(_("Enter a valid integer.")) from error
+    elif prop_type == "float":
+        try:
+            value = float(raw_value)
+        except ValueError as error:
+            raise CommandError(_("Enter a valid decimal number.")) from error
+    return PropertyInput(name=name, type=prop_type, value=value)
 
 
 class Command(BaseCommand):
@@ -19,6 +43,13 @@ class Command(BaseCommand):
         create_parser = actions.add_parser("create", help="Create a preliminary company.")
         create_parser.add_argument("--email", required=True)
         create_parser.add_argument("--name", required=True)
+        create_parser.add_argument(
+            "--property",
+            action="append",
+            default=[],
+            dest="properties",
+            help="Dynamic property in name:type:value format.",
+        )
 
         list_parser = actions.add_parser("list", help="List companies, optionally by owner.")
         list_parser.add_argument("--email", default="")
@@ -38,8 +69,9 @@ class Command(BaseCommand):
         owner = User.active.filter(email__iexact=email).first()
         if owner is None:
             raise CommandError(_("Unknown or inactive account: %(email)s") % {"email": email})
+        properties = [_parse_property(str(item)) for item in options["properties"]]
         try:
-            company = create_company(owner, name=str(options["name"]))
+            company = create_company(owner, name=str(options["name"]), properties=properties)
         except ValidationError as error:
             raise CommandError(format_validation_error(error)) from error
         self.stdout.write(f"id={company.pk} name={company.name} owner={owner.email}")
@@ -67,6 +99,12 @@ class Command(BaseCommand):
         detail = get_company_detail(company.owner, company.pk)
         assert detail is not None
         self.stdout.write(f"id={company.pk} name={company.name}")
+        self.stdout.write("properties:")
+        if not detail.properties:
+            self.stdout.write("  none")
+        else:
+            for prop in detail.properties:
+                self.stdout.write(f"  {prop.name} ({prop.type})={prop.value}")
         self.stdout.write("members:")
         for member in detail.members:
             self.stdout.write(f"  {member.user.email} role={member.role}")

@@ -22,7 +22,7 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_properties.py` pasa la matriz de validación (texto/correo ≤ 500, entero de 32 bits sin booleanos, decimal finito, correo válido, URL absoluta http/https incluido rechazo de `javascript:`, nombre de propiedad vacío o duplicado) y la creación con una propiedad inválida no persiste nada.
   Excepción: la migración generada acompaña al modelo y al servicio que la consumen; separarla dejaría el esquema sin sincronizar dentro de la misma tarea.
 
-- [ ] T-005 CLI `company` con `--property` y `show` con propiedades
+- [x] T-005 CLI `company` con `--property` y `show` con propiedades
   RF: RF-009, RF-011, RF-013 | Depende de: T-004 | Archivos: 2
   Archivos previstos: `apps/companies/management/commands/company.py`, `apps/companies/tests/test_company_cli.py`
   Hecho cuando: `python manage.py company create --email <email> --name "Planta Sur" --property "ubicacion:string:Valencia" --property "empleados:int:25"` crea la empresa con dos propiedades y `python manage.py company show --id <id>` las imprime con su tipo y valor; un valor inválido devuelve `CommandError` sin crear nada.
