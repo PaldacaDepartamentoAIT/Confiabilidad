@@ -49,8 +49,8 @@ class AppCompaniesView(APIView):
         validated = validate_company_create_payload(body, language)
         if isinstance(validated, dict):
             return Response({"errors": validated}, status=status.HTTP_400_BAD_REQUEST)
-        name, properties = validated
-        company = create_company(user, name=name, properties=properties)
+        name, description = validated
+        company = create_company(user, name=name, description=description)
         detail = get_company_detail(user, company.pk)
         assert detail is not None
         return Response(serialize_company_detail(detail), status=status.HTTP_201_CREATED)

@@ -7,7 +7,7 @@ Validación: estricta
 
 Los usuarios necesitan crear empresas (organizaciones) para trabajar colectivamente con otros
 usuarios. Esta feature cubre el primer ciclo de vida visible: crear una organización con su nombre
-y propiedades dinámicas escalares, elegir cuál es la organización activa desde el menú de usuario
+y una descripción en Markdown, elegir cuál es la organización activa desde el menú de usuario
 y consultar los datos de la organización activa en su propia página.
 
 ## Requisitos funcionales
@@ -50,32 +50,26 @@ El sistema deberá permitir crear una organización con un nombre obligatorio de
 (tras eliminar espacios al inicio y al final), y deberá permitir nombres duplicados entre
 organizaciones.
 
-### RF-009 Propiedades dinámicas en la creación
-El sistema deberá permitir añadir y quitar propiedades dinámicas en el formulario de creación,
-cada una con nombre, tipo y valor, siendo los tipos disponibles: texto, entero, decimal, correo y
-vínculo.
+### RF-009 Propiedades dinámicas en la creación (OBSOLETO)
+Reemplazado por RF-017 y RF-018 en el cambio de alcance del 2026-12-17.
 
 ### RF-010 Validación del nombre
 Si el nombre de la organización está vacío o supera los 100 caracteres, entonces el sistema
 deberá rechazar la creación e indicar el error en el formulario.
 
-### RF-011 Validación de propiedades dinámicas
-Si el nombre de una propiedad está vacío o duplicado dentro de la misma organización, o su valor
-está vacío o no es válido para su tipo, entonces el sistema deberá rechazar la creación e indicar
-la propiedad y el error correspondiente. Se consideran valores válidos: texto de hasta 500
-caracteres; entero en el rango de 32 bits con signo (−2 147 483 648 a 2 147 483 647); decimal de
-doble precisión; correo de hasta 500 caracteres con formato de correo válido; y vínculo con
-formato de URL absoluta cuyo esquema sea http o https.
+### RF-011 Validación de propiedades dinámicas (OBSOLETO)
+Reemplazado por RF-019 en el cambio de alcance del 2026-12-17.
 
 ### RF-012 Confirmación de la creación
 Cuando el usuario confirme la creación con datos válidos, el sistema deberá crear la organización
-con sus propiedades, asignar al creador como owner (dueño) y único miembro inicial, establecerla
+con su descripción, asignar al creador como owner (dueño) y único miembro inicial, establecerla
 como organización activa y mostrar su página de detalle.
 
 ### RF-013 Página de detalle de la organización
 El sistema deberá mostrar en la página de detalle de la organización activa su nombre, un avatar
-con sus iniciales, la lista de sus propiedades dinámicas (nombre, tipo y valor) y la lista de sus
-miembros con nombre, correo y rol.
+con sus iniciales, su descripción renderizada desde Markdown (cuando exista) y la lista de sus
+miembros con nombre, correo y rol. El renderizado no interpretará HTML crudo y solo admitirá
+vínculos con esquema http, https o mailto.
 
 ### RF-014 Acceso a la página sin organización activa
 Si el usuario accede a la página de detalle sin tener una organización activa, entonces el sistema
@@ -90,11 +84,29 @@ Si el usuario intenta cambiar de organización o navegar fuera del formulario de
 introducido datos sin confirmar, entonces el sistema deberá solicitar confirmación antes de
 descartarlos.
 
+### RF-017 Descripción de la organización
+El sistema deberá permitir asociar a la organización una descripción opcional en formato Markdown
+(`.md`) de hasta 5 000 caracteres.
+
+### RF-018 Editor de descripción con modo renderizado y modo Markdown
+El formulario de creación deberá incluir un editor para la descripción con:
+- barra de herramientas con botones para insertar 4 tipos de título (H1 a H4), negritas, cursivas,
+  listas y vínculos;
+- modo **Renderizado** (activo inicialmente), donde lo que se escribe, se formatea o se pega se
+  muestra en vivo con el estilo final, y un botón **M** para cambiar al modo Markdown;
+- modo **Markdown**, donde todo el contenido se muestra y edita como código `.md` en bruto, y un
+  botón **R** para volver al modo Renderizado;
+- soporte para pegar texto `.md` directamente en el editor en ambos modos manteniendo el formato.
+
+### RF-019 Validación de la descripción
+Si la descripción supera los 5 000 caracteres (en código Markdown), entonces el sistema deberá
+rechazar la creación e indicar el error en el campo correspondiente.
+
 ## Supuestos
 
-- S-01 No se establece límite de organizaciones por usuario ni de número de propiedades escalares
-  por organización; la cuota de 50 MB de la documentación se aplicará cuando existan propiedades
-  de tipo imagen o archivo.
+- S-01 No se establece límite de organizaciones por usuario; el límite de la descripción en
+  Markdown queda fijado en 5 000 caracteres y la cuota de 50 MB de la documentación aplicará cuando
+  existan propiedades con archivos adjuntos o imágenes.
 - S-02 La organización activa se guarda por navegador/dispositivo; no se sincroniza entre
   dispositivos del mismo usuario.
 - S-03 Los textos de la interfaz seguirán el idioma y las convenciones visuales existentes en la
@@ -105,9 +117,10 @@ descartarlos.
 - Invitar usuarios y cualquier gestión de miembros (añadir, quitar, cambiar roles) más allá del
   owner inicial.
 - Seguidores y cualquier métrica social.
-- Edición del nombre o de las propiedades de una organización ya creada.
+- Edición del nombre o de la descripción de una organización ya creada.
 - Eliminación de organizaciones (borrado lógico, suspensión y reactivación).
-- Propiedades dinámicas de tipo mapa, imagen y archivo descargable, y la cuota de 50 MB.
+- Propiedades dinámicas (escalares, mapa, imagen, archivo descargable) y subida de adjuntos en el
+  editor Markdown.
 - Subida de logo o avatar de la organización.
 - Panel de selección de empresas bloqueante para usuarios sin organización activa.
 - Recursos asociados a una empresa (activos, taxonomía, etc.) y la comprobación de vínculo en
@@ -117,10 +130,12 @@ descartarlos.
 ## Criterios de finalización
 
 - Se puede recorrer desde la interfaz el proceso completo: abrir el menú de usuario, crear una
-  organización con propiedades dinámicas, ver su página de detalle, crear otra, cambiar la activa
-  desde el submenú y volver a consultar la activa.
+  organización con descripción en Markdown (alternando entre modo Renderizado y modo Markdown con
+  los botones M/R, usando los botones de formato o pegando `.md`), ver su página de detalle con el
+  Markdown renderizado, crear otra, cambiar la activa desde el submenú y volver a consultar la
+  activa.
 - La organización activa se mantiene tras recargar la aplicación.
-- Las validaciones de nombre y propiedades muestran sus errores correspondientes.
+- Las validaciones de nombre y descripción muestran sus errores correspondientes.
 - Un usuario sin organizaciones ve el estado vacío y puede seguir usando la aplicación.
 - Cada requisito funcional cuenta con pruebas automatizadas que lo verifican.
 - Los comportamientos de backend de esta feature se pueden ejercitar sin frontend mediante
@@ -133,3 +148,6 @@ descartarlos.
   valores por tipo, activa inválida se descarta, clic en la activa navega a su detalle, acción de
   consulta oculta sin activa, confirmación al abandonar el formulario y criterio P-03 — RF:
   RF-004, RF-005, RF-007, RF-011, RF-013, RF-015, RF-016 — Estado: clarificado
+- 2026-12-17 — Cambio de alcance (`sdd-cambio`): se sustituyen las propiedades dinámicas (RF-009 y
+  RF-011 marcados como OBSOLETO) por una descripción opcional en Markdown (RF-017, RF-018, RF-019)
+  con editor dual Renderizado/Markdown (botones M y R) y renderizado en detalle — Estado: aprobada
