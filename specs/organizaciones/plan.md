@@ -5,21 +5,20 @@ Estado: aprobado
 
 ### M-01 Modelos y servicio de dominio de organizaciones (`backend/apps/companies/models.py`, `services.py` (nuevo), `migrations/`)
 Responsabilidad:
-- Extender el modelo preliminar `Company` (nombre pasa de 150 a 100 caracteres, se conserva
-  `owner` con `PROTECT` y el guardado con `strip` + `full_clean`) y añadir `CompanyMembership`
-  (empresa, usuario, rol, `created_at`; único `(company, user)`) y `CompanyProperty` (empresa,
-  nombre, tipo, valor, `created_at`; único `(company, name)`, orden por `id`).
+- Extender el modelo `Company` (`name` a 100 caracteres, `description` `TextField` opcional con
+  valor por defecto `""`, se conserva `owner` con `PROTECT` y el guardado con `strip` +
+  `full_clean`) y `CompanyMembership` (empresa, usuario, rol, `created_at`; único
+  `(company, user)`). Retirar la tabla `CompanyProperty` introducida previamente mediante
+  migración.
 - Migración de datos que crea la membresía `owner` de cada `Company` ya existente.
-- Servicio `create_company(user, *, name, properties)`: valida nombre y propiedades, y crea en una
-  única transacción la empresa, la membresía `owner` del creador y sus propiedades (todo o nada).
+- Servicio `create_company(user, *, name, description="")`: valida nombre y descripción
+  (`validate_description`: texto ≤ 5 000 caracteres tras `strip`), y crea en una única
+  transacción la empresa y la membresía `owner`.
 - Servicios `list_companies(user)` (empresas donde el usuario es miembro, con su rol, ordenadas por
   nombre sin distinguir mayúsculas y por `id`), `get_company_detail(user, company_id)` (empresa con
-  propiedades y miembros; `None` si no existe o el usuario no es miembro) y
+  su descripción y miembros; `None` si no existe o el usuario no es miembro) y
   `is_member(user, company_id)` para la restauración de la activa.
-- Validador de valores por tipo (`validate_property_value`): texto ≤ 500 caracteres; entero de 32
-  bits con signo rechazando booleanos; decimal de doble precisión finito (sin `NaN`/`Infinity`);
-  correo ≤ 500 con `validate_email`; vínculo URL absoluta con esquema `http`/`https`.
-RF: RF-005, RF-008, RF-009, RF-010, RF-011, RF-012, RF-013
+RF: RF-005, RF-008, RF-010, RF-012, RF-013, RF-017, RF-019
 
 ### M-02 API REST de organizaciones (`backend/apps/companies/api/` (nuevo: `views.py`, `serializers.py`, `urls.py`, `messages.py`), `config/urls.py`)
 Responsabilidad:
@@ -28,30 +27,29 @@ Responsabilidad:
   con `_require_auth(..., require_terms=True)`, CSRF con `_BrowserCsrfMixin` en `browser` y
   `X-Session-Token` en `app`; sin endpoints de edición ni borrado.
 - `GET companies` devuelve `{"companies": [{id, name, role}]}` solo con las del usuario.
-- `POST companies` acepta `{name, properties: [{name, type, value}]}` (propiedades opcional,
-  claves desconocidas rechazadas con `unknown_field`), devuelve `201` con el detalle completo;
-  errores `400` por campo con claves `name` y `properties.<índice>.<campo>` y códigos estables.
-- `GET companies/{id}` devuelve `{id, name, properties: [...], members: [{name, email, role}]}`
+- `POST companies` acepta `{name, description}` (`description` opcional en Markdown, por defecto
+  `""`; claves desconocidas rechazadas con `unknown_field`), devuelve `201` con el detalle
+  completo; errores `400` por campo con claves `name` y `description` (`description_too_long`).
+- `GET companies/{id}` devuelve `{id, name, description, members: [{name, email, role}]}`
   (owner primero, resto por nombre), o `404` si no existe o el usuario no es miembro (no revela
   la existencia de empresas ajenas).
 - Catálogo `messages.py` propio con textos en `es`, `pt-BR` y `en` para los códigos nuevos
-  (`duplicate_property_name`, `invalid_int`, `int_out_of_range`, `invalid_float`, `invalid_email`,
-  `invalid_url`, `url_scheme_not_allowed`, `value_too_long`, `unknown_property_type`,
-  `unknown_field`, etc.), reutilizando los genéricos de `accounts` cuando aplique.
-RF: RF-002, RF-003, RF-005, RF-008, RF-010, RF-011, RF-012, RF-013
+  (`name_too_long`, `description_too_long`), reutilizando los genéricos de `accounts` cuando
+  aplique.
+RF: RF-002, RF-003, RF-005, RF-008, RF-010, RF-012, RF-013, RF-017, RF-019
 
 ### M-03 Comando CLI `company` (`backend/apps/companies/management/commands/company.py`)
 Responsabilidad:
 - Mantener `create`, `list` y `delete` actuales; `create` pasa a usar el servicio (crea también la
-  membresía owner) y admite `--property "nombre:tipo:valor"` repetible; nuevo subcomando
-  `show --id` que imprime nombre, propiedades (nombre, tipo, valor) y miembros (nombre, correo,
-  rol) para verificar el detalle sin frontend (P-03).
-RF: RF-008, RF-009, RF-010, RF-011, RF-012, RF-013
+  membresía owner) y admite `--description` opcional; `show --id` imprime nombre, descripción y
+  miembros (correo y rol) para verificar el detalle sin frontend (P-03).
+RF: RF-008, RF-010, RF-012, RF-013, RF-017, RF-019
 
 ### M-04 Cliente API y estado de organización activa (`frontend/src/api/companies.ts`, `frontend/src/companies/CompaniesProvider.tsx`, `frontend/src/companies/activeCompanyStorage.ts`)
 Responsabilidad:
 - `api/companies.ts`: `listCompanies`, `createCompany` y `getCompany` sobre `ApiClient`
-  (`companies`, `companies/{id}`), con tipos `CompanySummary`, `CompanyDetail`, `PropertyInput`.
+  (`companies`, `companies/{id}`), con tipos `CompanySummary`, `CompanyDetail`,
+  `CompanyCreatePayload`.
 - `activeCompanyStorage.ts`: leer/guardar/descartar el id activo en `localStorage`
   (clave `confiabilidad.activeCompanyId`), tolerante a almacenamiento no disponible.
 - `CompaniesProvider` (contexto React para las pantallas privadas, análogo a `UserProvider`):
@@ -74,39 +72,39 @@ Responsabilidad:
   «Create organization» navega a `/companies/new`; «View active organization» a `/company`.
 RF: RF-001, RF-002, RF-003, RF-004, RF-006, RF-007
 
-### M-06 Páginas de creación y detalle, guarda de navegación e i18n (`frontend/src/companies/CreateCompanyPage.tsx`, `CompanyPage.tsx`, `CompanyPages.css`, `frontend/src/routing/router.ts`, `frontend/src/App.tsx`, `frontend/src/i18n/locales/{es,en,pt-BR}.ts`)
+### M-06 Páginas de creación y detalle, editor Markdown, guarda de navegación e i18n (`frontend/src/companies/`, `frontend/src/components/MarkdownEditor.tsx`, `markdownCodec.ts`, `MarkdownEditor.css`, `frontend/src/routing/router.ts`, `frontend/src/App.tsx`, `frontend/src/i18n/locales/{es,en,pt-BR}.ts`)
 Responsabilidad:
 - Rutas privadas `/companies/new` y `/company` dentro de `AppLayout` con los componentes del
   sistema de diseño y `docs/identidad-visual.md`; página de detalle única que siempre muestra la
   organización activa (sin rutas por id).
-- Creación: campo nombre y editor de propiedades (nombre, selector de tipo: texto, entero,
-  decimal, correo, vínculo; valor; botón quitar; «Add property»), validación local en blur y al
-  enviar con las mismas reglas del backend, errores de servidor por campo, y al éxito `created()`
-  + navegación a `/company`.
-- Detalle: nombre con avatar de iniciales, bloque de propiedades (nombre, tipo, valor; correos y
-  vínculos como enlaces) y bloque de miembros (nombre o correo, correo y rol); estado vacío con
-  acción de crear cuando no hay activa; si el detalle responde `404`, descartar la activa
-  guardada y mostrar el estado vacío.
-- Guarda de navegación en `router.ts` (registro de guardas consultadas por `navigate` y por
-  `popstate`) más `beforeunload`: con datos sin confirmar en el formulario se pide confirmación
-  antes de cambiar de organización o salir de la página.
+- Componente reutilizable `MarkdownEditor` con dos modos conmutables:
+  - barra superior con menú de 4 títulos (`H1` a `H4`), negrita, cursiva, lista, vínculo y botón
+    **`M`** (cuando está en modo Renderizado) / **`R`** (cuando está en modo Markdown);
+  - modo **Renderizado** (inicial): área `contentEditable` que renderiza en vivo el formato final
+    y convierte pegado `.md` a nodos seguros sin interpretar HTML crudo arbitrario;
+  - modo **Markdown**: `<textarea>` con el código `.md` en bruto, botones que insertan sintaxis `.md`
+    y pegado directo de `.md`.
+- Creación (`CreateCompanyPage`): campo `name` (1–100) y `MarkdownEditor` para `description`
+  (≤ 5 000 en `.md`), validación local en blur y al enviar, errores de servidor por campo y al
+  éxito `created()` + navegación a `/company`.
+- Detalle (`CompanyPage`): nombre con avatar de iniciales, bloque de descripción renderizado desde
+  Markdown con `react-markdown` (sin HTML crudo y solo vínculos `http`/`https`/`mailto`) cuando
+  exista descripción, y bloque de miembros (nombre, correo y rol); estado vacío con acción de
+  crear sin activa; descarte de activa ante `404`.
+- Guarda de navegación en `router.ts` más `beforeunload`: con datos sin confirmar en nombre o
+  descripción se pide confirmación antes de cambiar de organización o salir de la página.
 - Claves de traducción nuevas en `es`, `en` y `pt-BR`.
-RF: RF-004, RF-008, RF-009, RF-010, RF-011, RF-012, RF-013, RF-014, RF-015, RF-016
+RF: RF-004, RF-008, RF-010, RF-012, RF-013, RF-014, RF-015, RF-016, RF-017, RF-018, RF-019
 
 ## Modelo de datos
 
-- `Company` (existente, se extiende): `id`, `name` (`CharField`, máx. **100**, antes 150;
-  migración `AlterField`), `owner` (`FK User`, `PROTECT`, sin cambios), `created_at`.
-- `CompanyMembership` (nueva): `id`, `company` (`FK Company`, `CASCADE`,
-  `related_name="memberships"`), `user` (`FK User`, `CASCADE`,
-  `related_name="company_memberships"`), `role` (`CharField`, opciones `owner`, `admin`,
-  `member`; en esta feature solo se crea `owner`, el resto queda previsto para los roles de la
-  documentación), `created_at`. Restricción única `(company, user)`.
-- `CompanyProperty` (nueva): `id`, `company` (`FK Company`, `CASCADE`,
-  `related_name="properties"`), `name` (`CharField`, máx. 100), `type` (`CharField`, opciones
-  `string`, `int`, `float`, `email`, `link`), `value` (`JSONField`: texto para `string`/`email`/
-  `link`, número para `int`/`float`), `created_at`. Restricción única `(company, name)`;
-  ordenación por `id` (orden de creación).
+- `Company`: `id`, `name` (`CharField`, máx. **100**), `description` (`TextField`, `blank=True`,
+  `default=""`, máx. 5 000 caracteres validados en dominio), `owner` (`FK User`, `PROTECT`),
+  `created_at`.
+- `CompanyMembership`: `id`, `company` (`FK Company`, `CASCADE`, `related_name="memberships"`),
+  `user` (`FK User`, `CASCADE`, `related_name="company_memberships"`), `role` (`CharField`,
+  opciones `owner`, `admin`, `member`), `created_at`. Restricción única `(company, user)`.
+- `CompanyProperty` eliminada por migración en el cambio de alcance.
 - Invariante: toda empresa tiene exactamente una membresía `owner` y coincide con `Company.owner`;
   se establece en el servicio de creación y en la migración de datos para las empresas
   preliminares ya existentes.
@@ -133,23 +131,22 @@ Motivo: `owns_company(user)`, el borrado `PROTECT`, el admin, el CLI y varios te
 duplicación queda acotada al servicio de creación (la transferencia de ownership es una feature
 futura que deberá actualizar ambos).
 
-### D-03 Propiedades dinámicas como filas con `type` + `value` JSONField
-Elegida: Tabla `CompanyProperty` con una fila por propiedad, tipo declarado y valor tipado en
-`JSONField`; nombre de propiedad limitado a 100 caracteres como cota de almacenamiento.
-Descartada: Un único `JSONField` en `Company` con todas las propiedades, o columnas separadas por
-tipo (`value_text`, `value_int`, `value_float`…).
-Motivo: La unicidad `(company, name)` y el orden de creación salen de la base de datos, la
-validación por tipo es directa y añadir los tipos futuros (mapa, imagen, archivo) no exige
-rehacer el esquema. El blob único impediría esas restricciones; las columnas por tipo
-multiplican campos nulos y migraciones.
+### D-03 Propiedades dinámicas como filas con `type` + `value` JSONField (OBSOLETO)
+Sustituida por D-10 tras el cambio de alcance (RF-009/RF-011 marcados como OBSOLETO).
 
 ### D-04 Validación de valores en el servicio de dominio, no solo en la API
-Elegida: `validate_property_value` en `services.py`, usado por la API y por el CLI; los
-serializers validan forma del cuerpo y delegan el valor al servicio.
+Elegida: `validate_description` en `services.py`, usada por el modelo, la API y el CLI.
 Descartada: Validar solo en serializers de DRF.
 Motivo: El recorrido CLI (P-03) y cualquier otro punto de entrada aplican exactamente las mismas
-reglas (RF-011) sin duplicar código; la transacción del servicio garantiza que un valor inválido
-no deja empresa creada a medias.
+reglas (RF-019) sin duplicar código.
+
+### D-10 Descripción Markdown en `Company` y editor dual propio sin dependencias nuevas
+Elegida: Campo `description` en `Company` (`TextField` opcional hasta 5 000 caracteres); en
+frontend, `MarkdownEditor` dual (modo Renderizado con `contentEditable` + modo Markdown con
+`<textarea>` y botones `M`/`R`) apoyado en `react-markdown` ya instalado para el detalle.
+Descartada: Incorporar un editor externo (TipTap/Milkdown/Lexical) o mantener un blob JSON.
+Motivo: Evita añadir dependencias nuevas (P-01 / regla de dependencias) y cubre exactamente los 4
+títulos, negrita, cursiva, listas, vínculos, pegado `.md` y conmutador `M`/`R`.
 
 ### D-05 API dual sin estado de «activa» en el servidor
 Elegida: `GET`/`POST companies` y `GET companies/{id}` duales `browser`/`app`; la organización
@@ -200,33 +197,32 @@ inconsistentes entre CLI y API.
 - **Unitarios y de servicio (backend, `pytest`)** — `apps/companies/tests/test_models.py`,
   `test_services.py`:
   - Nombre: `strip`, vacío y > 100 rechazados, duplicados permitidos (RF-008, RF-010).
-  - Propiedades: matriz por tipo con valores válidos e inválidos; texto/correo > 500; entero fuera
-    de rango de 32 bits y booleanos rechazados; decimal `NaN`/`Infinity` rechazados; correo
-    inválido; vínculo sin esquema o con esquema distinto de `http`/`https` (incluido
-    `javascript:`); nombre de propiedad vacío o duplicado (RF-009, RF-011).
-  - Creación atómica (ante propiedad inválida no persiste nada), membresía owner creada e
-    invariante con `Company.owner`; migración de datos para empresas preliminares; listado solo
-    de membresías y detalle `None` para no miembros (RF-005, RF-012, RF-013).
-  - CLI: `create` con `--property`, `show`, y regresión de `create`/`list`/`delete` (P-03).
+  - Descripción: opcional (`""` por defecto), `strip`, > 5 000 caracteres rechazado (RF-017, RF-019).
+  - Creación atómica, membresía owner creada e invariante con `Company.owner`; migración de datos
+    para empresas preliminares y retirada de `CompanyProperty`; listado solo de membresías y
+    detalle `None` para no miembros (RF-005, RF-012, RF-013).
+  - CLI: `create` con `--description`, `show` con descripción y miembros, y regresión de
+    `create`/`list`/`delete` (P-03).
 - **Integración API (backend, `pytest`)** — `apps/companies/tests/test_companies_api.py`:
   - `GET`/`POST companies` y `GET companies/{id}` en `browser/v1` (cookie + CSRF) y `app/v1`
     (`X-Session-Token`); `401` sin sesión y `403 terms_required` sin términos; lista solo con las
-    propias; creación `201` con detalle y activación posterior verificable por `GET`;
-    validaciones `400` por campo (`name`, `properties.<índice>.<campo>`) con códigos e idiomas
-    `es`/`pt-BR`/`en`; claves desconocidas; detalle `404` para no miembros e ids inexistentes
-    (RF-002, RF-003, RF-005, RF-008, RF-010, RF-011, RF-012, RF-013).
+    propias; creación `201` con `description` y consulta `GET`; validaciones `400` por campo (`name`,
+    `description` con `description_too_long`) en `es`/`pt-BR`/`en`; claves desconocidas (incluida
+    `properties`); detalle `404` para no miembros e ids inexistentes (RF-002, RF-003, RF-005,
+    RF-008, RF-010, RF-012, RF-013, RF-017, RF-019).
 - **Unitarios y de componente (frontend, Vitest + Testing Library + axe)**:
   - `OrganizationsUserMenu` y `Menu`: entrada «Manage organization», submenú con lista, activa
     destacada, acciones, estado vacío, «View active organization» oculta sin activa, teclado y
     axe (RF-001, RF-002, RF-003, RF-006, RF-007).
   - `CompaniesProvider` y almacenamiento: restauración tras recarga, descarte de id inválido sin
     error, `activate` persistente solo al cambiar (RF-004, RF-005).
-  - `CreateCompanyPage`: añadir/quitar propiedades, validación local por tipo, errores de
-    servidor, éxito que activa y navega a `/company`, guarda de navegación con datos sin
-    confirmar (incluido cambio de organización y `beforeunload`) (RF-008 a RF-012, RF-016).
-  - `CompanyPage`: nombre, avatar de iniciales, propiedades y miembros con rol, enlaces de
-    correo/vínculo, estado vacío con acción de crear y descarte de activa ante `404`; detalle
-    siempre de la activa (RF-013, RF-014, RF-015).
+  - `MarkdownEditor` y `CreateCompanyPage`: botones H1–H4, negrita, cursiva, lista, vínculo;
+    conmutación `M` / `R` entre modo Renderizado y Markdown; pegado de `.md`; validación ≤ 5 000;
+    errores de servidor; éxito que activa y navega a `/company`; guarda de navegación con datos
+    sin confirmar (RF-008, RF-010, RF-012, RF-016, RF-017, RF-018, RF-019).
+  - `CompanyPage`: nombre, avatar de iniciales, descripción Markdown renderizada (sin HTML crudo,
+    solo enlaces seguros) y miembros con rol, estado vacío con acción de crear y descarte de
+    activa ante `404`; detalle siempre de la activa (RF-013, RF-014, RF-015).
   - Actualización de `App.test.tsx` con las rutas nuevas.
 - **Cobertura y mutación**: cobertura ≥ 80 % en el código nuevo (P-05) y test de mutación por
   tarea en `sdd-implementar` (validación estricta).
@@ -243,14 +239,17 @@ inconsistentes entre CLI y API.
 | RF-006 | M-05 | Frontend |
 | RF-007 | M-04, M-05 | Frontend |
 | RF-008 | M-01, M-02, M-03, M-06 | Unitario + Integración API + Frontend |
-| RF-009 | M-01, M-02, M-03, M-06 | Unitario + Integración API + Frontend |
+| RF-009 | OBSOLETO | — |
 | RF-010 | M-01, M-02, M-03, M-06 | Unitario + Integración API + Frontend |
-| RF-011 | M-01, M-02, M-03, M-06 | Unitario + Integración API + Frontend |
+| RF-011 | OBSOLETO | — |
 | RF-012 | M-01, M-02, M-03, M-04, M-06 | Unitario + Integración API + Frontend |
 | RF-013 | M-01, M-02, M-03, M-06 | Unitario + Integración API + Frontend |
 | RF-014 | M-06 | Frontend |
 | RF-015 | M-06 | Frontend (rutas) |
 | RF-016 | M-05, M-06 | Frontend |
+| RF-017 | M-01, M-02, M-03, M-06 | Unitario + Integración API + Frontend |
+| RF-018 | M-06 | Frontend (componente + axe) |
+| RF-019 | M-01, M-02, M-03, M-06 | Unitario + Integración API + Frontend |
 
 ## RF sin cobertura
 
