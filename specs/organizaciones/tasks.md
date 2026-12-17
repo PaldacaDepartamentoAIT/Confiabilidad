@@ -38,31 +38,32 @@ Estado: aprobado
   Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/urls.py`, `apps/companies/tests/test_companies_api.py`
   Hecho cuando: `GET /api/browser/v1/companies/{id}` devuelve nombre, propiedades y miembros con rol, y `404` para no miembros o ids inexistentes (igual en `app/v1`); `pytest apps/companies` en verde.
 
-- [x] T-008 Cliente API, almacenamiento de activa y `CompaniesProvider`
-  RF: RF-004, RF-005, RF-007, RF-012 | Depende de: T-006, T-007 | Archivos: 4
+- [ ] T-008 Cliente API, almacenamiento de activa y `CompaniesProvider`
+  RF: RF-004, RF-005, RF-007, RF-012 | Depende de: T-017 | Archivos: 4
   Archivos previstos: `frontend/src/api/companies.ts`, `frontend/src/companies/activeCompanyStorage.ts`, `frontend/src/companies/CompaniesProvider.tsx`, `frontend/src/companies/CompaniesProvider.test.tsx`
-  Hecho cuando: `pnpm --filter frontend test` pasa los tests del provider: carga la lista con sesión, restaura el id de `localStorage`, lo descarta sin error si no está entre las membresías, `activate` solo persiste al cambiar y `created` inserta y activa la nueva.
+  Hecho cuando: `pnpm --filter frontend test` pasa los tests del provider: carga la lista con sesión, restaura el id de `localStorage`, lo descarta sin error si no está entre las membresías, `activate` solo persiste al cambiar y `created` inserta y activa la nueva (con `description`).
   Excepción: cliente, almacenamiento y contexto forman el andamiaje mínimo del estado de activa y se verifican juntos en un mismo test de provider.
 
-- [x] T-009 Textos i18n de la feature en `es`, `en` y `pt-BR`
-  RF: apoyo transversal (textos de RF-001 a RF-016) | Depende de: — | Archivos: 3
+- [ ] T-009 Textos i18n de la feature en `es`, `en` y `pt-BR`
+  RF: apoyo transversal (textos de RF-001 a RF-019) | Depende de: — | Archivos: 3
   Archivos previstos: `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
-  Hecho cuando: `pnpm --filter frontend test` pasa (incluidos `keys.test.ts` y `locales.test.ts` con las claves `companies.*` de menú, creación, detalle, validaciones y confirmación en los tres idiomas).
+  Hecho cuando: `pnpm --filter frontend test` pasa (incluidos `keys.test.ts` y `locales.test.ts` con las claves `companies.*` de menú, creación, editor Markdown M/R, detalle, validaciones y confirmación en los tres idiomas).
 
-- [ ] T-010 Página de creación con nombre (sin editor de propiedades)
-  RF: RF-008, RF-010, RF-012 | Depende de: T-008, T-009 | Archivos: 3
+- [ ] T-010 Página de creación con nombre y descripción (sin editor dual aún)
+  RF: RF-008, RF-010, RF-012, RF-017, RF-019 | Depende de: T-008, T-009 | Archivos: 3
   Archivos previstos: `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CompanyPages.css`, `frontend/src/companies/CreateCompanyPage.test.tsx`
-  Hecho cuando: `pnpm --filter frontend test` pasa: valida nombre vacío y > 100 en blur y al enviar, mapea errores de servidor y al éxito llama a `created()` y navega a `/company`; `pnpm --filter frontend typecheck` y `pnpm lint` sin errores.
+  Hecho cuando: `pnpm --filter frontend test` pasa: valida nombre (1–100) y descripción (≤ 5 000) en blur y al enviar, mapea errores de servidor (`name`, `description`) y al éxito llama a `created()` y navega a `/company`; `pnpm --filter frontend typecheck` y `pnpm lint` sin errores.
 
 - [ ] T-011 Página de detalle de la organización activa y rutas privadas
-  RF: RF-012, RF-013, RF-014, RF-015 | Depende de: T-010 | Archivos: 3
+  RF: RF-012, RF-013, RF-014, RF-015, RF-017 | Depende de: T-010 | Archivos: 3
   Archivos previstos: `frontend/src/companies/CompanyPage.tsx`, `frontend/src/App.tsx`, `frontend/src/companies/CompanyPage.test.tsx`
-  Hecho cuando: `/companies/new` y `/company` funcionan dentro de `AppLayout`; `/company` muestra nombre, avatar de iniciales, propiedades y miembros con rol de la activa, estado vacío con acción de crear si no hay activa y descarte de la activa ante 404; `pnpm --filter frontend test` y `App.test.tsx` en verde.
+  Hecho cuando: `/companies/new` y `/company` funcionan dentro de `AppLayout`; `/company` muestra nombre, avatar de iniciales, descripción renderizada desde Markdown con `react-markdown` (sin HTML crudo, enlaces seguros) y miembros con rol de la activa, estado vacío con acción de crear si no hay activa y descarte de la activa ante 404; `pnpm --filter frontend test` y `App.test.tsx` en verde.
 
-- [ ] T-012 Editor de propiedades dinámicas en la creación con validación local
-  RF: RF-009, RF-011 | Depende de: T-011 | Archivos: 3
-  Archivos previstos: `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/companyValidation.ts`, `frontend/src/companies/CreateCompanyPage.test.tsx`
-  Hecho cuando: `pnpm --filter frontend test` pasa: añadir/quitar propiedades, selector con los cinco tipos, validación local por tipo (texto/correo ≤ 500, entero de 32 bits, decimal finito, correo, URL http/https, nombre vacío o duplicado) y errores de servidor por propiedad (`properties.<índice>.<campo>`); al crear con propiedades, `/company` las muestra.
+- [ ] T-012 Editor `MarkdownEditor` dual (Renderizado ↔ Markdown) en la creación
+  RF: RF-017, RF-018, RF-019 | Depende de: T-011 | Archivos: 5
+  Archivos previstos: `frontend/src/components/MarkdownEditor.tsx`, `frontend/src/components/markdownCodec.ts`, `frontend/src/components/MarkdownEditor.css`, `frontend/src/components/MarkdownEditor.test.tsx`, `frontend/src/companies/CreateCompanyPage.tsx`
+  Hecho cuando: `pnpm --filter frontend test` pasa: barra con 4 niveles de título (`H1`–`H4`), negrita, cursiva, lista y vínculo; botón `M` pasa a modo Markdown (`.md` plano) y botón `R` vuelve a modo Renderizado (renderiza en vivo); pegar `.md` funciona en ambos modos; validación ≤ 5 000 y chequeo axe; al crear con Markdown, `/company` lo renderiza.
+  Excepción: el editor reutilizable (componente, códec, estilos, tests) y su conexión en `CreateCompanyPage` forman un único bloque verificable en navegador.
 
 - [ ] T-013 Submenú opcional en el componente `Menu`
   RF: RF-001 | Depende de: — | Archivos: 3
@@ -84,6 +85,12 @@ Estado: aprobado
   RF: RF-016 | Depende de: T-012, T-015 | Archivos: 3
   Archivos previstos: `frontend/src/companies/useUnsavedChangesGuard.ts`, `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CreateCompanyPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: con datos sin confirmar se pide confirmación al navegar, al cambiar de organización desde el menú (vía guarda de `navigate`) y en `beforeunload`; sin datos o tras crear con éxito no se pide.
+
+- [x] T-017 Sustituir `CompanyProperty` por `Company.description` en dominio, CLI y API dual
+  RF: RF-012, RF-013, RF-017, RF-019 | Depende de: T-007 | Archivos: 10
+  Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0004_company_description_remove_property.py`, `apps/companies/services.py`, `apps/companies/management/commands/company.py`, `apps/companies/api/messages.py`, `apps/companies/api/serializers.py`, `apps/companies/api/views.py`, `apps/companies/tests/test_companies_api.py`, `apps/companies/tests/test_company_cli.py`, `apps/companies/tests/test_models.py`
+  Hecho cuando: `pytest apps/companies` pasa: `Company.description` opcional ≤ 5 000 caracteres, `CompanyProperty` eliminada, `company create --description` y `company show` funcionan, y `POST`/`GET /api/{browser,app}/v1/companies` aceptan y devuelven `description` rechazando > 5 000 con `description_too_long` y `properties` con `unknown_field`.
+  Excepción: cambio transversal acotado a la app `companies` para retirar el modelo anterior y alinear servicio, CLI, API y tests en una sola entrega coherente (`E-04b`).
 
 ## Entregas
 
@@ -122,26 +129,30 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Resumen: specs/organizaciones/entregas/E-04-api-detalle/resumen.md
   Cómo probarlo: `http GET :8000/api/browser/v1/companies/<id>` devuelve nombre, propiedades y miembros con rol; con otro usuario devuelve 404.
 
+- E-04b Sustitución de propiedades por descripción Markdown en backend
+  Tareas: T-017 | Rama: feat/organizaciones-descripcion-backend
+  Resumen: specs/organizaciones/entregas/E-04b-descripcion-backend/resumen.md
+  Cómo probarlo: `manage.py company create --email <email> --name "Planta Sur" --description "# Planta"` y `POST /api/app/v1/companies` con `description` devuelven el detalle con `description`.
+
 - E-05 Base de estado, cliente API e i18n de organizaciones
-  Tareas: T-008, T-009 | Líneas reales: 386 | Rama: feat/organizaciones-crear-ui
-  División: al implementarse E-05 completa medía 1067 líneas; se divide en E-05 (base de estado, API e i18n), E-05b (formulario de creación `/companies/new`) y E-05c (página de detalle `/company`).
+  Tareas: T-008, T-009 | Rama: feat/organizaciones-crear-ui
   Resumen: specs/organizaciones/entregas/E-05-crear-ui/resumen.md
   Cómo probarlo: `pnpm --filter frontend test src/companies/CompaniesProvider.test.tsx src/i18n/locales/locales.test.ts src/i18n/keys.test.ts`.
 
 - E-05b Formulario de creación de organización (`/companies/new`)
   Tareas: T-010 | Rama: feat/organizaciones-form-crear-ui
   Resumen: specs/organizaciones/entregas/E-05b-form-crear-ui/resumen.md
-  Cómo probarlo: en el navegador, abrir `/companies/new`, validar nombre vacío / > 100 caracteres, crear una organización y comprobar la petición `POST` 201 y `confiabilidad.activeCompanyId` en `localStorage`.
+  Cómo probarlo: en el navegador, abrir `/companies/new`, validar nombre y descripción, crear una organización y comprobar `POST` 201 y `confiabilidad.activeCompanyId` en `localStorage`.
 
 - E-05c Página de detalle de organización activa (`/company`)
   Tareas: T-011 | Rama: feat/organizaciones-detalle-ui
   Resumen: specs/organizaciones/entregas/E-05c-detalle-ui/resumen.md
-  Cómo probarlo: en el navegador, abrir `/company` con una activa (muestra nombre, avatar y miembros) y sin activa (muestra el estado vacío con acción de crear).
+  Cómo probarlo: en el navegador, abrir `/company` con una activa (muestra nombre, avatar, descripción Markdown renderizada y miembros) y sin activa (muestra estado vacío).
 
-- E-06 Propiedades dinámicas en el formulario de creación
-  Tareas: T-012 | Líneas estimadas: 350 | Rama: feat/organizaciones-propiedades-ui
-  Resumen: specs/organizaciones/entregas/E-06-propiedades-ui/resumen.md
-  Cómo probarlo: en `/companies/new`, añadir propiedades de los cinco tipos, comprobar las validaciones en vivo (entero fuera de rango, URL `javascript:`, nombre duplicado…) y, al crear, verlas en `/company`.
+- E-06 Editor Markdown dual (`MarkdownEditor`) en el formulario de creación
+  Tareas: T-012 | Rama: feat/organizaciones-editor-markdown
+  Resumen: specs/organizaciones/entregas/E-06-editor-markdown/resumen.md
+  Cómo probarlo: en `/companies/new`, usar los botones de 4 títulos, negrita, cursiva, listas y vínculo en modo Renderizado, alternar con `M` y `R` al código Markdown, pegar un `.md`, crear la organización y verla renderizada en `/company`.
 
 - E-07 Menú de usuario «Manage organization»: lista, activa destacada, cambio y acciones
   Tareas: T-013, T-014 | Líneas estimadas: 480 | Rama: feat/organizaciones-menu

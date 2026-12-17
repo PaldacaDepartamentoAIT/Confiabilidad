@@ -25,6 +25,7 @@ def test_create_adds_owner_membership_and_show_prints_members() -> None:
 
     shown = _run("show", "--id", str(company.pk))
     assert "name=Planta Norte" in shown
+    assert "description: none" in shown
     assert "owner@example.com role=owner" in shown
 
 
@@ -62,7 +63,7 @@ def test_show_unknown_company_fails() -> None:
 
 
 @pytest.mark.django_db
-def test_create_with_properties_and_show_prints_them() -> None:
+def test_create_with_description_and_show_prints_it() -> None:
     owner = make_user(email="owner@example.com")
 
     _run(
@@ -71,33 +72,18 @@ def test_create_with_properties_and_show_prints_them() -> None:
         owner.email,
         "--name",
         "Planta Sur",
-        "--property",
-        "ubicacion:string:Valencia",
-        "--property",
-        "empleados:int:25",
-        "--property",
-        "web:link:https://planta.example.com",
+        "--description",
+        "# Planta Sur\n\n- Linea 1",
     )
     company = Company.objects.get(owner=owner)
 
     shown = _run("show", "--id", str(company.pk))
     assert "name=Planta Sur" in shown
-    assert "ubicacion (string)=Valencia" in shown
-    assert "empleados (int)=25" in shown
-    assert "web (link)=https://planta.example.com" in shown
+    assert "description: # Planta Sur" in shown
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    "bad_property",
-    [
-        "sin_formato",
-        "empleados:int:veinticinco",
-        "capacidad:float:abc",
-        "web:link:javascript:alert(1)",
-    ],
-)
-def test_create_with_invalid_property_fails_without_creating(bad_property: str) -> None:
+def test_create_with_too_long_description_fails_without_creating() -> None:
     owner = make_user(email="owner@example.com")
 
     with pytest.raises(CommandError):
@@ -107,10 +93,8 @@ def test_create_with_invalid_property_fails_without_creating(bad_property: str) 
             owner.email,
             "--name",
             "Planta Fallida",
-            "--property",
-            "ubicacion:string:Valencia",
-            "--property",
-            bad_property,
+            "--description",
+            "A" * 5001,
         )
 
     assert not Company.objects.exists()
