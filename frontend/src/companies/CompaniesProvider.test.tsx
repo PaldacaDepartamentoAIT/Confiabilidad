@@ -57,7 +57,7 @@ test("activate only writes when changed and created inserts and activates", asyn
     result.current.created({
       id: 3,
       name: "Boreal",
-      properties: [],
+      description: "# Boreal",
       members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
     }),
   );

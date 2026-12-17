@@ -1,18 +1,15 @@
 import type { ApiClient, ApiResult } from "./client";
 
 export type CompanyRole = "owner" | "admin" | "member";
-export type PropertyType = "string" | "int" | "float" | "email" | "link";
 export type CompanySummary = { id: number; name: string; role: CompanyRole };
-export type CompanyProperty = { id: number; name: string; type: PropertyType; value: string | number };
 export type CompanyMember = { name: string; email: string; role: CompanyRole };
 export type CompanyDetail = {
   id: number;
   name: string;
-  properties: CompanyProperty[];
+  description: string;
   members: CompanyMember[];
 };
-export type PropertyInput = { name: string; type: PropertyType; value: string | number };
-export type CompanyCreatePayload = { name: string; properties?: PropertyInput[] };
+export type CompanyCreatePayload = { name: string; description?: string };
 
 export function listCompanies(
   client: ApiClient,
