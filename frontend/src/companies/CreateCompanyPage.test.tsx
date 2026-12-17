@@ -1,0 +1,98 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+
+import type { ApiClient } from "../api/client";
+import { createI18n } from "../i18n";
+import { CompaniesProvider } from "./CompaniesProvider";
+import { CreateCompanyPage } from "./CreateCompanyPage";
+
+function makeClient(): ApiClient {
+  return {
+    get: vi.fn().mockResolvedValue({ kind: "ok", status: 200, data: { companies: [] } }),
+    post: vi.fn().mockResolvedValue({
+      kind: "ok",
+      status: 201,
+      data: {
+        id: 7,
+        name: "Planta Norte",
+        description: "# Norte",
+        members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
+      },
+    }),
+    patch: vi.fn(),
+  };
+}
+
+function renderCreate(client: ApiClient) {
+  const session = { user: { email: "ana@example.com", name: "Ana" }, terms_status: "accepted" as const, terms: null };
+  return render(
+    <I18nextProvider i18n={createI18n("en")}>
+      <CompaniesProvider client={client} hasSession>
+        <CreateCompanyPage client={client} session={session} />
+      </CompaniesProvider>
+    </I18nextProvider>,
+  );
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/companies/new");
+});
+
+test("validates name and description on blur and submit", async () => {
+  const user = userEvent.setup();
+  const client = makeClient();
+  renderCreate(client);
+
+  const nameInput = screen.getByLabelText(/organization name/i);
+  await user.click(nameInput);
+  await user.tab();
+  expect(screen.getByText("Enter an organization name.")).toBeInTheDocument();
+
+  await user.clear(nameInput);
+  await user.type(nameInput, "A".repeat(101));
+  const descInput = screen.getByLabelText(/description/i);
+  fireEvent.change(descInput, { target: { value: "B".repeat(5001) } });
+  await user.click(screen.getByRole("button", { name: "Create organization" }));
+  expect(
+    screen.getByText("The organization name cannot be longer than 100 characters."),
+  ).toBeInTheDocument();
+  expect(screen.getByText("The description cannot be longer than 5000 characters.")).toBeInTheDocument();
+  expect(client.post).not.toHaveBeenCalled();
+});
+
+test("creates company with description, activates it, and navigates to /company", async () => {
+  const user = userEvent.setup();
+  const client = makeClient();
+  renderCreate(client);
+
+  await user.type(screen.getByLabelText(/organization name/i), "  Planta Norte  ");
+  await user.type(screen.getByLabelText(/description/i), "  # Norte  ");
+  await user.click(screen.getByRole("button", { name: "Create organization" }));
+
+  await waitFor(() => expect(window.location.pathname).toBe("/company"));
+  expect(client.post).toHaveBeenCalledWith("companies", {
+    name: "Planta Norte",
+    description: "# Norte",
+  });
+  expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("7");
+});
+
+test("maps server field errors for name and description", async () => {
+  const user = userEvent.setup();
+  const client = makeClient();
+  client.post = vi.fn().mockResolvedValue({
+    kind: "fieldErrors",
+    errors: { name: ["name_too_long"], description: ["description_too_long"] },
+  });
+  renderCreate(client);
+
+  await user.type(screen.getByLabelText(/organization name/i), "Valida");
+  await user.click(screen.getByRole("button", { name: "Create organization" }));
+
+  expect(
+    await screen.findByText("The organization name cannot be longer than 100 characters."),
+  ).toBeInTheDocument();
+  expect(screen.getByText("The description cannot be longer than 5000 characters.")).toBeInTheDocument();
+});

@@ -49,7 +49,7 @@ Estado: aprobado
   Archivos previstos: `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
   Hecho cuando: `pnpm --filter frontend test` pasa (incluidos `keys.test.ts` y `locales.test.ts` con las claves `companies.*` de menú, creación, editor Markdown M/R, detalle, validaciones y confirmación en los tres idiomas).
 
-- [ ] T-010 Página de creación con nombre y descripción (sin editor dual aún)
+- [x] T-010 Página de creación con nombre y descripción (sin editor dual aún)
   RF: RF-008, RF-010, RF-012, RF-017, RF-019 | Depende de: T-008, T-009 | Archivos: 3
   Archivos previstos: `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CompanyPages.css`, `frontend/src/companies/CreateCompanyPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: valida nombre (1–100) y descripción (≤ 5 000) en blur y al enviar, mapea errores de servidor (`name`, `description`) y al éxito llama a `created()` y navega a `/company`; `pnpm --filter frontend typecheck` y `pnpm lint` sin errores.
