@@ -38,13 +38,13 @@ Estado: aprobado
   Archivos previstos: `apps/companies/api/views.py`, `apps/companies/api/urls.py`, `apps/companies/tests/test_companies_api.py`
   Hecho cuando: `GET /api/browser/v1/companies/{id}` devuelve nombre, propiedades y miembros con rol, y `404` para no miembros o ids inexistentes (igual en `app/v1`); `pytest apps/companies` en verde.
 
-- [ ] T-008 Cliente API, almacenamiento de activa y `CompaniesProvider`
+- [x] T-008 Cliente API, almacenamiento de activa y `CompaniesProvider`
   RF: RF-004, RF-005, RF-007, RF-012 | Depende de: T-017 | Archivos: 4
   Archivos previstos: `frontend/src/api/companies.ts`, `frontend/src/companies/activeCompanyStorage.ts`, `frontend/src/companies/CompaniesProvider.tsx`, `frontend/src/companies/CompaniesProvider.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa los tests del provider: carga la lista con sesión, restaura el id de `localStorage`, lo descarta sin error si no está entre las membresías, `activate` solo persiste al cambiar y `created` inserta y activa la nueva (con `description`).
   Excepción: cliente, almacenamiento y contexto forman el andamiaje mínimo del estado de activa y se verifican juntos en un mismo test de provider.
 
-- [ ] T-009 Textos i18n de la feature en `es`, `en` y `pt-BR`
+- [x] T-009 Textos i18n de la feature en `es`, `en` y `pt-BR`
   RF: apoyo transversal (textos de RF-001 a RF-019) | Depende de: — | Archivos: 3
   Archivos previstos: `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
   Hecho cuando: `pnpm --filter frontend test` pasa (incluidos `keys.test.ts` y `locales.test.ts` con las claves `companies.*` de menú, creación, editor Markdown M/R, detalle, validaciones y confirmación en los tres idiomas).
@@ -135,7 +135,7 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: `manage.py company create --email <email> --name "Planta Sur" --description "# Planta"` y `POST /api/app/v1/companies` con `description` devuelven el detalle con `description`.
 
 - E-05 Base de estado, cliente API e i18n de organizaciones
-  Tareas: T-008, T-009 | Rama: feat/organizaciones-crear-ui
+  Tareas: T-008, T-009 | Líneas reales: 368 | Rama: feat/organizaciones-crear-ui
   Resumen: specs/organizaciones/entregas/E-05-crear-ui/resumen.md
   Cómo probarlo: `pnpm --filter frontend test src/companies/CompaniesProvider.test.tsx src/i18n/locales/locales.test.ts src/i18n/keys.test.ts`.
 
