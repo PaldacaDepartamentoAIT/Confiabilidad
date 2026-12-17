@@ -9,7 +9,7 @@ from apps.accounts.models import User
 from apps.accounts.tests.factories import DEFAULT_PASSWORD, make_user
 from apps.companies.api import messages
 from apps.companies.models import Company
-from apps.companies.services import PropertyInput, create_company
+from apps.companies.services import create_company
 from apps.consents.models import UserTerms
 from apps.consents.tests.factories import publish_version
 from apps.emails import locales
@@ -45,7 +45,7 @@ def _login_headers(client: Client, kind: str, user: User, *, accept_terms: bool)
 @pytest.mark.parametrize("language", locales.SUPPORTED)
 @pytest.mark.parametrize("code", list(messages.ERRORS))
 def test_company_error_codes_exist_in_all_languages(code: str, language: str) -> None:
-    params = {"max": 100} if code in {"name_too_long", "value_too_long"} else None
+    params = {"max": 100} if code in {"name_too_long", "description_too_long"} else None
     assert messages.error_text(code, language, params=params).strip()
 
 
@@ -55,16 +55,16 @@ def test_companies_requires_session_and_terms(kind: str) -> None:
     client = _client()
     csrf = {"X-CSRFToken": _csrf(client)} if kind == "browser" else {}
 
-    unauth_get = client.get(f"/api/{kind}/v1/companies")
-    assert unauth_get.status_code == 401
-
-    unauth_post = client.post(
-        f"/api/{kind}/v1/companies",
-        data=json.dumps({"name": "Planta"}),
-        content_type="application/json",
-        headers=csrf,
+    assert client.get(f"/api/{kind}/v1/companies").status_code == 401
+    assert (
+        client.post(
+            f"/api/{kind}/v1/companies",
+            data=json.dumps({"name": "Planta"}),
+            content_type="application/json",
+            headers=csrf,
+        ).status_code
+        == 401
     )
-    assert unauth_post.status_code == 401
 
     user = make_user()
     headers = _login_headers(client, kind, user, accept_terms=False)
@@ -113,13 +113,7 @@ def test_list_and_create_companies_in_both_clients(kind: str) -> None:
         data=json.dumps(
             {
                 "name": "  Alfa  ",
-                "properties": [
-                    {"name": "ubicacion", "type": "string", "value": "Valencia"},
-                    {"name": "empleados", "type": "int", "value": 25},
-                    {"name": "area", "type": "float", "value": 12.5},
-                    {"name": "correo", "type": "email", "value": "planta@example.com"},
-                    {"name": "web", "type": "link", "value": "https://planta.example.com"},
-                ],
+                "description": "  # Planta Alfa\n\n- Linea **principal**  ",
             }
         ),
         content_type="application/json",
@@ -128,13 +122,7 @@ def test_list_and_create_companies_in_both_clients(kind: str) -> None:
     assert created.status_code == 201
     payload = created.json()
     assert payload["name"] == "Alfa"
-    assert [(p["name"], p["type"], p["value"]) for p in payload["properties"]] == [
-        ("ubicacion", "string", "Valencia"),
-        ("empleados", "int", 25),
-        ("area", "float", 12.5),
-        ("correo", "email", "planta@example.com"),
-        ("web", "link", "https://planta.example.com"),
-    ]
+    assert payload["description"] == "# Planta Alfa\n\n- Linea **principal**"
     assert payload["members"] == [{"name": "Ana", "email": "owner@example.com", "role": "owner"}]
 
     listed = client.get(f"/api/{kind}/v1/companies", headers=headers)
@@ -155,55 +143,10 @@ def test_list_and_create_companies_in_both_clients(kind: str) -> None:
         ({"name": "   "}, "name", "blank"),
         ({"name": "A" * 101}, "name", "name_too_long"),
         ({"name": "Ok", "extra": 1}, "extra", "unknown_field"),
-        (
-            {"name": "Ok", "properties": [{"name": "a", "type": "string", "value": "x", "x": 1}]},
-            "properties.0.x",
-            "unknown_field",
-        ),
-        (
-            {
-                "name": "Ok",
-                "properties": [
-                    {"name": "a", "type": "string", "value": "1"},
-                    {"name": "a", "type": "string", "value": "2"},
-                ],
-            },
-            "properties.1.name",
-            "duplicate_property_name",
-        ),
-        (
-            {"name": "Ok", "properties": [{"name": "a", "type": "date", "value": "2026-01-01"}]},
-            "properties.0.type",
-            "unknown_property_type",
-        ),
-        (
-            {"name": "Ok", "properties": [{"name": "n", "type": "int", "value": True}]},
-            "properties.0.value",
-            "invalid_int",
-        ),
-        (
-            {"name": "Ok", "properties": [{"name": "n", "type": "int", "value": 2_147_483_648}]},
-            "properties.0.value",
-            "int_out_of_range",
-        ),
-        (
-            {"name": "Ok", "properties": [{"name": "c", "type": "email", "value": "bad"}]},
-            "properties.0.value",
-            "invalid_email",
-        ),
-        (
-            {
-                "name": "Ok",
-                "properties": [{"name": "w", "type": "link", "value": "javascript:alert(1)"}],
-            },
-            "properties.0.value",
-            "url_scheme_not_allowed",
-        ),
-        (
-            {"name": "Ok", "properties": [{"name": "t", "type": "string", "value": "A" * 501}]},
-            "properties.0.value",
-            "value_too_long",
-        ),
+        ({"name": "Ok", "properties": []}, "properties", "unknown_field"),
+        ({"name": "Ok", "description": None}, "description", "null"),
+        ({"name": "Ok", "description": 123}, "description", "invalid"),
+        ({"name": "Ok", "description": "A" * 5001}, "description", "description_too_long"),
     ],
 )
 def test_create_company_validation_errors(
@@ -220,8 +163,7 @@ def test_create_company_validation_errors(
         headers=headers,
     )
     assert resp.status_code == 400
-    errors = resp.json()["errors"]
-    assert errors[expected_key][0]["code"] == expected_code
+    assert resp.json()["errors"][expected_key][0]["code"] == expected_code
     assert not Company.objects.exists()
 
 
@@ -238,16 +180,16 @@ def test_create_company_translates_errors_by_language(language: str) -> None:
             {
                 "name": "Planta",
                 "language": language,
-                "properties": [{"name": "n", "type": "int", "value": "no"}],
+                "description": "A" * 5001,
             }
         ),
         content_type="application/json",
         headers=headers,
     )
     assert resp.status_code == 400
-    assert resp.json()["errors"]["properties.0.value"][0] == {
-        "code": "invalid_int",
-        "message": messages.error_text("invalid_int", language),
+    assert resp.json()["errors"]["description"][0] == {
+        "code": "description_too_long",
+        "message": messages.error_text("description_too_long", language, params={"max": 5000}),
     }
 
 
@@ -256,11 +198,7 @@ def test_create_company_translates_errors_by_language(language: str) -> None:
 def test_company_detail_endpoint_in_both_clients(kind: str) -> None:
     owner = make_user(email="owner@example.com", name="Ana")
     stranger = make_user(email="stranger@example.com")
-    company = create_company(
-        owner,
-        name="Planta Norte",
-        properties=[PropertyInput(name="ubicacion", type="string", value="Valencia")],
-    )
+    company = create_company(owner, name="Planta Norte", description="# Norte\n\nTexto")
     foreign = create_company(stranger, name="Ajena")
 
     client = _client()
@@ -278,14 +216,7 @@ def test_company_detail_endpoint_in_both_clients(kind: str) -> None:
     assert ok.json() == {
         "id": company.pk,
         "name": "Planta Norte",
-        "properties": [
-            {
-                "id": company.properties.get().pk,
-                "name": "ubicacion",
-                "type": "string",
-                "value": "Valencia",
-            }
-        ],
+        "description": "# Norte\n\nTexto",
         "members": [{"name": "Ana", "email": "owner@example.com", "role": "owner"}],
     }
 

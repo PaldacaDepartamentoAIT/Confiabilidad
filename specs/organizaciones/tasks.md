@@ -86,7 +86,7 @@ Estado: aprobado
   Archivos previstos: `frontend/src/companies/useUnsavedChangesGuard.ts`, `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CreateCompanyPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: con datos sin confirmar se pide confirmación al navegar, al cambiar de organización desde el menú (vía guarda de `navigate`) y en `beforeunload`; sin datos o tras crear con éxito no se pide.
 
-- [ ] T-017 Sustituir `CompanyProperty` por `Company.description` en dominio, CLI y API dual
+- [x] T-017 Sustituir `CompanyProperty` por `Company.description` en dominio, CLI y API dual
   RF: RF-012, RF-013, RF-017, RF-019 | Depende de: T-007 | Archivos: 10
   Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0004_company_description_remove_property.py`, `apps/companies/services.py`, `apps/companies/management/commands/company.py`, `apps/companies/api/messages.py`, `apps/companies/api/serializers.py`, `apps/companies/api/views.py`, `apps/companies/tests/test_companies_api.py`, `apps/companies/tests/test_company_cli.py`, `apps/companies/tests/test_models.py`
   Hecho cuando: `pytest apps/companies` pasa: `Company.description` opcional ≤ 5 000 caracteres, `CompanyProperty` eliminada, `company create --description` y `company show` funcionan, y `POST`/`GET /api/{browser,app}/v1/companies` aceptan y devuelven `description` rechazando > 5 000 con `description_too_long` y `properties` con `unknown_field`.

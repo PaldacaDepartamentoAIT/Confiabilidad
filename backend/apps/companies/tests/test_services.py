@@ -15,9 +15,10 @@ from apps.companies.services import (
 def test_create_company_creates_owner_membership() -> None:
     user = make_user()
 
-    company = create_company(user, name="  Planta Norte  ")
+    company = create_company(user, name="  Planta Norte  ", description="  # Norte\n\nInfo  ")
 
     assert company.name == "Planta Norte"
+    assert company.description == "# Norte\n\nInfo"
     assert company.owner == user
     membership = company.memberships.get()
     assert membership.user == user
@@ -25,12 +26,15 @@ def test_create_company_creates_owner_membership() -> None:
 
 
 @pytest.mark.django_db
-def test_create_company_with_invalid_name_persists_nothing() -> None:
+def test_create_company_with_invalid_name_or_description_persists_nothing() -> None:
     user = make_user()
 
     for name in ("   ", "A" * 101):
         with pytest.raises(ValidationError):
             create_company(user, name=name)
+
+    with pytest.raises(ValidationError):
+        create_company(user, name="Planta", description="A" * 5001)
 
     assert not Company.objects.exists()
     assert not CompanyMembership.objects.exists()

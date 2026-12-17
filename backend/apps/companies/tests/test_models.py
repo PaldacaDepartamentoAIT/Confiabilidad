@@ -80,3 +80,21 @@ def test_migration_creates_owner_memberships_for_existing_companies() -> None:
 
     migration.create_owner_memberships(apps, None)
     assert CompanyMembership.objects.count() == 2
+
+
+@pytest.mark.django_db
+def test_company_description_strips_and_enforces_5000_limit() -> None:
+    owner = make_user()
+    company = Company.objects.create(
+        name="Planta", owner=owner, description="  # Titulo\n\nTexto  "
+    )
+    assert company.description == "# Titulo\n\nTexto"
+
+    empty = Company.objects.create(name="Sin Desc", owner=owner)
+    assert empty.description == ""
+
+    maxed = Company.objects.create(name="Max", owner=owner, description="A" * 5000)
+    assert len(maxed.description) == 5000
+
+    with pytest.raises(ValidationError):
+        Company.objects.create(name="Excede", owner=owner, description="A" * 5001)
