@@ -1,0 +1,102 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+
+import type { ApiClient } from "../api/client";
+import { createI18n } from "../i18n";
+import { ACTIVE_COMPANY_STORAGE_KEY } from "./activeCompanyStorage";
+import { CompaniesProvider } from "./CompaniesProvider";
+import { CompanyPage } from "./CompanyPage";
+
+function renderCompany(client: ApiClient) {
+  const session = {
+    user: { email: "ana@example.com", name: "Ana" },
+    terms_status: "accepted" as const,
+    terms: null,
+  };
+  return render(
+    <I18nextProvider i18n={createI18n("en")}>
+      <CompaniesProvider client={client} hasSession>
+        <CompanyPage client={client} session={session} />
+      </CompaniesProvider>
+    </I18nextProvider>,
+  );
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/company");
+});
+
+test("shows empty state with create action when no active organization", async () => {
+  const user = userEvent.setup();
+  const client: ApiClient = {
+    get: vi.fn().mockResolvedValue({ kind: "ok", status: 200, data: { companies: [] } }),
+    post: vi.fn(),
+    patch: vi.fn(),
+  };
+  renderCompany(client);
+
+  expect(await screen.findByText("No active organization")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Create organization" }));
+  expect(window.location.pathname).toBe("/companies/new");
+});
+
+test("renders Markdown description safely, shows members, and clears active on 404", async () => {
+  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+  const client: ApiClient = {
+    get: vi.fn().mockImplementation(async (path: string) => {
+      if (path === "companies") {
+        return {
+          kind: "ok",
+          status: 200,
+          data: { companies: [{ id: 5, name: "Planta Norte", role: "owner" }] },
+        };
+      }
+      return {
+        kind: "ok",
+        status: 200,
+        data: {
+          id: 5,
+          name: "Planta Norte",
+          description:
+            "# Resumen\n\nTexto **importante**\n\n- [Sitio](https://planta.example.com)\n- [Mal](javascript:alert(1))\n\n<script>alert(1)</script>",
+          members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
+        },
+      };
+    }),
+    post: vi.fn(),
+    patch: vi.fn(),
+  };
+
+  const { unmount } = renderCompany(client);
+  expect(await screen.findByRole("heading", { level: 1, name: "Planta Norte" })).toBeInTheDocument();
+  expect(screen.getByText("PN")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Resumen" })).toBeInTheDocument();
+  expect(screen.getByText("importante").tagName).toBe("STRONG");
+  expect(screen.getByRole("link", { name: "Sitio" })).toHaveAttribute(
+    "href",
+    "https://planta.example.com",
+  );
+  expect(screen.queryByRole("link", { name: "Mal" })).not.toBeInTheDocument();
+  expect(document.querySelector("script")).toBeNull();
+  expect(screen.getByText("Owner")).toBeInTheDocument();
+  unmount();
+
+  const client404: ApiClient = {
+    get: vi.fn().mockImplementation(async (path: string) =>
+      path === "companies"
+        ? {
+            kind: "ok",
+            status: 200,
+            data: { companies: [{ id: 5, name: "Planta Norte", role: "owner" }] },
+          }
+        : { kind: "notFound" },
+    ),
+    post: vi.fn(),
+    patch: vi.fn(),
+  };
+  renderCompany(client404);
+  await waitFor(() => expect(screen.getByText("No active organization")).toBeInTheDocument());
+  expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBeNull();
+});

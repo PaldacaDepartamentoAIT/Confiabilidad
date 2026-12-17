@@ -27,3 +27,102 @@
   margin: 0 0 14px;
   color: var(--text2);
 }
+
+.company-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.company-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.company-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--sec);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.company-markdown {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.company-markdown h1,
+.company-markdown h2,
+.company-markdown h3,
+.company-markdown h4 {
+  margin: 12px 0 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.company-markdown h1:first-child,
+.company-markdown h2:first-child,
+.company-markdown h3:first-child,
+.company-markdown h4:first-child {
+  margin-top: 0;
+}
+
+.company-markdown h1 { font-size: 18px; }
+.company-markdown h2 { font-size: 16px; }
+.company-markdown h3 { font-size: 15px; }
+.company-markdown h4 { font-size: 14px; }
+
+.company-markdown p,
+.company-markdown ul,
+.company-markdown ol {
+  margin: 0 0 10px;
+}
+
+.company-markdown p:last-child,
+.company-markdown ul:last-child,
+.company-markdown ol:last-child {
+  margin-bottom: 0;
+}
+
+.company-markdown a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.company-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.company-list-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.company-list-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.company-meta {
+  color: var(--text2);
+  font-size: 13px;
+}

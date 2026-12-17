@@ -343,7 +343,7 @@ test("completing password reset drops active App session and /password-reset/don
   document.cookie = "csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 });
 
-test("renders /companies/new route", async () => {
+test("renders /companies/new and /company routes", async () => {
   window.history.replaceState(null, "", "/companies/new");
   const client = createClient({
     kind: "app",
@@ -359,5 +359,7 @@ test("renders /companies/new route", async () => {
   );
 
   expect(await screen.findByRole("heading", { level: 1, name: "Create organization" })).toBeVisible();
+  act(() => navigate("/company"));
+  expect(await screen.findByText("No active organization")).toBeVisible();
   window.history.replaceState(null, "", "/");
 });
