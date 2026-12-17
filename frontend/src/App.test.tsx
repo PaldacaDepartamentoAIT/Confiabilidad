@@ -342,3 +342,22 @@ test("completing password reset drops active App session and /password-reset/don
   window.history.replaceState(null, "", "/");
   document.cookie = "csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 });
+
+test("renders /companies/new route", async () => {
+  window.history.replaceState(null, "", "/companies/new");
+  const client = createClient({
+    kind: "app",
+    appBaseUrl: "",
+    language: () => "en",
+    fetch: async () => new Response(JSON.stringify({ companies: [] }), { status: 200 }),
+  });
+
+  render(
+    <I18nextProvider i18n={createI18n("en")}>
+      <App client={client} />
+    </I18nextProvider>,
+  );
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Create organization" })).toBeVisible();
+  window.history.replaceState(null, "", "/");
+});

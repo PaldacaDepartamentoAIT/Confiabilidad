@@ -8,6 +8,8 @@ import { LoginPage } from "./auth/LoginPage";
 import { ProfilePage } from "./auth/ProfilePage";
 import { TermsPage } from "./auth/TermsPage";
 import { UserProvider } from "./auth/UserProvider";
+import { CompaniesProvider } from "./companies/CompaniesProvider";
+import { CreateCompanyPage } from "./companies/CreateCompanyPage";
 import { LiveAnnouncer } from "./components/LiveAnnouncer";
 import { ToastProvider } from "./components/toast/ToastProvider";
 import type { LanguageStorage } from "./i18n/language";
@@ -26,6 +28,7 @@ import { ShowcasePage } from "./showcase/ShowcasePage";
 const ROUTES = [
   "/",
   "/profile",
+  "/companies/new",
   "/login",
   "/terms",
   "/showcase",
@@ -126,6 +129,7 @@ export function App({ storage, client }: AppProps) {
         }
       />
     ),
+    "/companies/new": <CreateCompanyPage {...withSession} onTermsRequired={setTerms} />,
     "/login": <LoginPage {...shared} onAuthenticated={setSession} />,
     "/terms": <TermsPage {...withSession} onAccepted={() => setTerms("accepted")} />,
     "/showcase": <ShowcasePage storage={storage} />,
@@ -140,18 +144,22 @@ export function App({ storage, client }: AppProps) {
   }[shownRoute];
 
   const sessionUser = session === undefined ? undefined : (session?.user ?? null);
+  const hasCompanySession = Boolean(session && session.terms_status === "accepted");
+  const isPrivate = shownRoute === "/" || shownRoute === "/profile" || shownRoute === "/companies/new";
 
   return (
     <LiveAnnouncer>
       <ToastProvider>
         <UserProvider sessionUser={sessionUser}>
-          <TransitionPhaseContext.Provider value={phase}>
-            {shownRoute === "/" || shownRoute === "/profile" ? (
-              screen
-            ) : (
-              <PublicLayout storage={storage}>{screen}</PublicLayout>
-            )}
-          </TransitionPhaseContext.Provider>
+          <CompaniesProvider client={api} hasSession={hasCompanySession}>
+            <TransitionPhaseContext.Provider value={phase}>
+              {isPrivate ? (
+                screen
+              ) : (
+                <PublicLayout storage={storage}>{screen}</PublicLayout>
+              )}
+            </TransitionPhaseContext.Provider>
+          </CompaniesProvider>
         </UserProvider>
       </ToastProvider>
     </LiveAnnouncer>
