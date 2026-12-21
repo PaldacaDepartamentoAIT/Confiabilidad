@@ -149,8 +149,14 @@
   cursor: pointer;
 }
 
-.md-tool-btn:hover {
+.md-tool-btn:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 9%, var(--bg));
+}
+
+.md-tool-btn:disabled {
+  color: var(--text2);
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .md-tool-btn.is-active {

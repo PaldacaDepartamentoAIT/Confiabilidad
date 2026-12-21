@@ -233,3 +233,34 @@ test("bold and italic overwrite each other so only the last selected applies", a
   expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
 });
+
+test("disables bold and italic on headings and overrides previous states across toolbar buttons", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="- **Item**" />);
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+
+  // Elegir H2 sobre "- **Item**" sobrescribe lista y negrita; B e I quedan deshabilitados
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 2" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("## Item");
+  expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Italic" })).toBeDisabled();
+
+  // Pulsar lista sobre "## Item" sobrescribe el título y rehabilita B e I
+  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("- Item");
+  expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Italic" })).toBeEnabled();
+
+  // Aplicar enlace sobre "**Item**" sobrescribe la negrita
+  const ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  ta.setSelectionRange(2, 6);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("- **Item**");
+  const ta2 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  ta2.setSelectionRange(2, 10);
+  await user.click(screen.getByRole("button", { name: "Insert link" }));
+  await user.type(screen.getByPlaceholderText("Paste a link"), "https://example.com");
+  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("- [Item](https://example.com)");
+});
