@@ -108,7 +108,6 @@ export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
             <Menu
               label={t("companies.colActions")}
               align="right"
-              placement="up"
               selectable={false}
               portal
               options={[{ value: "remove", label: t("companies.removeMember"), icon: <IconTrash /> }]}
