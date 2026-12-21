@@ -42,7 +42,8 @@ test("shows empty state with create action when no active organization", async (
   expect(window.location.pathname).toBe("/companies/new");
 });
 
-test("renders Markdown description safely, shows members, and clears active on 404", async () => {
+test("renders Markdown description safely, switches tabs to members, and clears active on 404", async () => {
+  const user = userEvent.setup();
   window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
   const client: ApiClient = {
     get: vi.fn().mockImplementation(async (path: string) => {
@@ -70,8 +71,11 @@ test("renders Markdown description safely, shows members, and clears active on 4
   };
 
   const { unmount } = renderCompany(client);
-  expect(await screen.findByRole("heading", { level: 1, name: "Planta Norte" })).toBeInTheDocument();
-  expect(screen.getByText("PN")).toBeInTheDocument();
+  const title = await screen.findByRole("heading", { level: 1, name: "Planta Norte" });
+  expect(title).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { level: 2, name: "Planta Norte" })).not.toBeInTheDocument();
+  expect(title.parentElement).toHaveTextContent("PN");
+
   expect(screen.getByRole("heading", { level: 1, name: "Resumen" })).toBeInTheDocument();
   expect(screen.getByText("importante").tagName).toBe("STRONG");
   expect(screen.getByRole("link", { name: "Sitio" })).toHaveAttribute(
@@ -80,7 +84,10 @@ test("renders Markdown description safely, shows members, and clears active on 4
   );
   expect(screen.queryByRole("link", { name: "Mal" })).not.toBeInTheDocument();
   expect(document.querySelector("script")).toBeNull();
-  expect(screen.getByText("Owner")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("tab", { name: "Members" }));
+  expect(screen.getByText("Owner")).toBeVisible();
+  expect(screen.getByText("ana@example.com")).toBeVisible();
   unmount();
 
   const client404: ApiClient = {

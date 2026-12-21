@@ -28,13 +28,13 @@
   color: var(--text2);
 }
 
-.company-blocks {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.company-page-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--gray);
+  margin-bottom: 20px;
 }
 
-.company-header {
+.company-title-row {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -44,15 +44,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--sec);
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--gray);
+  border-radius: 8px;
+  background: var(--secondary);
   color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   flex-shrink: 0;
+}
+
+.company-content {
+  padding-top: 2px;
 }
 
 .company-markdown {
@@ -114,7 +118,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--gray);
 }
 
 .company-list-item:last-child {

@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ParseKeys } from "i18next";
 import Markdown from "react-markdown";
 import { useTranslation } from "react-i18next";
 
 import { getCompany, type CompanyDetail, type CompanyRole } from "../api/companies";
-import { Block } from "../components/Block";
 import { Button } from "../components/Button";
 import { FormMessage } from "../components/FormMessage";
+import { Tabs } from "../layouts/Tabs";
+import { tabId, tabPanelId } from "../layouts/tabIds";
 import { navigate } from "../routing/router";
 import { useCompanies } from "./CompaniesProvider";
 import { CompanyShell, useSessionActions, type CompanyPageProps } from "./CompanyShell";
@@ -31,6 +32,8 @@ function isSafeLink(href: string | undefined): href is string {
   return typeof href === "string" && /^(https?:\/\/|mailto:)/i.test(href.trim());
 }
 
+const TAB_PREFIX = "company-tabs";
+
 export function CompanyPage(props: CompanyPageProps) {
   const { t } = useTranslation();
   const { activeId, justCreated, activate } = useCompanies();
@@ -38,6 +41,7 @@ export function CompanyPage(props: CompanyPageProps) {
   const [detail, setDetail] = useState<CompanyDetail | null>(
     () => (justCreated && justCreated.id === activeId ? justCreated : null),
   );
+  const [activeTab, setActiveTab] = useState<"description" | "members">("description");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ParseKeys | null>(null);
 
@@ -76,32 +80,63 @@ export function CompanyPage(props: CompanyPageProps) {
     };
   }, [activate, activeId, goLogin, goTerms, justCreated, props.client]);
 
+  const tabs = useMemo(
+    () => [
+      { id: "description", label: t("companies.descriptionTitle") },
+      { id: "members", label: t("companies.membersTitle") },
+    ],
+    [t],
+  );
+
+  const hasDetail = activeId !== null && detail !== null;
+  const heading = hasDetail ? (
+    <div className="company-title-row">
+      <span className="company-avatar" aria-hidden="true">
+        {initialsFor(detail.name)}
+      </span>
+      <h1>{detail.name}</h1>
+    </div>
+  ) : undefined;
+
+  const topBar = hasDetail ? (
+    <Tabs
+      label={t("companies.detailTitle")}
+      tabs={tabs}
+      activeId={activeTab}
+      onChange={(id) => setActiveTab(id === "members" ? "members" : "description")}
+      idPrefix={TAB_PREFIX}
+    />
+  ) : undefined;
+
   return (
-    <CompanyShell {...props} title={detail?.name ?? t("companies.detailTitle")}>
+    <CompanyShell
+      {...props}
+      title={detail?.name ?? t("companies.detailTitle")}
+      heading={heading}
+      topBar={topBar}
+      divided={hasDetail}
+    >
       {error ? <FormMessage type="error" messageKey={error} /> : null}
       {loading && !detail ? (
-        <Block>
-          <p className="company-meta">{t("companies.loading")}</p>
-        </Block>
-      ) : activeId === null || !detail ? (
-        <Block title={t("companies.emptyTitle")}>
+        <p className="company-meta">{t("companies.loading")}</p>
+      ) : !hasDetail ? (
+        <div className="company-content">
+          <p className="company-empty-text">
+            <strong>{t("companies.emptyTitle")}</strong>
+          </p>
           <p className="company-empty-text">{t("companies.emptyBody")}</p>
           <Button type="button" variant="primary" onClick={() => navigate("/companies/new")}>
             {t("companies.emptyAction")}
           </Button>
-        </Block>
+        </div>
       ) : (
-        <div className="company-blocks">
-          <Block>
-            <div className="company-header">
-              <span className="company-avatar" aria-hidden="true">
-                {initialsFor(detail.name)}
-              </span>
-              <h2>{detail.name}</h2>
-            </div>
-          </Block>
-
-          <Block title={t("companies.descriptionTitle")}>
+        <div className="company-content">
+          <section
+            role="tabpanel"
+            id={tabPanelId(TAB_PREFIX, "description")}
+            aria-labelledby={tabId(TAB_PREFIX, "description")}
+            hidden={activeTab !== "description"}
+          >
             {detail.description ? (
               <div className="company-markdown">
                 <Markdown
@@ -122,9 +157,14 @@ export function CompanyPage(props: CompanyPageProps) {
             ) : (
               <p className="company-meta">{t("companies.descriptionEmpty")}</p>
             )}
-          </Block>
+          </section>
 
-          <Block title={t("companies.membersTitle")}>
+          <section
+            role="tabpanel"
+            id={tabPanelId(TAB_PREFIX, "members")}
+            aria-labelledby={tabId(TAB_PREFIX, "members")}
+            hidden={activeTab !== "members"}
+          >
             <ul className="company-list">
               {detail.members.map((member) => (
                 <li key={member.email} className="company-list-item">
@@ -136,7 +176,7 @@ export function CompanyPage(props: CompanyPageProps) {
                 </li>
               ))}
             </ul>
-          </Block>
+          </section>
         </div>
       )}
     </CompanyShell>

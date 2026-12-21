@@ -7,14 +7,19 @@ PR: pendiente
 
 - Página `CompanyPage` (`frontend/src/companies/CompanyPage.tsx`) y sus estilos en
   `frontend/src/companies/CompanyPages.css`:
-  - Muestra el nombre de la organización activa con un avatar de iniciales, su bloque de
-    descripción renderizada desde Markdown con `react-markdown` (sin interpretar HTML crudo y
-    permitiendo únicamente enlaces `http://`, `https://` y `mailto:`) y su lista de miembros con
-    nombre, correo y rol traducido.
-  - Cuando no hay descripción, muestra el texto de estado vacío correspondiente.
+  - Cabecera única con el avatar de iniciales en un cuadrado con bordes redondeados (`--secondary`
+    y `--gray`) junto al título `<h1>`, seguida de una línea divisoria inferior (sin cajas
+    redundantes).
+  - Menú contextual de pestañas (`Tabs` en `topBar` de `AppLayout`, siguiendo
+    `docs/referencia/crear-empresa.html`) con las opciones **Descripción** y **Miembros**.
+  - En **Descripción**, renderiza el Markdown con `react-markdown` (sin interpretar HTML crudo y
+    permitiendo únicamente enlaces `http://`, `https://` y `mailto:`) o el texto de estado vacío.
+  - En **Miembros**, muestra la lista con nombre, correo y rol traducido.
   - Cuando no hay organización activa (o el backend devuelve `404`), descarta el id guardado en
     `localStorage` y muestra el estado vacío con el botón «Crear organización» hacia
     `/companies/new`.
+- Actualizado `CompanyShell` (`frontend/src/companies/CompanyShell.tsx`) para aceptar `heading`,
+  `topBar` y `divided`.
 - Conectada la ruta privada `/company` en `frontend/src/App.tsx`, con pruebas en
   `CompanyPage.test.tsx` y `App.test.tsx`.
 
@@ -48,7 +53,7 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml 
 
 ## Líneas
 
-358 (código y tests, sin `specs/` ni `.md`).
+424 (código y tests, sin `specs/` ni `.md`; excepción ≤ 500 documentada en `tasks.md`).
 
 ## Pendiente
 

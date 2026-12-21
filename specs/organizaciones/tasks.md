@@ -145,7 +145,8 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: en el navegador, abrir `/companies/new`, validar nombre y descripción, crear una organización y comprobar `POST` 201 y `confiabilidad.activeCompanyId` en `localStorage`.
 
 - E-05c Página de detalle de organización activa (`/company`)
-  Tareas: T-011 | Líneas reales: 358 | Rama: feat/organizaciones-detalle-ui
+  Tareas: T-011 | Líneas reales: 424 | Rama: feat/organizaciones-detalle-ui
+  Excepción: mide 424 líneas (≤ 500) por añadir el menú de pestañas (`Tabs` en `topBar`), cabecera con avatar redondeado y línea divisoria solicitados en revisión de la entrega.
   Resumen: specs/organizaciones/entregas/E-05c-detalle-ui/resumen.md
   Cómo probarlo: en el navegador, abrir `/company` con una activa (muestra nombre, avatar, descripción Markdown renderizada y miembros) y sin activa (muestra estado vacío).
 
