@@ -206,3 +206,30 @@ test("renders markdown syntax live as text is modified in rendered mode", () => 
   expect(editor.querySelector("strong")).toHaveTextContent("clave");
   expect(screen.getByTestId("md-output").textContent).toBe("**clave**");
 });
+
+test("bold and italic overwrite each other so only the last selected applies", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="Hello" />);
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+
+  const ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  ta.setSelectionRange(0, 5);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**Hello**");
+  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
+
+  const ta2 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  ta2.setSelectionRange(2, 7);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("*Hello*");
+  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "true");
+
+  const ta3 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  ta3.setSelectionRange(1, 6);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**Hello**");
+  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
+});

@@ -108,23 +108,19 @@ function toggleBulletLine(current: string, pos: number): { next: string; caret: 
   };
 }
 
-function toggleMarkdownMarker(
+function findMarkerBounds(
   current: string,
   sel: TextareaSelection,
   marker: "**" | "*",
-): { next: string; active: boolean } {
+): { open: number; close: number; len: number } | null {
   const len = marker.length;
   const selected = current.slice(sel.start, sel.end);
-
   const isSingleStar = (idx: number) =>
     current[idx] === "*" && current[idx - 1] !== "*" && current[idx + 1] !== "*";
 
   // Caso 1: los marcadores están incluidos dentro de la selección.
   if (marker === "**" && selected.startsWith("**") && selected.endsWith("**") && selected.length >= 4) {
-    return {
-      next: current.slice(0, sel.start) + selected.slice(2, -2) + current.slice(sel.end),
-      active: false,
-    };
+    return { open: sel.start, close: sel.end - 2, len };
   }
   if (
     marker === "*" &&
@@ -134,10 +130,7 @@ function toggleMarkdownMarker(
     !selected.endsWith("**") &&
     selected.length >= 2
   ) {
-    return {
-      next: current.slice(0, sel.start) + selected.slice(1, -1) + current.slice(sel.end),
-      active: false,
-    };
+    return { open: sel.start, close: sel.end - 1, len };
   }
 
   // Caso 2: los marcadores rodean exactamente la selección.
@@ -147,10 +140,7 @@ function toggleMarkdownMarker(
         current.slice(sel.end, sel.end + 2) === "**"
       : isSingleStar(sel.start - 1) && isSingleStar(sel.end);
   if (wrappedOutside) {
-    return {
-      next: current.slice(0, sel.start - len) + selected + current.slice(sel.end + len),
-      active: false,
-    };
+    return { open: sel.start - len, close: sel.end, len };
   }
 
   // Caso 3: la selección está dentro de un tramo **...** o *...* en la misma línea.
@@ -179,20 +169,46 @@ function toggleMarkdownMarker(
             return -1;
           })();
     if (openPos !== -1 && closeOffset !== -1) {
-      const absOpen = lineStart + openPos;
-      const absClose = sel.end + closeOffset;
-      return {
-        next:
-          current.slice(0, absOpen) +
-          current.slice(absOpen + len, absClose) +
-          current.slice(absClose + len),
-        active: false,
-      };
+      return { open: lineStart + openPos, close: sel.end + closeOffset, len };
     }
   }
 
+  return null;
+}
+
+function setExclusiveMarkdownInline(
+  current: string,
+  sel: TextareaSelection,
+  marker: "**" | "*",
+): { next: string; active: boolean } {
+  const sameBounds = findMarkerBounds(current, sel, marker);
+  if (sameBounds) {
+    return {
+      next:
+        current.slice(0, sameBounds.open) +
+        current.slice(sameBounds.open + sameBounds.len, sameBounds.close) +
+        current.slice(sameBounds.close + sameBounds.len),
+      active: false,
+    };
+  }
+
+  const otherMarker: "**" | "*" = marker === "**" ? "*" : "**";
+  const otherBounds = findMarkerBounds(current, sel, otherMarker);
+  if (otherBounds) {
+    return {
+      next:
+        current.slice(0, otherBounds.open) +
+        marker +
+        current.slice(otherBounds.open + otherBounds.len, otherBounds.close) +
+        marker +
+        current.slice(otherBounds.close + otherBounds.len),
+      active: true,
+    };
+  }
+
+  const clean = current.slice(sel.start, sel.end).replace(/\*/g, "");
   return {
-    next: current.slice(0, sel.start) + marker + selected + marker + current.slice(sel.end),
+    next: current.slice(0, sel.start) + marker + clean + marker + current.slice(sel.end),
     active: true,
   };
 }
@@ -695,22 +711,50 @@ export function MarkdownEditor({
     if (!text) return showSelectHint(tool);
     clearHint();
     if (mode === "markdown" && taSel) {
-      const { next, active } = toggleMarkdownMarker(value, taSel, marker);
+      const { next, active } = setExclusiveMarkdownInline(value, taSel, marker);
       onChange(next);
-      setFormat((cur) => ({ ...cur, [tool]: active }));
+      setFormat((cur) => ({
+        ...cur,
+        bold: tool === "bold" ? active : false,
+        italic: tool === "italic" ? active : false,
+      }));
       return;
     }
     if (!editorRef.current || !range) return;
     const tags = tag === "strong" ? ["strong", "b"] : ["em", "i"];
+    const otherTags = tag === "strong" ? ["em", "i"] : ["strong", "b"];
     const existing = findAncestorTag(editorRef.current, range.commonAncestorContainer, tags);
     if (existing) {
       unwrapElement(existing);
-      setFormat((cur) => ({ ...cur, [tool]: false }));
+      setFormat((cur) => ({ ...cur, bold: false, italic: false }));
+      syncFromDom();
+      return;
+    }
+    const otherExisting = findAncestorTag(
+      editorRef.current,
+      range.commonAncestorContainer,
+      otherTags,
+    );
+    if (otherExisting) {
+      const replacement = document.createElement(tag);
+      while (otherExisting.firstChild) replacement.appendChild(otherExisting.firstChild);
+      otherExisting.replaceWith(replacement);
+      editorRef.current.focus();
+      placeCaretStart(replacement);
+      setFormat((cur) => ({
+        ...cur,
+        bold: tool === "bold",
+        italic: tool === "italic",
+      }));
       syncFromDom();
       return;
     }
     insertHtmlAtRange(editorRef.current, range, `<${tag}>${escapeText(text)}</${tag}>`);
-    setFormat((cur) => ({ ...cur, [tool]: true }));
+    setFormat((cur) => ({
+      ...cur,
+      bold: tool === "bold",
+      italic: tool === "italic",
+    }));
     syncFromDom();
   }
 
