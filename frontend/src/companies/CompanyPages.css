@@ -130,3 +130,44 @@
   color: var(--text2);
   font-size: 13px;
 }
+
+.company-members {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.company-members-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.company-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(320px, 100%);
+  color: var(--text2);
+}
+
+.company-search > svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+
+.field.company-search-input {
+  padding-left: 34px;
+}
+
+.field.company-search-input:focus {
+  padding-left: 33px;
+}
+
+.company-member-menu .select,
+.company-member-menu .select > [role="combobox"] {
+  width: auto;
+}

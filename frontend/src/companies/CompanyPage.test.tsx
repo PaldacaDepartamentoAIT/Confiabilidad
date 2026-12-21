@@ -86,8 +86,18 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   expect(document.querySelector("script")).toBeNull();
 
   await user.click(screen.getByRole("tab", { name: "Members" }));
+  expect(screen.getByRole("button", { name: "Invite members" })).toBeVisible();
+  expect(screen.getByRole("table")).toBeVisible();
   expect(screen.getByText("Owner")).toBeVisible();
   expect(screen.getByText("ana@example.com")).toBeVisible();
+
+  await user.click(screen.getByRole("checkbox", { name: "Select Ana" }));
+  expect(screen.getByText("1 member selected")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Remove" })).toBeVisible();
+
+  const search = screen.getByLabelText("Search members");
+  await user.type(search, "nadie");
+  expect(screen.getByText("No members match your search.")).toBeVisible();
   unmount();
 
   const client404: ApiClient = {

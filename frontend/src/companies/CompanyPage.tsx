@@ -3,13 +3,14 @@ import type { ParseKeys } from "i18next";
 import Markdown from "react-markdown";
 import { useTranslation } from "react-i18next";
 
-import { getCompany, type CompanyDetail, type CompanyRole } from "../api/companies";
+import { getCompany, type CompanyDetail } from "../api/companies";
 import { Button } from "../components/Button";
 import { FormMessage } from "../components/FormMessage";
 import { Tabs } from "../layouts/Tabs";
 import { tabId, tabPanelId } from "../layouts/tabIds";
 import { navigate } from "../routing/router";
 import { useCompanies } from "./CompaniesProvider";
+import { CompanyMembersTab } from "./CompanyMembersTab";
 import { CompanyShell, useSessionActions, type CompanyPageProps } from "./CompanyShell";
 import "./CompanyPages.css";
 
@@ -18,15 +19,6 @@ function initialsFor(name: string): string {
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   return name.trim().slice(0, 2).toUpperCase();
 }
-
-const ROLE_KEY: Record<
-  CompanyRole,
-  "companies.roleOwner" | "companies.roleAdmin" | "companies.roleMember"
-> = {
-  owner: "companies.roleOwner",
-  admin: "companies.roleAdmin",
-  member: "companies.roleMember",
-};
 
 function isSafeLink(href: string | undefined): href is string {
   return typeof href === "string" && /^(https?:\/\/|mailto:)/i.test(href.trim());
@@ -165,17 +157,7 @@ export function CompanyPage(props: CompanyPageProps) {
             aria-labelledby={tabId(TAB_PREFIX, "members")}
             hidden={activeTab !== "members"}
           >
-            <ul className="company-list">
-              {detail.members.map((member) => (
-                <li key={member.email} className="company-list-item">
-                  <span>
-                    <strong>{member.name}</strong>{" "}
-                    <span className="company-meta">{member.email}</span>
-                  </span>
-                  <span className="company-meta">{t(ROLE_KEY[member.role])}</span>
-                </li>
-              ))}
-            </ul>
+            <CompanyMembersTab members={detail.members} />
           </section>
         </div>
       )}

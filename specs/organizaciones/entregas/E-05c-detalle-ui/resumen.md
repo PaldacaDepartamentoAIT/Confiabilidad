@@ -14,7 +14,11 @@ PR: pendiente
     `docs/referencia/crear-empresa.html`) con las opciones **Descripción** y **Miembros**.
   - En **Descripción**, renderiza el Markdown con `react-markdown` (sin interpretar HTML crudo y
     permitiendo únicamente enlaces `http://`, `https://` y `mailto:`) o el texto de estado vacío.
-  - En **Miembros**, muestra la lista con nombre, correo y rol traducido.
+  - En **Miembros**, se usa `CompanyMembersTab` (`frontend/src/companies/CompanyMembersTab.tsx`):
+    barra superior con buscador a la izquierda (filtra por nombre, correo o rol) y botón «Invitar
+    miembros» a la derecha (sin acción por ahora); tabla con selección de filas como la de
+    sesiones (`Table`), barra contextual con botón «Remover» (sin acción por ahora) y menú
+    individual de 3 puntos con «Ver rol» y «Remover» (sin acción por ahora).
   - Cuando no hay organización activa (o el backend devuelve `404`), descarta el id guardado en
     `localStorage` y muestra el estado vacío con el botón «Crear organización» hacia
     `/companies/new`.
@@ -53,7 +57,8 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml 
 
 ## Líneas
 
-424 (código y tests, sin `specs/` ni `.md`; excepción ≤ 500 documentada en `tasks.md`).
+622 (código y tests, sin `specs/` ni `.md`; subió de 424 al añadir `CompanyMembersTab` con
+buscador, tabla seleccionable, menú individual y textos i18n en los tres idiomas).
 
 ## Pendiente
 
