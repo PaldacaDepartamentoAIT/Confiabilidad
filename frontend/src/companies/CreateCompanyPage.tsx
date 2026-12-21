@@ -6,6 +6,7 @@ import { createCompany } from "../api/companies";
 import { Block } from "../components/Block";
 import { Button } from "../components/Button";
 import { FormMessage } from "../components/FormMessage";
+import { MarkdownEditor } from "../components/MarkdownEditor";
 import { TextField } from "../components/fields/TextField";
 import "../components/fields/field.css";
 import { IconAlert } from "../icons";
@@ -114,17 +115,17 @@ export function CreateCompanyPage(props: CompanyPageProps) {
             <label htmlFor={descId} data-ui="field-label">
               {t("companies.descriptionLabel")}
             </label>
-            <textarea
+            <MarkdownEditor
               id={descId}
               name="description"
-              className="field company-textarea"
+              ariaLabel={t("companies.descriptionLabel")}
               placeholder={t("companies.descriptionPlaceholder")}
               value={description}
-              aria-invalid={descError ? true : undefined}
-              aria-describedby={descError ? `${descId}-error` : undefined}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                if (descError) checkDescription(e.target.value);
+              invalid={Boolean(descError)}
+              describedBy={descError ? `${descId}-error` : undefined}
+              onChange={(next) => {
+                setDescription(next);
+                if (descError) checkDescription(next);
               }}
               onBlur={() => checkDescription(description)}
             />

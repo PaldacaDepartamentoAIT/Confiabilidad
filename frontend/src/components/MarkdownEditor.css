@@ -1,0 +1,146 @@
+.md-editor {
+  border: 1px solid var(--ctrl);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  transition: border-color 0.35s ease;
+}
+
+.md-editor:hover {
+  border-color: var(--primary);
+}
+
+.md-editor:focus-within {
+  border: 2px solid var(--primary);
+}
+
+.md-editor.is-invalid {
+  border-color: var(--p1);
+}
+
+.md-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--gray);
+  background: var(--bg);
+}
+
+.md-tool-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--gray);
+}
+
+.md-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px/1 var(--font);
+  cursor: pointer;
+}
+
+.md-tool-btn:hover {
+  background: color-mix(in srgb, var(--ink) 9%, var(--bg));
+}
+
+.md-tool-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.md-tool-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.md-mode-btn {
+  margin-left: auto;
+  min-width: 30px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.md-surface {
+  display: block;
+  width: 100%;
+  min-height: 148px;
+  padding: 10px 12px;
+  border: 0;
+  outline: none;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 14px/1.55 var(--font);
+}
+
+.md-surface:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text2);
+  pointer-events: none;
+}
+
+.md-surface h1,
+.md-surface h2,
+.md-surface h3,
+.md-surface h4,
+.md-surface p,
+.md-surface ul {
+  margin: 0 0 8px;
+}
+
+.md-surface h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.md-surface h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.md-surface h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.md-surface h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.md-surface ul {
+  padding-left: 20px;
+}
+
+.md-surface a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.md-textarea {
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.md-editor:focus-within .md-toolbar {
+  padding: 3px 7px;
+}
+
+.md-editor:focus-within .md-surface {
+  padding: 9px 11px;
+}

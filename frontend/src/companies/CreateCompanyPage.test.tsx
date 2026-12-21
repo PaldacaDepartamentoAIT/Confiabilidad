@@ -52,6 +52,7 @@ test("validates name and description on blur and submit", async () => {
 
   await user.clear(nameInput);
   await user.type(nameInput, "A".repeat(101));
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
   const descInput = screen.getByLabelText(/description/i);
   fireEvent.change(descInput, { target: { value: "B".repeat(5001) } });
   await user.click(screen.getByRole("button", { name: "Create organization" }));
@@ -68,6 +69,7 @@ test("creates company with description, activates it, and navigates to /company"
   renderCreate(client);
 
   await user.type(screen.getByLabelText(/organization name/i), "  Planta Norte  ");
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
   await user.type(screen.getByLabelText(/description/i), "  # Norte  ");
   await user.click(screen.getByRole("button", { name: "Create organization" }));
 
