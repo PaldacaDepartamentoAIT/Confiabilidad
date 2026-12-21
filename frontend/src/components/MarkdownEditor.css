@@ -153,6 +153,15 @@
   background: color-mix(in srgb, var(--ink) 9%, var(--bg));
 }
 
+.md-tool-btn.is-active {
+  background: color-mix(in srgb, var(--primary) 16%, var(--bg));
+  color: var(--primary);
+}
+
+.md-style-btn {
+  min-width: 38px;
+}
+
 .md-tool-btn:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;

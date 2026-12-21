@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
 import { Bold, ChevronDown, Italic, Link2, List } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -8,8 +16,9 @@ import "./MarkdownEditor.css";
 
 type EditorMode = "rendered" | "markdown";
 type TextStyle = "p" | "1" | "2" | "3" | "4";
-type ToolKey = "heading" | "bold" | "italic" | "link";
+type ToolKey = "bold" | "italic" | "link";
 type TextareaSelection = { start: number; end: number };
+type ActiveFormat = { style: TextStyle; bold: boolean; italic: boolean };
 
 export type MarkdownEditorProps = {
   id: string;
@@ -22,6 +31,8 @@ export type MarkdownEditorProps = {
   onChange: (markdown: string) => void;
   onBlur?: () => void;
 };
+
+const DEFAULT_FORMAT: ActiveFormat = { style: "p", bold: false, italic: false };
 
 function escapeText(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -84,21 +95,26 @@ function prefixCurrentLine(textarea: HTMLTextAreaElement, prefix: string): strin
   return textarea.value.slice(0, lineStart) + prefix + textarea.value.slice(lineStart);
 }
 
-function replaceHeadingLines(current: string, sel: TextareaSelection, style: TextStyle): string {
+function replaceHeadingLines(
+  current: string,
+  sel: TextareaSelection,
+  style: TextStyle,
+): { next: string; caret: number } {
   const lineStart = current.lastIndexOf("\n", Math.max(0, sel.start - 1)) + 1;
-  const endAnchor = Math.max(sel.start, sel.end - 1);
+  const endAnchor = sel.end > sel.start ? sel.end - 1 : sel.start;
   const nextNewline = current.indexOf("\n", endAnchor);
   const lineEnd = nextNewline === -1 ? current.length : nextNewline;
   const block = current.slice(lineStart, lineEnd);
+  const prefix = style === "p" ? "" : `${"#".repeat(Number(style))} `;
   const transformed = block
     .split("\n")
     .map((line) => {
       const stripped = line.replace(/^#+\s*/, "");
-      if (style === "p") return stripped;
-      return stripped ? `${"#".repeat(Number(style))} ${stripped}` : "";
+      return `${prefix}${stripped}`;
     })
     .join("\n");
-  return current.slice(0, lineStart) + transformed + current.slice(lineEnd);
+  const next = current.slice(0, lineStart) + transformed + current.slice(lineEnd);
+  return { next, caret: lineStart + transformed.length };
 }
 
 function findEnclosingBlock(root: HTMLDivElement, node: Node): HTMLElement | null {
@@ -115,6 +131,74 @@ function findEnclosingBlock(root: HTMLDivElement, node: Node): HTMLElement | nul
   return null;
 }
 
+function stripLeadingHashesInNode(el: HTMLElement): void {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const firstText = walker.nextNode();
+  if (firstText && firstText.textContent) {
+    firstText.textContent = firstText.textContent.replace(/^#+\s*/, "");
+  }
+}
+
+function placeCaretStart(el: HTMLElement): void {
+  const selection = window.getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  range.setStart(el, 0);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function detectRenderedFormat(root: HTMLDivElement): ActiveFormat {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || !root.contains(sel.anchorNode)) return DEFAULT_FORMAT;
+  let style: TextStyle = "p";
+  let bold = false;
+  let italic = false;
+  let current: Node | null = sel.anchorNode;
+  while (current && current !== root) {
+    if (current.nodeType === Node.ELEMENT_NODE) {
+      const tag = (current as HTMLElement).tagName.toLowerCase();
+      if (tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4") {
+        style = tag[1] as TextStyle;
+      } else if (tag === "strong" || tag === "b") {
+        bold = true;
+      } else if (tag === "em" || tag === "i") {
+        italic = true;
+      }
+    }
+    current = current.parentNode;
+  }
+  return { style, bold, italic };
+}
+
+function isWrappedByMarker(before: string, after: string, marker: "**" | "*"): boolean {
+  const count = (segment: string) => {
+    if (marker === "**") return segment.split("**").length - 1;
+    const withoutBold = segment.replace(/\*\*/g, "");
+    return withoutBold.split("*").length - 1;
+  };
+  return count(before) % 2 === 1 && count(after) >= 1;
+}
+
+function detectMarkdownFormat(textarea: HTMLTextAreaElement): ActiveFormat {
+  const pos = textarea.selectionStart ?? 0;
+  const text = textarea.value;
+  const lineStart = text.lastIndexOf("\n", Math.max(0, pos - 1)) + 1;
+  const nextNewline = text.indexOf("\n", pos);
+  const lineEnd = nextNewline === -1 ? text.length : nextNewline;
+  const line = text.slice(lineStart, lineEnd);
+  const match = /^(#{1,4})(?:\s|$)/.exec(line);
+  const style: TextStyle = match ? (String(match[1].length) as TextStyle) : "p";
+  const before = text.slice(lineStart, pos);
+  const after = text.slice(pos, lineEnd);
+  return {
+    style,
+    bold: isWrappedByMarker(before, after, "**"),
+    italic: isWrappedByMarker(before, after, "*"),
+  };
+}
+
 export function MarkdownEditor({
   id,
   name,
@@ -128,6 +212,7 @@ export function MarkdownEditor({
 }: MarkdownEditorProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<EditorMode>("rendered");
+  const [format, setFormat] = useState<ActiveFormat>(DEFAULT_FORMAT);
   const [hintTool, setHintTool] = useState<ToolKey | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -139,7 +224,27 @@ export function MarkdownEditor({
   const lastSyncedRef = useRef<string | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const savedTaSelRef = useRef<TextareaSelection | null>(null);
+  const pendingCaretRef = useRef<number | null>(null);
   const hintTimerRef = useRef<number | null>(null);
+
+  const refreshFormat = useCallback(() => {
+    if (mode === "markdown" && textareaRef.current) {
+      setFormat(detectMarkdownFormat(textareaRef.current));
+      return;
+    }
+    if (mode === "rendered" && editorRef.current) {
+      setFormat(detectRenderedFormat(editorRef.current));
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== "markdown" || pendingCaretRef.current === null || !textareaRef.current) return;
+    const caret = pendingCaretRef.current;
+    pendingCaretRef.current = null;
+    textareaRef.current.focus();
+    textareaRef.current.setSelectionRange(caret, caret);
+    setFormat(detectMarkdownFormat(textareaRef.current));
+  }, [mode, value]);
 
   useEffect(() => {
     if (mode !== "rendered" || !editorRef.current) return;
@@ -147,6 +252,15 @@ export function MarkdownEditor({
     editorRef.current.innerHTML = value ? markdownToHtml(value) : "";
     lastSyncedRef.current = value;
   }, [mode, value]);
+
+  useEffect(() => {
+    if (mode !== "rendered") return;
+    const onSelectionChange = () => {
+      if (editorRef.current) setFormat(detectRenderedFormat(editorRef.current));
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () => document.removeEventListener("selectionchange", onSelectionChange);
+  }, [mode]);
 
   useEffect(() => {
     if (linkOpen) linkInputRef.current?.focus();
@@ -219,27 +333,67 @@ export function MarkdownEditor({
   function applyTextStyle(style: TextStyle) {
     clearHint();
     if (mode === "markdown") {
-      const sel = savedTaSelRef.current;
-      if (!sel || sel.end <= sel.start) return showSelectHint("heading");
-      onChange(replaceHeadingLines(value, sel, style));
+      const sel = savedTaSelRef.current ?? {
+        start: textareaRef.current?.selectionStart ?? value.length,
+        end: textareaRef.current?.selectionEnd ?? value.length,
+      };
+      const { next, caret } = replaceHeadingLines(value, sel, style);
+      pendingCaretRef.current = caret;
+      onChange(next);
       savedTaSelRef.current = null;
+      setFormat((cur) => ({ ...cur, style }));
       return;
     }
-    const range = savedRangeRef.current;
-    if (!range || range.collapsed || !editorRef.current) return showSelectHint("heading");
+    if (!editorRef.current) return;
+    const root = editorRef.current;
     const tag = style === "p" ? "p" : `h${style}`;
-    const startBlock = findEnclosingBlock(editorRef.current, range.startContainer);
-    const endBlock = findEnclosingBlock(editorRef.current, range.endContainer);
-    if (startBlock && startBlock === endBlock) {
-      const cleanText = (startBlock.textContent ?? "").replace(/^#+\s*/, "");
+    const range = savedRangeRef.current;
+    const startBlock = range ? findEnclosingBlock(root, range.startContainer) : null;
+    const endBlock = range ? findEnclosingBlock(root, range.endContainer) : null;
+
+    if (startBlock && (!endBlock || startBlock === endBlock)) {
       const replacement = document.createElement(tag);
-      replacement.textContent = cleanText;
+      while (startBlock.firstChild) replacement.appendChild(startBlock.firstChild);
+      stripLeadingHashesInNode(replacement);
+      if (!replacement.textContent?.trim()) replacement.innerHTML = "<br>";
       startBlock.replaceWith(replacement);
+      root.focus();
+      placeCaretStart(replacement);
+    } else if (startBlock && endBlock && startBlock !== endBlock) {
+      const blocks = Array.from(root.children).filter((el) =>
+        ["h1", "h2", "h3", "h4", "p"].includes(el.tagName.toLowerCase()),
+      ) as HTMLElement[];
+      const startIdx = blocks.indexOf(startBlock);
+      const endIdx = blocks.indexOf(endBlock);
+      const slice = startIdx !== -1 && endIdx !== -1 ? blocks.slice(startIdx, endIdx + 1) : [startBlock];
+      let lastCreated: HTMLElement | null = null;
+      for (const blk of slice) {
+        const replacement = document.createElement(tag);
+        while (blk.firstChild) replacement.appendChild(blk.firstChild);
+        stripLeadingHashesInNode(replacement);
+        if (!replacement.textContent?.trim()) replacement.innerHTML = "<br>";
+        blk.replaceWith(replacement);
+        lastCreated = replacement;
+      }
+      if (lastCreated) {
+        root.focus();
+        placeCaretStart(lastCreated);
+      }
     } else {
-      const cleanText = range.toString().replace(/^#+\s*/gm, "");
-      insertHtmlAtRange(editorRef.current, range, `<${tag}>${escapeText(cleanText)}</${tag}>`);
+      const replacement = document.createElement(tag);
+      if (range && !range.collapsed) {
+        replacement.textContent = range.toString().replace(/^#+\s*/gm, "");
+        range.deleteContents();
+        range.insertNode(replacement);
+      } else {
+        replacement.innerHTML = "<br>";
+        root.appendChild(replacement);
+      }
+      root.focus();
+      placeCaretStart(replacement);
     }
     savedRangeRef.current = null;
+    setFormat((cur) => ({ ...cur, style }));
     syncFromDom();
   }
 
@@ -250,10 +404,12 @@ export function MarkdownEditor({
     clearHint();
     if (mode === "markdown" && taSel) {
       onChange(replaceTextareaSelection(value, taSel, (selected) => `${marker}${selected}${marker}`));
+      setFormat((cur) => ({ ...cur, [tool]: true }));
       return;
     }
     if (!editorRef.current || !range) return;
     insertHtmlAtRange(editorRef.current, range, `<${tag}>${escapeText(text)}</${tag}>`);
+    setFormat((cur) => ({ ...cur, [tool]: true }));
     syncFromDom();
   }
 
@@ -313,6 +469,51 @@ export function MarkdownEditor({
     setLinkError(null);
   }
 
+  function handleRenderedKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Enter" || event.shiftKey || !editorRef.current) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.anchorNode || sel.rangeCount === 0 || !editorRef.current.contains(sel.anchorNode)) {
+      return;
+    }
+    const block = findEnclosingBlock(editorRef.current, sel.anchorNode);
+    if (!block) return;
+    const tag = block.tagName.toLowerCase();
+    if (tag !== "h1" && tag !== "h2" && tag !== "h3" && tag !== "h4") return;
+
+    event.preventDefault();
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const tailRange = document.createRange();
+    tailRange.setStart(range.endContainer, range.endOffset);
+    tailRange.setEndAfter(block.lastChild ?? block);
+    const tail = tailRange.extractContents();
+    const nextHeading = document.createElement(tag);
+    nextHeading.appendChild(tail);
+    if (!nextHeading.textContent?.trim()) nextHeading.innerHTML = "<br>";
+    if (!block.textContent?.trim()) block.innerHTML = "<br>";
+    block.after(nextHeading);
+    placeCaretStart(nextHeading);
+    syncFromDom();
+    refreshFormat();
+  }
+
+  function handleMarkdownKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey) return;
+    const ta = event.currentTarget;
+    const start = ta.selectionStart ?? 0;
+    const end = ta.selectionEnd ?? start;
+    const lineStart = ta.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+    const lineBeforeCaret = ta.value.slice(lineStart, start);
+    const match = /^(#{1,4})(?:\s|$)/.exec(lineBeforeCaret);
+    if (!match) return;
+
+    event.preventDefault();
+    const insert = `\n${match[1]} `;
+    const next = ta.value.slice(0, start) + insert + ta.value.slice(end);
+    pendingCaretRef.current = start + insert.length;
+    onChange(next);
+  }
+
   function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
     const text = event.clipboardData.getData("text/plain");
     if (!text) return;
@@ -321,6 +522,7 @@ export function MarkdownEditor({
     const { range } = getSelectedText();
     insertHtmlAtRange(editorRef.current, range, markdownToHtml(text));
     syncFromDom();
+    refreshFormat();
   }
 
   function toggleMode() {
@@ -331,10 +533,16 @@ export function MarkdownEditor({
       lastSyncedRef.current = next;
       onChange(next);
       setMode("markdown");
+      window.requestAnimationFrame(() => {
+        if (textareaRef.current) setFormat(detectMarkdownFormat(textareaRef.current));
+      });
       return;
     }
     lastSyncedRef.current = null;
     setMode("rendered");
+    window.requestAnimationFrame(() => {
+      if (editorRef.current) setFormat(detectRenderedFormat(editorRef.current));
+    });
   }
 
   function renderHint(tool: ToolKey) {
@@ -346,11 +554,12 @@ export function MarkdownEditor({
     );
   }
 
+  const styleButtonText = format.style === "p" ? "Tt" : `H${format.style}`;
+
   return (
     <div className={invalid ? "md-editor is-invalid" : "md-editor"}>
       <div className="md-toolbar" role="toolbar" aria-label={t("companies.mdToolbarLabel")}>
         <div className="md-tool-wrap">
-          {renderHint("heading")}
           <Menu
             label={t("companies.mdHeadingLabel")}
             options={headingOptions}
@@ -362,24 +571,23 @@ export function MarkdownEditor({
               <button
                 {...triggerProps}
                 type="button"
-                className="md-tool-btn"
+                className={
+                  format.style === "p"
+                    ? "md-tool-btn md-style-btn"
+                    : "md-tool-btn md-style-btn is-active"
+                }
                 aria-label={t("companies.mdHeadingLabel")}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
+                onClick={() => {
                   setLinkOpen(false);
-                  const { text, range, taSel } = getSelectedText();
-                  if (!text) {
-                    e.preventDefault();
-                    showSelectHint("heading");
-                    return;
-                  }
                   clearHint();
+                  const { range, taSel } = getSelectedText();
                   savedRangeRef.current = range;
                   savedTaSelRef.current = taSel;
                   triggerProps.onClick();
                 }}
               >
-                <span>Tt</span>
+                <span>{styleButtonText}</span>
                 <ChevronDown aria-hidden="true" />
               </button>
             )}
@@ -390,8 +598,9 @@ export function MarkdownEditor({
           {renderHint("bold")}
           <button
             type="button"
-            className="md-tool-btn"
+            className={format.bold ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdBold")}
+            aria-pressed={format.bold}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyInline("bold", "strong", "**")}
           >
@@ -402,8 +611,9 @@ export function MarkdownEditor({
           {renderHint("italic")}
           <button
             type="button"
-            className="md-tool-btn"
+            className={format.italic ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdItalic")}
+            aria-pressed={format.italic}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyInline("italic", "em", "*")}
           >
@@ -495,7 +705,14 @@ export function MarkdownEditor({
           suppressContentEditableWarning
           className="md-surface"
           data-placeholder={placeholder}
-          onInput={syncFromDom}
+          onInput={() => {
+            syncFromDom();
+            refreshFormat();
+          }}
+          onKeyDown={handleRenderedKeyDown}
+          onKeyUp={refreshFormat}
+          onMouseUp={refreshFormat}
+          onFocus={refreshFormat}
           onPaste={handlePaste}
           onBlur={onBlur}
         />
@@ -509,7 +726,16 @@ export function MarkdownEditor({
           value={value}
           aria-invalid={invalid ? true : undefined}
           aria-describedby={describedBy}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            refreshFormat();
+          }}
+          onKeyDown={handleMarkdownKeyDown}
+          onKeyUp={refreshFormat}
+          onMouseUp={refreshFormat}
+          onSelect={refreshFormat}
+          onClick={refreshFormat}
+          onFocus={refreshFormat}
           onBlur={onBlur}
         />
       )}

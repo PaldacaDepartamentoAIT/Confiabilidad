@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 
@@ -41,7 +41,7 @@ test("switches between rendered mode (M) and raw markdown mode (R) preserving bu
   expect(roundTrip.value).toContain("- ");
 });
 
-test("requires selection for text styles, bold, italic, and link and shows bubble hint", async () => {
+test("requires selection for bold, italic, and link with bubble hint, but not for text style", async () => {
   const user = userEvent.setup();
   render(<Harness initial="Hello" />);
 
@@ -56,40 +56,64 @@ test("requires selection for text styles, bold, italic, and link and shows bubbl
   expect(screen.getByText("Select text first")).toBeVisible();
 
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
-  expect(screen.getByText("Select text first")).toBeVisible();
-  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("listbox")).toBeVisible();
 });
 
-test("formats selected text with Normal text, headings, bold, italic, and link popover", async () => {
+test("updates line style without selection, strips prior '#', carries heading on Enter, and updates active buttons", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="Hello world" />);
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+  const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+
+  // Cursor colapsado en la línea (sin selección) cambia toda la línea y actualiza el botón a H2
+  textarea.setSelectionRange(2, 2);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 2" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("## Hello world");
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H2");
+
+  // Seleccionar solo una palabra dentro de "## Hello world" borra los '#' previos antes de aplicar H3
+  const headingTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  headingTa.setSelectionRange(3, 8);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 3" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("### Hello world");
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H3");
+
+  // Salto de línea en un título mantiene el tipo de texto en la siguiente línea
+  const h3Ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  h3Ta.focus();
+  h3Ta.setSelectionRange(h3Ta.value.length, h3Ta.value.length);
+  await user.keyboard("{Enter}");
+  expect(screen.getByTestId("md-output").textContent).toBe("### Hello world\n### ");
+
+  // Volver a texto normal solo borra las '#' de la línea actual y regresa el botón a Tt
+  const line2Ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  line2Ta.setSelectionRange(0, 0);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Normal text" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n### ");
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("Tt");
+
+  // Indicador activo de negrita y cursiva según posición del cursor
+  const boldTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  boldTa.setSelectionRange(0, 5);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**Hello** world\n### ");
+  const afterBold = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  afterBold.setSelectionRange(3, 3);
+  fireEvent.select(afterBold);
+  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("validates and inserts links via the popover above the link button", async () => {
   const user = userEvent.setup();
   render(<Harness initial="Hello world" />);
   await user.click(screen.getByRole("button", { name: "View Markdown code" }));
   const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
 
   textarea.setSelectionRange(0, 5);
-  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
-  expect(screen.getByRole("option", { name: "Normal text" })).toBeVisible();
-  await user.click(screen.getByRole("option", { name: "Heading 2" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("## Hello world");
-
-  // Seleccionar solo el texto después de "## " debe eliminar los "#" previos antes de cambiar el estilo
-  const headingTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  headingTa.setSelectionRange(3, 8);
-  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
-  await user.click(screen.getByRole("option", { name: "Heading 3" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("### Hello world");
-
-  const updated = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  updated.setSelectionRange(4, 9);
-  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
-  await user.click(screen.getByRole("option", { name: "Normal text" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("Hello world");
-
-  updated.setSelectionRange(0, 5);
-  await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("**Hello** world");
-
-  updated.setSelectionRange(0, 9);
   await user.click(screen.getByRole("button", { name: "Insert link" }));
   const linkInput = screen.getByPlaceholderText("Paste a link");
   await user.type(linkInput, "javascript:alert(1)");
@@ -99,7 +123,7 @@ test("formats selected text with Normal text, headings, bold, italic, and link p
   await user.clear(linkInput);
   await user.type(linkInput, "https://example.com");
   await user.click(screen.getByRole("button", { name: "Confirm" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("[**Hello**](https://example.com) world");
+  expect(screen.getByTestId("md-output").textContent).toBe("[Hello](https://example.com) world");
 });
 
 test("bullet list button inserts only the bullet without label text", async () => {
