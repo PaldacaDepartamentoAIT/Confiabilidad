@@ -8,7 +8,7 @@ import { Button } from "../components/Button";
 import { FormMessage } from "../components/FormMessage";
 import { Tabs } from "../layouts/Tabs";
 import { tabId, tabPanelId } from "../layouts/tabIds";
-import { navigate } from "../routing/router";
+import { navigate, useLocation } from "../routing/router";
 import { useCompanies } from "./CompaniesProvider";
 import { CompanyMembersTab } from "./CompanyMembersTab";
 import { CompanyShell, useSessionActions, type CompanyPageProps } from "./CompanyShell";
@@ -31,14 +31,22 @@ function isCompanyTabId(id: string): id is CompanyTabId {
   return id === "description" || id === "roles" || id === "members" || id === "settings";
 }
 
+function tabFromPath(path: string): CompanyTabId {
+  if (path === "/company/roles") return "roles";
+  if (path === "/company/members") return "members";
+  if (path === "/company/settings") return "settings";
+  return "description";
+}
+
 export function CompanyPage(props: CompanyPageProps) {
   const { t } = useTranslation();
+  const { path } = useLocation();
   const { activeId, justCreated, activate } = useCompanies();
   const { goLogin, goTerms } = useSessionActions(props);
   const [detail, setDetail] = useState<CompanyDetail | null>(
     () => (justCreated && justCreated.id === activeId ? justCreated : null),
   );
-  const [activeTab, setActiveTab] = useState<CompanyTabId>("description");
+  const activeTab = tabFromPath(path);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ParseKeys | null>(null);
 
@@ -88,6 +96,11 @@ export function CompanyPage(props: CompanyPageProps) {
   );
 
   const hasDetail = activeId !== null && detail !== null;
+  useEffect(() => {
+    if (hasDetail && path === "/company") {
+      window.history.replaceState(null, "", "/company/description");
+    }
+  }, [hasDetail, path]);
   const heading = hasDetail ? (
     <div className="company-title-row">
       <span className="company-avatar" aria-hidden="true">
@@ -103,7 +116,7 @@ export function CompanyPage(props: CompanyPageProps) {
       tabs={tabs}
       activeId={activeTab}
       onChange={(id) => {
-        if (isCompanyTabId(id)) setActiveTab(id);
+        if (isCompanyTabId(id) && id !== activeTab) navigate(`/company/${id}`);
       }}
       idPrefix={TAB_PREFIX}
     />

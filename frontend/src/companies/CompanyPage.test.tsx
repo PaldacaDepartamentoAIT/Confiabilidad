@@ -73,6 +73,7 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   const { unmount } = renderCompany(client);
   const title = await screen.findByRole("heading", { level: 1, name: "Planta Norte" });
   expect(title).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/company/description");
   expect(screen.queryByRole("heading", { level: 2, name: "Planta Norte" })).not.toBeInTheDocument();
   expect(title.parentElement).toHaveTextContent("PN");
 
@@ -93,12 +94,15 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   ]);
 
   await user.click(screen.getByRole("tab", { name: "Roles" }));
+  expect(window.location.pathname).toBe("/company/roles");
   expect(screen.getByRole("tabpanel", { name: "Roles" })).toBeEmptyDOMElement();
 
   await user.click(screen.getByRole("tab", { name: "Settings" }));
+  expect(window.location.pathname).toBe("/company/settings");
   expect(screen.getByRole("tabpanel", { name: "Settings" })).toBeEmptyDOMElement();
 
   await user.click(screen.getByRole("tab", { name: "Members" }));
+  expect(window.location.pathname).toBe("/company/members");
   expect(screen.getByRole("button", { name: "Invite members" })).toBeVisible();
   const table = screen.getByRole("table");
   expect(table).toBeVisible();

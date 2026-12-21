@@ -30,6 +30,10 @@ const ROUTES = [
   "/",
   "/profile",
   "/company",
+  "/company/description",
+  "/company/roles",
+  "/company/members",
+  "/company/settings",
   "/companies/new",
   "/login",
   "/terms",
@@ -41,6 +45,17 @@ const ROUTES = [
   "/password-reset/continue",
   "/password-reset/done",
 ] as const;
+
+const COMPANY_TAB_ROUTES = new Set<string>([
+  "/company/description",
+  "/company/roles",
+  "/company/members",
+  "/company/settings",
+]);
+
+function normalizeRoute<R extends string>(route: R): Exclude<R, `/company/${string}`> {
+  return (COMPANY_TAB_ROUTES.has(route) ? "/company" : route) as Exclude<R, `/company/${string}`>;
+}
 
 type AppProps = {
   storage?: LanguageStorage;
@@ -64,7 +79,7 @@ export function App({ storage, client }: AppProps) {
     () => client ?? createClient(environmentConfig(() => i18n.language)),
     [client, i18n],
   );
-  const route = matchRoute(useLocation().path, ROUTES, "/");
+  const route = normalizeRoute(matchRoute(useLocation().path, ROUTES, "/"));
   const [shownRoute, setShownRoute] = useState(route);
   const [phase, setPhase] = useState<TransitionPhase>("idle");
   const [session, setSession] = useState<SessionInfo | null | undefined>(undefined);
