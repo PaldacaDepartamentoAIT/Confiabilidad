@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CompanyMember, CompanyRole } from "../api/companies";
@@ -7,7 +7,7 @@ import { IconButton } from "../components/IconButton";
 import { Table, type TableColumn, type TableRow } from "../components/data/Table";
 import "../components/fields/field.css";
 import { Menu } from "../components/menu/Menu";
-import { IconEye, IconMoreVertical, IconSearch, IconTrash } from "../icons";
+import { IconEye, IconMoreVertical, IconTrash } from "../icons";
 
 const ROLE_KEY: Record<
   CompanyRole,
@@ -20,7 +20,6 @@ const ROLE_KEY: Record<
 
 export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
   const { t } = useTranslation();
-  const searchId = useId();
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
@@ -79,14 +78,10 @@ export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
     <div className="company-members">
       <div className="company-members-bar">
         <div className="company-search">
-          <label htmlFor={searchId} className="sr-only">
-            {t("companies.searchMembers")}
-          </label>
-          <IconSearch />
           <input
-            id={searchId}
             type="search"
-            className="field company-search-input"
+            className="field"
+            aria-label={t("companies.searchMembers")}
             placeholder={t("companies.searchMembersPlaceholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
