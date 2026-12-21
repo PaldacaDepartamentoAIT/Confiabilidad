@@ -54,7 +54,7 @@ Estado: aprobado
   Archivos previstos: `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CompanyPages.css`, `frontend/src/companies/CreateCompanyPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: valida nombre (1–100) y descripción (≤ 5 000) en blur y al enviar, mapea errores de servidor (`name`, `description`) y al éxito llama a `created()` y navega a `/company`; `pnpm --filter frontend typecheck` y `pnpm lint` sin errores.
 
-- [ ] T-011 Página de detalle de la organización activa y rutas privadas
+- [x] T-011 Página de detalle de la organización activa y rutas privadas
   RF: RF-012, RF-013, RF-014, RF-015, RF-017 | Depende de: T-010 | Archivos: 3
   Archivos previstos: `frontend/src/companies/CompanyPage.tsx`, `frontend/src/App.tsx`, `frontend/src/companies/CompanyPage.test.tsx`
   Hecho cuando: `/companies/new` y `/company` funcionan dentro de `AppLayout`; `/company` muestra nombre, avatar de iniciales, descripción renderizada desde Markdown con `react-markdown` (sin HTML crudo, enlaces seguros) y miembros con rol de la activa, estado vacío con acción de crear si no hay activa y descarte de la activa ante 404; `pnpm --filter frontend test` y `App.test.tsx` en verde.
@@ -145,7 +145,8 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: en el navegador, abrir `/companies/new`, validar nombre y descripción, crear una organización y comprobar `POST` 201 y `confiabilidad.activeCompanyId` en `localStorage`.
 
 - E-05c Página de detalle de organización activa (`/company`)
-  Tareas: T-011 | Rama: feat/organizaciones-detalle-ui
+  Tareas: T-011 | Líneas reales: 424 | Rama: feat/organizaciones-detalle-ui
+  Excepción: mide 424 líneas (≤ 500) por añadir el menú de pestañas (`Tabs` en `topBar`), cabecera con avatar redondeado y línea divisoria solicitados en revisión de la entrega.
   Resumen: specs/organizaciones/entregas/E-05c-detalle-ui/resumen.md
   Cómo probarlo: en el navegador, abrir `/company` con una activa (muestra nombre, avatar, descripción Markdown renderizada y miembros) y sin activa (muestra estado vacío).
 

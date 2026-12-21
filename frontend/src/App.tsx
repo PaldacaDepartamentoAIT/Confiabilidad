@@ -9,6 +9,7 @@ import { ProfilePage } from "./auth/ProfilePage";
 import { TermsPage } from "./auth/TermsPage";
 import { UserProvider } from "./auth/UserProvider";
 import { CompaniesProvider } from "./companies/CompaniesProvider";
+import { CompanyPage } from "./companies/CompanyPage";
 import { CreateCompanyPage } from "./companies/CreateCompanyPage";
 import { LiveAnnouncer } from "./components/LiveAnnouncer";
 import { ToastProvider } from "./components/toast/ToastProvider";
@@ -28,6 +29,11 @@ import { ShowcasePage } from "./showcase/ShowcasePage";
 const ROUTES = [
   "/",
   "/profile",
+  "/company",
+  "/company/description",
+  "/company/roles",
+  "/company/members",
+  "/company/settings",
   "/companies/new",
   "/login",
   "/terms",
@@ -39,6 +45,17 @@ const ROUTES = [
   "/password-reset/continue",
   "/password-reset/done",
 ] as const;
+
+const COMPANY_TAB_ROUTES = new Set<string>([
+  "/company/description",
+  "/company/roles",
+  "/company/members",
+  "/company/settings",
+]);
+
+function normalizeRoute<R extends string>(route: R): Exclude<R, `/company/${string}`> {
+  return (COMPANY_TAB_ROUTES.has(route) ? "/company" : route) as Exclude<R, `/company/${string}`>;
+}
 
 type AppProps = {
   storage?: LanguageStorage;
@@ -62,7 +79,7 @@ export function App({ storage, client }: AppProps) {
     () => client ?? createClient(environmentConfig(() => i18n.language)),
     [client, i18n],
   );
-  const route = matchRoute(useLocation().path, ROUTES, "/");
+  const route = normalizeRoute(matchRoute(useLocation().path, ROUTES, "/"));
   const [shownRoute, setShownRoute] = useState(route);
   const [phase, setPhase] = useState<TransitionPhase>("idle");
   const [session, setSession] = useState<SessionInfo | null | undefined>(undefined);
@@ -129,6 +146,7 @@ export function App({ storage, client }: AppProps) {
         }
       />
     ),
+    "/company": <CompanyPage {...withSession} onTermsRequired={setTerms} />,
     "/companies/new": <CreateCompanyPage {...withSession} onTermsRequired={setTerms} />,
     "/login": <LoginPage {...shared} onAuthenticated={setSession} />,
     "/terms": <TermsPage {...withSession} onAccepted={() => setTerms("accepted")} />,
@@ -145,7 +163,11 @@ export function App({ storage, client }: AppProps) {
 
   const sessionUser = session === undefined ? undefined : (session?.user ?? null);
   const hasCompanySession = Boolean(session && session.terms_status === "accepted");
-  const isPrivate = shownRoute === "/" || shownRoute === "/profile" || shownRoute === "/companies/new";
+  const isPrivate =
+    shownRoute === "/" ||
+    shownRoute === "/profile" ||
+    shownRoute === "/company" ||
+    shownRoute === "/companies/new";
 
   return (
     <LiveAnnouncer>

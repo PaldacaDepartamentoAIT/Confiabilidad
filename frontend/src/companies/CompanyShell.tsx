@@ -54,7 +54,15 @@ export function useSessionActions(props: CompanyPageProps) {
   return { goLogin, goTerms, handleLogout };
 }
 
-export function CompanyShell(props: CompanyPageProps & { title: string; children: ReactNode }) {
+export function CompanyShell(
+  props: CompanyPageProps & {
+    title: string;
+    heading?: ReactNode;
+    topBar?: ReactNode;
+    divided?: boolean;
+    children: ReactNode;
+  },
+) {
   const { t } = useTranslation();
   const { user, collapsed, setCollapsed } = usePrivateUser();
   const { goTerms, handleLogout } = useSessionActions(props);
@@ -70,9 +78,10 @@ export function CompanyShell(props: CompanyPageProps & { title: string; children
       storage={props.storage}
       collapsed={collapsed}
       onCollapsedChange={setCollapsed}
+      topBar={props.topBar}
     >
-      <div className="page-head">
-        <h1>{props.title}</h1>
+      <div className={props.divided ? "page-head company-page-head" : "page-head"}>
+        {props.heading ?? <h1>{props.title}</h1>}
       </div>
       {props.children}
     </AppLayout>

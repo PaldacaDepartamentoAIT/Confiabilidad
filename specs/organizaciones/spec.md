@@ -67,9 +67,10 @@ como organización activa y mostrar su página de detalle.
 
 ### RF-013 Página de detalle de la organización
 El sistema deberá mostrar en la página de detalle de la organización activa su nombre, un avatar
-con sus iniciales, su descripción renderizada desde Markdown (cuando exista) y la lista de sus
-miembros con nombre, correo y rol. El renderizado no interpretará HTML crudo y solo admitirá
-vínculos con esquema http, https o mailto.
+con sus iniciales y secciones navegables en orden: Descripción, Roles (vacía por ahora), Miembros
+y Configuración (vacía por ahora). La descripción se renderizará desde Markdown (cuando exista) sin
+interpretar HTML crudo y admitiendo solo vínculos con esquema http, https o mailto. La sección de
+miembros mostrará la lista de miembros con nombre, correo y rol.
 
 ### RF-014 Acceso a la página sin organización activa
 Si el usuario accede a la página de detalle sin tener una organización activa, entonces el sistema
@@ -101,6 +102,12 @@ El formulario de creación deberá incluir un editor para la descripción con:
 ### RF-019 Validación de la descripción
 Si la descripción supera los 5 000 caracteres (en código Markdown), entonces el sistema deberá
 rechazar la creación e indicar el error en el campo correspondiente.
+
+### RF-020 Estado de la página reflejado en la URL
+El sistema deberá reflejar en la URL la sección activa de la página de detalle de la organización
+(`/company/description`, `/company/roles`, `/company/members` y `/company/settings`). Al acceder a
+`/company`, deberá mostrar la sección de descripción y sincronizar la URL; recargar o usar los
+controles de atrás/adelante del navegador deberá conservar o cambiar a la sección correspondiente.
 
 ## Supuestos
 
@@ -151,3 +158,6 @@ rechazar la creación e indicar el error en el campo correspondiente.
 - 2026-12-17 — Cambio de alcance (`sdd-cambio`): se sustituyen las propiedades dinámicas (RF-009 y
   RF-011 marcados como OBSOLETO) por una descripción opcional en Markdown (RF-017, RF-018, RF-019)
   con editor dual Renderizado/Markdown (botones M y R) y renderizado en detalle — Estado: aprobada
+- 2026-12-21 — Se añaden las pestañas vacías de Roles y Configuración (orden: Descripción, Roles,
+  Miembros, Configuración) y se exige que la URL refleje la sección activa (`/company/description`,
+  `/company/roles`, `/company/members`, `/company/settings`) — RF: RF-013, RF-020 — Estado: aprobada
