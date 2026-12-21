@@ -84,10 +84,35 @@ function prefixCurrentLine(textarea: HTMLTextAreaElement, prefix: string): strin
   return textarea.value.slice(0, lineStart) + prefix + textarea.value.slice(lineStart);
 }
 
-function formatMarkdownHeading(selected: string, style: TextStyle): string {
-  const stripped = selected.replace(/^#{1,4}\s+/gm, "");
-  if (style === "p") return stripped;
-  return `${"#".repeat(Number(style))} ${stripped}`;
+function replaceHeadingLines(current: string, sel: TextareaSelection, style: TextStyle): string {
+  const lineStart = current.lastIndexOf("\n", Math.max(0, sel.start - 1)) + 1;
+  const endAnchor = Math.max(sel.start, sel.end - 1);
+  const nextNewline = current.indexOf("\n", endAnchor);
+  const lineEnd = nextNewline === -1 ? current.length : nextNewline;
+  const block = current.slice(lineStart, lineEnd);
+  const transformed = block
+    .split("\n")
+    .map((line) => {
+      const stripped = line.replace(/^#+\s*/, "");
+      if (style === "p") return stripped;
+      return stripped ? `${"#".repeat(Number(style))} ${stripped}` : "";
+    })
+    .join("\n");
+  return current.slice(0, lineStart) + transformed + current.slice(lineEnd);
+}
+
+function findEnclosingBlock(root: HTMLDivElement, node: Node): HTMLElement | null {
+  let current: Node | null = node;
+  while (current && current !== root) {
+    if (current.nodeType === Node.ELEMENT_NODE) {
+      const tag = (current as HTMLElement).tagName.toLowerCase();
+      if (tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4" || tag === "p") {
+        return current as HTMLElement;
+      }
+    }
+    current = current.parentNode;
+  }
+  return null;
 }
 
 export function MarkdownEditor({
@@ -196,15 +221,24 @@ export function MarkdownEditor({
     if (mode === "markdown") {
       const sel = savedTaSelRef.current;
       if (!sel || sel.end <= sel.start) return showSelectHint("heading");
-      onChange(replaceTextareaSelection(value, sel, (text) => formatMarkdownHeading(text, style)));
+      onChange(replaceHeadingLines(value, sel, style));
       savedTaSelRef.current = null;
       return;
     }
     const range = savedRangeRef.current;
     if (!range || range.collapsed || !editorRef.current) return showSelectHint("heading");
-    const text = range.toString();
     const tag = style === "p" ? "p" : `h${style}`;
-    insertHtmlAtRange(editorRef.current, range, `<${tag}>${escapeText(text)}</${tag}>`);
+    const startBlock = findEnclosingBlock(editorRef.current, range.startContainer);
+    const endBlock = findEnclosingBlock(editorRef.current, range.endContainer);
+    if (startBlock && startBlock === endBlock) {
+      const cleanText = (startBlock.textContent ?? "").replace(/^#+\s*/, "");
+      const replacement = document.createElement(tag);
+      replacement.textContent = cleanText;
+      startBlock.replaceWith(replacement);
+    } else {
+      const cleanText = range.toString().replace(/^#+\s*/gm, "");
+      insertHtmlAtRange(editorRef.current, range, `<${tag}>${escapeText(cleanText)}</${tag}>`);
+    }
     savedRangeRef.current = null;
     syncFromDom();
   }

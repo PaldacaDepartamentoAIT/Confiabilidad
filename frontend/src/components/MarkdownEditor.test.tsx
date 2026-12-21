@@ -72,8 +72,15 @@ test("formats selected text with Normal text, headings, bold, italic, and link p
   await user.click(screen.getByRole("option", { name: "Heading 2" }));
   expect(screen.getByTestId("md-output").textContent).toBe("## Hello world");
 
+  // Seleccionar solo el texto después de "## " debe eliminar los "#" previos antes de cambiar el estilo
+  const headingTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  headingTa.setSelectionRange(3, 8);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 3" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("### Hello world");
+
   const updated = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  updated.setSelectionRange(0, 8);
+  updated.setSelectionRange(4, 9);
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
   await user.click(screen.getByRole("option", { name: "Normal text" }));
   expect(screen.getByTestId("md-output").textContent).toBe("Hello world");
