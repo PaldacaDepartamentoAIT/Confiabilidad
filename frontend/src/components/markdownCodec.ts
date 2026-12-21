@@ -44,7 +44,9 @@ export function markdownToHtml(markdown: string): string {
 
   const flushList = () => {
     if (listItems.length === 0) return;
-    out.push(`<ul>${listItems.map((item) => `<li>${renderInline(item)}</li>`).join("")}</ul>`);
+    out.push(
+      `<ul>${listItems.map((item) => `<li>${item ? renderInline(item) : "<br>"}</li>`).join("")}</ul>`,
+    );
     listItems = [];
   };
 
@@ -63,10 +65,10 @@ export function markdownToHtml(markdown: string): string {
       out.push(`<h${level}>${renderInline(headingMatch[2])}</h${level}>`);
       continue;
     }
-    const listMatch = /^[-*]\s+(.*)$/.exec(line);
+    const listMatch = /^[-*](?:\s+(.*))?$/.exec(trimmed);
     if (listMatch) {
       flushParagraph();
-      listItems.push(listMatch[1]);
+      listItems.push(listMatch[1] ?? "");
       continue;
     }
     flushList();
@@ -123,8 +125,10 @@ function serializeNode(node: Node): string {
     case "ul": {
       const items = Array.from(el.children)
         .filter((child) => child.tagName.toLowerCase() === "li")
-        .map((li) => `- ${serializeChildren(li).trim()}`)
-        .filter((line) => line !== "- ");
+        .map((li) => {
+          const text = serializeChildren(li).trim();
+          return text ? `- ${text}` : "- ";
+        });
       return items.length ? `${items.join("\n")}\n\n` : "";
     }
     case "li":

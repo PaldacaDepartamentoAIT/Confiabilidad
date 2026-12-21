@@ -5,7 +5,7 @@ import { I18nextProvider } from "react-i18next";
 
 import { createI18n } from "../i18n";
 import { MarkdownEditor } from "./MarkdownEditor";
-import { markdownToHtml } from "./markdownCodec";
+import { htmlToMarkdown, markdownToHtml } from "./markdownCodec";
 
 function Harness({ initial = "" }: { initial?: string }) {
   const [value, setValue] = useState(initial);
@@ -18,7 +18,7 @@ function Harness({ initial = "" }: { initial?: string }) {
   );
 }
 
-test("switches between rendered mode (M) and raw markdown mode (R) preserving formatting", async () => {
+test("switches between rendered mode (M) and raw markdown mode (R) preserving bullets", async () => {
   const user = userEvent.setup();
   render(<Harness initial={"# Planta\n\nTexto **clave**"} />);
 
@@ -30,32 +30,79 @@ test("switches between rendered mode (M) and raw markdown mode (R) preserving fo
   expect(textarea.value).toContain("# Planta");
   expect(textarea.value).toContain("**clave**");
 
-  await user.type(textarea, "\n- Bomba A");
+  await user.type(textarea, "\n- Bomba A\n- ");
   await user.click(screen.getByRole("button", { name: "View rendered text" }));
   expect(screen.getByText("Bomba A").tagName).toBe("LI");
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+  const roundTrip = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  expect(roundTrip.value).toContain("- Bomba A");
+  expect(roundTrip.value).toContain("- ");
 });
 
-test("supports heading dropdown, bold, italic, list, and safe link toolbar actions", async () => {
+test("requires selection for text styles, bold, italic, and link and shows bubble hint", async () => {
   const user = userEvent.setup();
-  const promptSpy = vi.spyOn(window, "prompt").mockReturnValue("https://example.com");
-  render(<Harness />);
-
-  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
-  await user.click(screen.getByRole("option", { name: "Heading 2" }));
-  expect(screen.getByTestId("md-output").textContent).toContain("## Heading 2");
+  render(<Harness initial="Hello" />);
 
   await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toContain("**Bold**");
+  expect(screen.getByText("Select text first")).toBeVisible();
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello");
 
   await user.click(screen.getByRole("button", { name: "Italic" }));
-  expect(screen.getByTestId("md-output").textContent).toContain("*Italic*");
-
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(screen.getByTestId("md-output").textContent).toContain("- Bulleted list");
+  expect(screen.getByText("Select text first")).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Insert link" }));
-  expect(screen.getByTestId("md-output").textContent).toContain("[link text](https://example.com)");
-  promptSpy.mockRestore();
+  expect(screen.getByText("Select text first")).toBeVisible();
+
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  expect(screen.getByText("Select text first")).toBeVisible();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
+test("formats selected text with Normal text, headings, bold, italic, and link popover", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="Hello world" />);
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+  const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+
+  textarea.setSelectionRange(0, 5);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  expect(screen.getByRole("option", { name: "Normal text" })).toBeVisible();
+  await user.click(screen.getByRole("option", { name: "Heading 2" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("## Hello world");
+
+  const updated = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  updated.setSelectionRange(0, 8);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Normal text" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello world");
+
+  updated.setSelectionRange(0, 5);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**Hello** world");
+
+  updated.setSelectionRange(0, 9);
+  await user.click(screen.getByRole("button", { name: "Insert link" }));
+  const linkInput = screen.getByPlaceholderText("Paste a link");
+  await user.type(linkInput, "javascript:alert(1)");
+  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(screen.getByText("Enter a valid http://, https:// or mailto: URL.")).toBeVisible();
+
+  await user.clear(linkInput);
+  await user.type(linkInput, "https://example.com");
+  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("[**Hello**](https://example.com) world");
+});
+
+test("bullet list button inserts only the bullet without label text", async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+
+  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(screen.getByTestId("md-output").textContent).not.toContain("Bulleted list");
+  expect(screen.getByTestId("md-output").textContent).toBe("-");
 });
 
 test("sanitizes raw HTML and unsafe links when converting markdown to HTML", () => {
@@ -63,4 +110,8 @@ test("sanitizes raw HTML and unsafe links when converting markdown to HTML", () 
   expect(html).not.toContain("<script>");
   expect(html).not.toContain("javascript:");
   expect(html).toContain("bad");
+
+  const div = document.createElement("div");
+  div.innerHTML = "<ul><li><br></li></ul>";
+  expect(htmlToMarkdown(div)).toBe("-");
 });
