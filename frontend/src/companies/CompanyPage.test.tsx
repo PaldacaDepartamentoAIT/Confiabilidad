@@ -85,6 +85,19 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   expect(screen.queryByRole("link", { name: "Mal" })).not.toBeInTheDocument();
   expect(document.querySelector("script")).toBeNull();
 
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+    "Description",
+    "Roles",
+    "Members",
+    "Settings",
+  ]);
+
+  await user.click(screen.getByRole("tab", { name: "Roles" }));
+  expect(screen.getByRole("tabpanel", { name: "Roles" })).toBeEmptyDOMElement();
+
+  await user.click(screen.getByRole("tab", { name: "Settings" }));
+  expect(screen.getByRole("tabpanel", { name: "Settings" })).toBeEmptyDOMElement();
+
   await user.click(screen.getByRole("tab", { name: "Members" }));
   expect(screen.getByRole("button", { name: "Invite members" })).toBeVisible();
   const table = screen.getByRole("table");

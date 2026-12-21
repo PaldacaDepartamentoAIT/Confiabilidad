@@ -25,6 +25,11 @@ function isSafeLink(href: string | undefined): href is string {
 }
 
 const TAB_PREFIX = "company-tabs";
+type CompanyTabId = "description" | "roles" | "members" | "settings";
+
+function isCompanyTabId(id: string): id is CompanyTabId {
+  return id === "description" || id === "roles" || id === "members" || id === "settings";
+}
 
 export function CompanyPage(props: CompanyPageProps) {
   const { t } = useTranslation();
@@ -33,7 +38,7 @@ export function CompanyPage(props: CompanyPageProps) {
   const [detail, setDetail] = useState<CompanyDetail | null>(
     () => (justCreated && justCreated.id === activeId ? justCreated : null),
   );
-  const [activeTab, setActiveTab] = useState<"description" | "members">("description");
+  const [activeTab, setActiveTab] = useState<CompanyTabId>("description");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ParseKeys | null>(null);
 
@@ -75,7 +80,9 @@ export function CompanyPage(props: CompanyPageProps) {
   const tabs = useMemo(
     () => [
       { id: "description", label: t("companies.descriptionTitle") },
+      { id: "roles", label: t("companies.rolesTitle") },
       { id: "members", label: t("companies.membersTitle") },
+      { id: "settings", label: t("companies.settingsTitle") },
     ],
     [t],
   );
@@ -95,7 +102,9 @@ export function CompanyPage(props: CompanyPageProps) {
       label={t("companies.detailTitle")}
       tabs={tabs}
       activeId={activeTab}
-      onChange={(id) => setActiveTab(id === "members" ? "members" : "description")}
+      onChange={(id) => {
+        if (isCompanyTabId(id)) setActiveTab(id);
+      }}
       idPrefix={TAB_PREFIX}
     />
   ) : undefined;
@@ -153,12 +162,26 @@ export function CompanyPage(props: CompanyPageProps) {
 
           <section
             role="tabpanel"
+            id={tabPanelId(TAB_PREFIX, "roles")}
+            aria-labelledby={tabId(TAB_PREFIX, "roles")}
+            hidden={activeTab !== "roles"}
+          />
+
+          <section
+            role="tabpanel"
             id={tabPanelId(TAB_PREFIX, "members")}
             aria-labelledby={tabId(TAB_PREFIX, "members")}
             hidden={activeTab !== "members"}
           >
             <CompanyMembersTab members={detail.members} />
           </section>
+
+          <section
+            role="tabpanel"
+            id={tabPanelId(TAB_PREFIX, "settings")}
+            aria-labelledby={tabId(TAB_PREFIX, "settings")}
+            hidden={activeTab !== "settings"}
+          />
         </div>
       )}
     </CompanyShell>
