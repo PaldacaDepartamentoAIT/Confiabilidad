@@ -105,11 +105,22 @@ export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
           selectedLabel: (count) =>
             count === 1 ? t("companies.selectedOne") : t("companies.selectedMany", { count }),
           actions: (
-            <IconButton
-              size="sm"
-              label={t("companies.removeMember")}
-              icon={<IconTrash />}
-              onClick={() => undefined}
+            <Menu
+              label={t("companies.colActions")}
+              align="right"
+              placement="up"
+              selectable={false}
+              portal
+              options={[{ value: "remove", label: t("companies.removeMember"), icon: <IconTrash /> }]}
+              onSelect={() => undefined}
+              renderTrigger={(triggerProps) => (
+                <IconButton
+                  {...triggerProps}
+                  size="sm"
+                  label={t("companies.colActions")}
+                  icon={<IconMoreVertical />}
+                />
+              )}
             />
           ),
         }}

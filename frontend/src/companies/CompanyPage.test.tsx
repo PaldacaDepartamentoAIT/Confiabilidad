@@ -100,7 +100,10 @@ test("renders Markdown description safely, switches tabs to members, and clears 
 
   await user.click(screen.getByRole("checkbox", { name: "Select Ana" }));
   expect(screen.getByText("1 member selected")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Remove" })).toBeVisible();
+  const actionButtons = screen.getAllByRole("combobox", { name: "Actions" });
+  expect(actionButtons.length).toBeGreaterThanOrEqual(2);
+  await user.click(actionButtons[actionButtons.length - 1]);
+  expect(screen.getByRole("option", { name: "Remove" })).toBeVisible();
 
   const search = screen.getByLabelText("Search members");
   await user.type(search, "nadie");
