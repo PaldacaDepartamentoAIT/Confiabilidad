@@ -12,7 +12,13 @@ function Harness({ initial = "" }: { initial?: string }) {
   return (
     <I18nextProvider i18n={createI18n("en")}>
       <label htmlFor="desc">Description</label>
-      <MarkdownEditor id="desc" value={value} onChange={setValue} placeholder="Write here" />
+      <MarkdownEditor
+        id="desc"
+        ariaLabel="Description"
+        value={value}
+        onChange={setValue}
+        placeholder="Write here"
+      />
       <output data-testid="md-output">{value}</output>
     </I18nextProvider>
   );
@@ -145,4 +151,58 @@ test("sanitizes raw HTML and unsafe links when converting markdown to HTML", () 
   const div = document.createElement("div");
   div.innerHTML = "<ul><li><br></li></ul>";
   expect(htmlToMarkdown(div)).toBe("-");
+});
+
+test("clears bold, italic, and bullet list state when toggled off", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial={"**Hello** *world*\n- item"} />);
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+
+  const ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  // Seleccionar dentro de **Hello** limpia los **
+  ta.setSelectionRange(2, 7);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello *world*\n\n- item");
+
+  // Seleccionar dentro de *world* limpia los *
+  const ta2 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  ta2.setSelectionRange(7, 12);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n\n- item");
+
+  // Colocar el cursor en la línea de lista y pulsar el botón limpia la viñeta
+  const ta3 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  ta3.setSelectionRange(ta3.value.length, ta3.value.length);
+  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n\nitem");
+});
+
+test("renders markdown syntax live as text is modified in rendered mode", () => {
+  render(<Harness />);
+  const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
+
+  editor.innerHTML = "<p>## Titulo</p>";
+  const textNode = editor.querySelector("p")!.firstChild!;
+  const range = document.createRange();
+  range.setStart(textNode, 3);
+  range.collapse(true);
+  const sel = window.getSelection()!;
+  sel.removeAllRanges();
+  sel.addRange(range);
+  fireEvent.input(editor);
+
+  expect(editor.querySelector("h2")).toHaveTextContent("Titulo");
+  expect(screen.getByTestId("md-output").textContent).toBe("## Titulo");
+
+  editor.innerHTML = "<p>**clave**</p>";
+  const boldText = editor.querySelector("p")!.firstChild!;
+  const boldRange = document.createRange();
+  boldRange.setStart(boldText, 9);
+  boldRange.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(boldRange);
+  fireEvent.input(editor);
+
+  expect(editor.querySelector("strong")).toHaveTextContent("clave");
+  expect(screen.getByTestId("md-output").textContent).toBe("**clave**");
 });

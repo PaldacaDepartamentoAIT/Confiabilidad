@@ -18,7 +18,7 @@ type EditorMode = "rendered" | "markdown";
 type TextStyle = "p" | "1" | "2" | "3" | "4";
 type ToolKey = "bold" | "italic" | "link";
 type TextareaSelection = { start: number; end: number };
-type ActiveFormat = { style: TextStyle; bold: boolean; italic: boolean };
+type ActiveFormat = { style: TextStyle; bold: boolean; italic: boolean; list: boolean };
 
 export type MarkdownEditorProps = {
   id: string;
@@ -32,7 +32,7 @@ export type MarkdownEditorProps = {
   onBlur?: () => void;
 };
 
-const DEFAULT_FORMAT: ActiveFormat = { style: "p", bold: false, italic: false };
+const DEFAULT_FORMAT: ActiveFormat = { style: "p", bold: false, italic: false, list: false };
 
 function escapeText(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -89,10 +89,298 @@ function replaceTextareaSelection(
   return current.slice(0, sel.start) + transform(selected) + current.slice(sel.end);
 }
 
-function prefixCurrentLine(textarea: HTMLTextAreaElement, prefix: string): string {
-  const start = textarea.selectionStart ?? textarea.value.length;
-  const lineStart = textarea.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-  return textarea.value.slice(0, lineStart) + prefix + textarea.value.slice(lineStart);
+function toggleBulletLine(current: string, pos: number): { next: string; caret: number } {
+  const lineStart = current.lastIndexOf("\n", Math.max(0, pos - 1)) + 1;
+  const nextNewline = current.indexOf("\n", pos);
+  const lineEnd = nextNewline === -1 ? current.length : nextNewline;
+  const line = current.slice(lineStart, lineEnd);
+  const match = /^[-*](?:\s+|$)/.exec(line);
+  if (match) {
+    const stripped = line.slice(match[0].length);
+    return {
+      next: current.slice(0, lineStart) + stripped + current.slice(lineEnd),
+      caret: Math.max(lineStart, pos - match[0].length),
+    };
+  }
+  return {
+    next: current.slice(0, lineStart) + `- ${line}` + current.slice(lineEnd),
+    caret: pos + 2,
+  };
+}
+
+function toggleMarkdownMarker(
+  current: string,
+  sel: TextareaSelection,
+  marker: "**" | "*",
+): { next: string; active: boolean } {
+  const len = marker.length;
+  const selected = current.slice(sel.start, sel.end);
+
+  const isSingleStar = (idx: number) =>
+    current[idx] === "*" && current[idx - 1] !== "*" && current[idx + 1] !== "*";
+
+  // Caso 1: los marcadores están incluidos dentro de la selección.
+  if (marker === "**" && selected.startsWith("**") && selected.endsWith("**") && selected.length >= 4) {
+    return {
+      next: current.slice(0, sel.start) + selected.slice(2, -2) + current.slice(sel.end),
+      active: false,
+    };
+  }
+  if (
+    marker === "*" &&
+    selected.startsWith("*") &&
+    selected.endsWith("*") &&
+    !selected.startsWith("**") &&
+    !selected.endsWith("**") &&
+    selected.length >= 2
+  ) {
+    return {
+      next: current.slice(0, sel.start) + selected.slice(1, -1) + current.slice(sel.end),
+      active: false,
+    };
+  }
+
+  // Caso 2: los marcadores rodean exactamente la selección.
+  const wrappedOutside =
+    marker === "**"
+      ? current.slice(sel.start - 2, sel.start) === "**" &&
+        current.slice(sel.end, sel.end + 2) === "**"
+      : isSingleStar(sel.start - 1) && isSingleStar(sel.end);
+  if (wrappedOutside) {
+    return {
+      next: current.slice(0, sel.start - len) + selected + current.slice(sel.end + len),
+      active: false,
+    };
+  }
+
+  // Caso 3: la selección está dentro de un tramo **...** o *...* en la misma línea.
+  const lineStart = current.lastIndexOf("\n", Math.max(0, sel.start - 1)) + 1;
+  const nextNewline = current.indexOf("\n", sel.end);
+  const lineEnd = nextNewline === -1 ? current.length : nextNewline;
+  const before = current.slice(lineStart, sel.start);
+  const after = current.slice(sel.end, lineEnd);
+  if (isWrappedByMarker(before, after, marker)) {
+    const openPos =
+      marker === "**"
+        ? before.lastIndexOf("**")
+        : (() => {
+            for (let i = before.length - 1; i >= 0; i -= 1) {
+              if (before[i] === "*" && before[i - 1] !== "*" && before[i + 1] !== "*") return i;
+            }
+            return -1;
+          })();
+    const closeOffset =
+      marker === "**"
+        ? after.indexOf("**")
+        : (() => {
+            for (let i = 0; i < after.length; i += 1) {
+              if (after[i] === "*" && after[i - 1] !== "*" && after[i + 1] !== "*") return i;
+            }
+            return -1;
+          })();
+    if (openPos !== -1 && closeOffset !== -1) {
+      const absOpen = lineStart + openPos;
+      const absClose = sel.end + closeOffset;
+      return {
+        next:
+          current.slice(0, absOpen) +
+          current.slice(absOpen + len, absClose) +
+          current.slice(absClose + len),
+        active: false,
+      };
+    }
+  }
+
+  return {
+    next: current.slice(0, sel.start) + marker + selected + marker + current.slice(sel.end),
+    active: true,
+  };
+}
+
+function findAncestorTag(
+  root: HTMLDivElement,
+  node: Node | null,
+  tags: readonly string[],
+): HTMLElement | null {
+  let current: Node | null = node;
+  while (current && current !== root) {
+    if (current.nodeType === Node.ELEMENT_NODE) {
+      const el = current as HTMLElement;
+      if (tags.includes(el.tagName.toLowerCase())) return el;
+    }
+    current = current.parentNode;
+  }
+  return null;
+}
+
+function unwrapElement(el: HTMLElement): void {
+  const parent = el.parentNode;
+  if (!parent) return;
+  const first = el.firstChild;
+  while (el.firstChild) parent.insertBefore(el.firstChild, el);
+  parent.removeChild(el);
+  if (first) {
+    const sel = window.getSelection();
+    if (sel) {
+      const range = document.createRange();
+      range.setStart(first, 0);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+}
+
+function exitListItem(li: HTMLElement): void {
+  const list = li.parentElement;
+  if (!list || list.tagName.toLowerCase() !== "ul") return;
+  const p = document.createElement("p");
+  while (li.firstChild) p.appendChild(li.firstChild);
+  if (!p.textContent?.trim()) p.innerHTML = "<br>";
+
+  const items = Array.from(list.children);
+  const idx = items.indexOf(li);
+  if (items.length === 1) {
+    list.replaceWith(p);
+  } else if (idx === 0) {
+    list.before(p);
+    li.remove();
+  } else if (idx === items.length - 1) {
+    list.after(p);
+    li.remove();
+  } else {
+    const afterList = document.createElement("ul");
+    items.slice(idx + 1).forEach((item) => afterList.appendChild(item));
+    li.remove();
+    list.after(p, afterList);
+  }
+  placeCaretStart(p);
+}
+
+function applyLiveMarkdown(root: HTMLDivElement): boolean {
+  const sel = window.getSelection();
+  if (!sel || !sel.isCollapsed || sel.rangeCount === 0 || !root.contains(sel.anchorNode)) {
+    return false;
+  }
+  const node = sel.anchorNode;
+  if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+  const textNode = node as Text;
+  const offset = sel.anchorOffset;
+  const full = textNode.textContent ?? "";
+  const before = full.slice(0, offset);
+  const after = full.slice(offset);
+
+  // Reglas de bloque al inicio de un párrafo/div o texto suelto en la raíz.
+  const parent = textNode.parentNode;
+  const isDirectText = parent === root;
+  const blockEl =
+    parent && parent !== root && parent.nodeType === Node.ELEMENT_NODE
+      ? (parent as HTMLElement)
+      : null;
+  const blockTag = blockEl?.tagName.toLowerCase();
+  const isLeadingInBlock =
+    isDirectText ||
+    ((blockTag === "p" || blockTag === "div") && blockEl?.firstChild === textNode);
+
+  if (isLeadingInBlock) {
+    const headingMatch = /^(#{1,4})\s/.exec(full);
+    if (headingMatch && offset >= headingMatch[0].length) {
+      const level = headingMatch[1].length;
+      const heading = document.createElement(`h${level}`);
+      const rest = full.slice(headingMatch[0].length);
+      const nextText = document.createTextNode(rest);
+      heading.appendChild(rest ? nextText : document.createElement("br"));
+      if (isDirectText) {
+        textNode.replaceWith(heading);
+      } else if (blockEl) {
+        while (blockEl.firstChild && blockEl.firstChild !== textNode) blockEl.firstChild.remove();
+        blockEl.firstChild?.remove();
+        heading.insertBefore(rest ? nextText : document.createElement("br"), heading.firstChild);
+        if (heading.childNodes.length > 1 && !rest) heading.lastChild?.remove();
+        while (blockEl.firstChild) heading.appendChild(blockEl.firstChild);
+        blockEl.replaceWith(heading);
+      }
+      const nextRange = document.createRange();
+      if (rest) {
+        nextRange.setStart(nextText, Math.max(0, offset - headingMatch[0].length));
+      } else {
+        nextRange.setStart(heading, 0);
+      }
+      nextRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(nextRange);
+      return true;
+    }
+
+    const listMatch = /^[-*]\s/.exec(full);
+    if (listMatch && offset >= listMatch[0].length) {
+      const ul = document.createElement("ul");
+      const li = document.createElement("li");
+      const rest = full.slice(listMatch[0].length);
+      const nextText = document.createTextNode(rest);
+      li.appendChild(rest ? nextText : document.createElement("br"));
+      ul.appendChild(li);
+      if (isDirectText) {
+        textNode.replaceWith(ul);
+      } else if (blockEl) {
+        blockEl.replaceWith(ul);
+      }
+      const nextRange = document.createRange();
+      if (rest) {
+        nextRange.setStart(nextText, Math.max(0, offset - listMatch[0].length));
+      } else {
+        nextRange.setStart(li, 0);
+      }
+      nextRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(nextRange);
+      return true;
+    }
+  }
+
+  // Reglas en línea: vínculo, negrita y cursiva al completar la marca de cierre.
+  const replaceInline = (matchStart: number, el: HTMLElement) => {
+    const prefixNode = document.createTextNode(before.slice(0, matchStart));
+    const suffixNode = document.createTextNode(after);
+    const parentNode = textNode.parentNode;
+    if (!parentNode) return false;
+    if (prefixNode.textContent) parentNode.insertBefore(prefixNode, textNode);
+    parentNode.insertBefore(el, textNode);
+    parentNode.insertBefore(suffixNode, textNode);
+    parentNode.removeChild(textNode);
+    const nextRange = document.createRange();
+    nextRange.setStart(suffixNode, 0);
+    nextRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(nextRange);
+    return true;
+  };
+
+  const linkMatch = /\[([^\]]+)\]\(([^)\s]+)\)$/.exec(before);
+  if (linkMatch && isSafeMarkdownUrl(linkMatch[2])) {
+    const anchor = document.createElement("a");
+    anchor.href = linkMatch[2].trim();
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.textContent = linkMatch[1];
+    return replaceInline(linkMatch.index, anchor);
+  }
+
+  const boldMatch = /\*\*([^*\n]+)\*\*$/.exec(before);
+  if (boldMatch) {
+    const strong = document.createElement("strong");
+    strong.textContent = boldMatch[1];
+    return replaceInline(boldMatch.index, strong);
+  }
+
+  const italicMatch = /(^|[^*])\*([^*\n]+)\*$/.exec(before);
+  if (italicMatch) {
+    const em = document.createElement("em");
+    em.textContent = italicMatch[2];
+    return replaceInline(italicMatch.index + italicMatch[1].length, em);
+  }
+
+  return false;
 }
 
 function replaceHeadingLines(
@@ -155,6 +443,7 @@ function detectRenderedFormat(root: HTMLDivElement): ActiveFormat {
   let style: TextStyle = "p";
   let bold = false;
   let italic = false;
+  let list = false;
   let current: Node | null = sel.anchorNode;
   while (current && current !== root) {
     if (current.nodeType === Node.ELEMENT_NODE) {
@@ -165,11 +454,13 @@ function detectRenderedFormat(root: HTMLDivElement): ActiveFormat {
         bold = true;
       } else if (tag === "em" || tag === "i") {
         italic = true;
+      } else if (tag === "li" || tag === "ul") {
+        list = true;
       }
     }
     current = current.parentNode;
   }
-  return { style, bold, italic };
+  return { style, bold, italic, list };
 }
 
 function isWrappedByMarker(before: string, after: string, marker: "**" | "*"): boolean {
@@ -196,6 +487,7 @@ function detectMarkdownFormat(textarea: HTMLTextAreaElement): ActiveFormat {
     style,
     bold: isWrappedByMarker(before, after, "**"),
     italic: isWrappedByMarker(before, after, "*"),
+    list: /^[-*](?:\s|$)/.test(line),
   };
 }
 
@@ -403,11 +695,20 @@ export function MarkdownEditor({
     if (!text) return showSelectHint(tool);
     clearHint();
     if (mode === "markdown" && taSel) {
-      onChange(replaceTextareaSelection(value, taSel, (selected) => `${marker}${selected}${marker}`));
-      setFormat((cur) => ({ ...cur, [tool]: true }));
+      const { next, active } = toggleMarkdownMarker(value, taSel, marker);
+      onChange(next);
+      setFormat((cur) => ({ ...cur, [tool]: active }));
       return;
     }
     if (!editorRef.current || !range) return;
+    const tags = tag === "strong" ? ["strong", "b"] : ["em", "i"];
+    const existing = findAncestorTag(editorRef.current, range.commonAncestorContainer, tags);
+    if (existing) {
+      unwrapElement(existing);
+      setFormat((cur) => ({ ...cur, [tool]: false }));
+      syncFromDom();
+      return;
+    }
     insertHtmlAtRange(editorRef.current, range, `<${tag}>${escapeText(text)}</${tag}>`);
     setFormat((cur) => ({ ...cur, [tool]: true }));
     syncFromDom();
@@ -417,13 +718,26 @@ export function MarkdownEditor({
     clearHint();
     setLinkOpen(false);
     if (mode === "markdown" && textareaRef.current) {
-      onChange(prefixCurrentLine(textareaRef.current, "- "));
+      const pos = textareaRef.current.selectionStart ?? value.length;
+      const { next, caret } = toggleBulletLine(value, pos);
+      pendingCaretRef.current = caret;
+      onChange(next);
       return;
     }
     if (!editorRef.current) return;
     const { text, range } = getSelectedText();
+    const existingLi = range
+      ? findAncestorTag(editorRef.current, range.commonAncestorContainer, ["li"])
+      : null;
+    if (existingLi) {
+      exitListItem(existingLi);
+      setFormat((cur) => ({ ...cur, list: false }));
+      syncFromDom();
+      return;
+    }
     const inner = text ? escapeText(text) : "<br>";
     insertHtmlAtRange(editorRef.current, range, `<ul><li>${inner}</li></ul>`, text ? undefined : "li");
+    setFormat((cur) => ({ ...cur, list: true }));
     syncFromDom();
   }
 
@@ -624,8 +938,9 @@ export function MarkdownEditor({
         <div className="md-tool-wrap">
           <button
             type="button"
-            className="md-tool-btn"
+            className={format.list ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdList")}
+            aria-pressed={format.list}
             onMouseDown={(e) => e.preventDefault()}
             onClick={applyList}
           >
@@ -706,6 +1021,7 @@ export function MarkdownEditor({
           className="md-surface"
           data-placeholder={placeholder}
           onInput={() => {
+            if (editorRef.current) applyLiveMarkdown(editorRef.current);
             syncFromDom();
             refreshFormat();
           }}
