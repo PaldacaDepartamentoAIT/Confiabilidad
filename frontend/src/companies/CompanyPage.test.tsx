@@ -87,9 +87,16 @@ test("renders Markdown description safely, switches tabs to members, and clears 
 
   await user.click(screen.getByRole("tab", { name: "Members" }));
   expect(screen.getByRole("button", { name: "Invite members" })).toBeVisible();
-  expect(screen.getByRole("table")).toBeVisible();
+  const table = screen.getByRole("table");
+  expect(table).toBeVisible();
   expect(screen.getByText("Owner")).toBeVisible();
   expect(screen.getByText("ana@example.com")).toBeVisible();
+
+  await user.click(screen.getByRole("combobox", { name: "Actions" }));
+  const actionsMenu = screen.getByRole("listbox", { name: "Actions" });
+  expect(table.contains(actionsMenu)).toBe(false);
+  expect(screen.getByRole("option", { name: "View role" })).toBeVisible();
+  expect(screen.getByRole("option", { name: "Remove" })).toBeVisible();
 
   await user.click(screen.getByRole("checkbox", { name: "Select Ana" }));
   expect(screen.getByText("1 member selected")).toBeVisible();

@@ -55,6 +55,7 @@ export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
             label={t("companies.colActions")}
             align="right"
             selectable={false}
+            portal
             options={[
               { value: "view-role", label: t("companies.viewRole"), icon: <IconEye /> },
               { value: "remove", label: t("companies.removeMember"), icon: <IconTrash /> },

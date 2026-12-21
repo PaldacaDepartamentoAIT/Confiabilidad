@@ -4,9 +4,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { IconChevronRight } from "../../icons";
 import "./Menu.css";
@@ -39,6 +41,7 @@ type MenuProps = {
   align?: "left" | "right";
   placement?: "down" | "up";
   selectable?: boolean;
+  portal?: boolean;
 };
 
 const TYPE_AHEAD_MS = 700;
@@ -57,15 +60,21 @@ export function Menu({
   align = "left",
   placement = "down",
   selectable = true,
+  portal = false,
 }: MenuProps) {
   const id = useId();
   const listId = `${id}-list`;
   const optionId = (index: number) => `${id}-option-${index}`;
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const [active, setActive] = useState(-1);
-  const [layout, setLayout] = useState<{ openUp: boolean; maxHeight?: number }>({
+  const [layout, setLayout] = useState<{
+    openUp: boolean;
+    maxHeight?: number;
+    style?: CSSProperties;
+  }>({
     openUp: placement === "up",
   });
   const typed = useRef({ text: "", timer: 0 });
@@ -94,10 +103,21 @@ export function Menu({
       const openUp =
         placement === "up" || (spaceBelow < FLIP_BELOW_THRESHOLD && spaceAbove > spaceBelow);
       const available = openUp ? spaceAbove : spaceBelow;
-      setLayout({
-        openUp,
-        maxHeight: Math.min(MAX_MENU_HEIGHT, Math.floor(available)),
-      });
+      const maxHeight = Math.min(MAX_MENU_HEIGHT, Math.floor(available));
+      const style: CSSProperties | undefined = portal
+        ? {
+            position: "fixed",
+            margin: 0,
+            maxHeight,
+            ...(openUp
+              ? { top: "auto", bottom: Math.max(VIEWPORT_PAD, viewportH - rect.top + 4) }
+              : { top: rect.bottom + 4, bottom: "auto" }),
+            ...(align === "right"
+              ? { left: "auto", right: Math.max(VIEWPORT_PAD, window.innerWidth - rect.right) }
+              : { left: Math.max(VIEWPORT_PAD, rect.left), right: "auto" }),
+          }
+        : undefined;
+      setLayout({ openUp, maxHeight, style });
     }
     updateLayout();
     window.addEventListener("resize", updateLayout);
@@ -106,7 +126,7 @@ export function Menu({
       window.removeEventListener("resize", updateLayout);
       window.removeEventListener("scroll", updateLayout, true);
     };
-  }, [open, placement]);
+  }, [align, open, placement, portal]);
 
   useEffect(() => {
     if (!open) {
@@ -120,7 +140,10 @@ export function Menu({
   useEffect(() => {
     if (!open) return;
     function closeOutside(event: MouseEvent) {
-      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!wrapperRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+        setOpen(false);
+      }
     }
     document.addEventListener("mousedown", closeOutside);
     return () => document.removeEventListener("mousedown", closeOutside);
@@ -207,7 +230,10 @@ export function Menu({
       ref={wrapperRef}
       className="select"
       onBlur={(event) => {
-        if (!wrapperRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+        const target = event.relatedTarget as Node | null;
+        if (!wrapperRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+          setOpen(false);
+        }
       }}
     >
       {renderTrigger({
@@ -223,45 +249,53 @@ export function Menu({
           if (event.key === " ") event.preventDefault();
         },
       })}
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={label}
-          style={layout.maxHeight === undefined ? undefined : { maxHeight: layout.maxHeight }}
-          className={[
-            "menu",
-            shown && "open",
-            align === "right" && "menu-right",
-            layout.openUp && "menu-up",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          onMouseLeave={() => {
-            if (!selectable) setActive(-1);
-          }}
-        >
-          {options.map((option, index) => (
-            <li
-              key={option.value}
-              id={optionId(index)}
-              role="option"
-              lang={option.lang}
-              aria-selected={selectable ? index === selected : false}
-              aria-disabled={option.disabled || undefined}
-              className={["option", index === active && "highlight"].filter(Boolean).join(" ")}
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => {
-                if (!option.disabled) setActive(index);
+      {open &&
+        (() => {
+          const menuNode = (
+            <ul
+              ref={menuRef}
+              id={listId}
+              role="listbox"
+              aria-label={label}
+              style={
+                layout.style ??
+                (layout.maxHeight === undefined ? undefined : { maxHeight: layout.maxHeight })
+              }
+              className={[
+                "menu",
+                shown && "open",
+                align === "right" && "menu-right",
+                layout.openUp && "menu-up",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              onMouseLeave={() => {
+                if (!selectable) setActive(-1);
               }}
-              onClick={() => choose(index)}
             >
-              {selectable ? <IconChevronRight className="option-check" /> : option.icon}
-              {option.label}
-            </li>
-          ))}
-        </ul>
-      )}
+              {options.map((option, index) => (
+                <li
+                  key={option.value}
+                  id={optionId(index)}
+                  role="option"
+                  lang={option.lang}
+                  aria-selected={selectable ? index === selected : false}
+                  aria-disabled={option.disabled || undefined}
+                  className={["option", index === active && "highlight"].filter(Boolean).join(" ")}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => {
+                    if (!option.disabled) setActive(index);
+                  }}
+                  onClick={() => choose(index)}
+                >
+                  {selectable ? <IconChevronRight className="option-check" /> : option.icon}
+                  {option.label}
+                </li>
+              ))}
+            </ul>
+          );
+          return portal ? createPortal(menuNode, document.body) : menuNode;
+        })()}
     </div>
   );
 }
