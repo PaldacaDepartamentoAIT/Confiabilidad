@@ -108,6 +108,9 @@ export function Menu({
         ? {
             position: "fixed",
             margin: 0,
+            minWidth: 0,
+            width: "max-content",
+            maxWidth: "calc(100vw - 16px)",
             maxHeight,
             ...(openUp
               ? { top: "auto", bottom: Math.max(VIEWPORT_PAD, viewportH - rect.top + 4) }
