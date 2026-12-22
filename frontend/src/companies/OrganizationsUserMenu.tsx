@@ -24,14 +24,7 @@ export function useOrganizationsMenuOption(): SidebarUserOption {
           const isActive = company.id === activeId;
           return {
             id: `org-${company.id}`,
-            label: (
-              <>
-                <span>{company.name}</span>
-                {isActive ? (
-                  <span className="company-meta">({t("companies.activeBadge")})</span>
-                ) : null}
-              </>
-            ),
+            label: company.name,
             icon: isActive ? <Check size={16} aria-hidden="true" /> : undefined,
             selected: isActive,
             onSelect: () => {

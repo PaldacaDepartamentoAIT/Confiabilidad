@@ -89,7 +89,7 @@ test("lists organizations with active highlighted, switches active, and opens ac
   );
   await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
 
-  expect(await screen.findByRole("menuitemradio", { name: /Planta Norte.*Active/ })).toHaveAttribute(
+  expect(await screen.findByRole("menuitemradio", { name: "Planta Norte" })).toHaveAttribute(
     "aria-checked",
     "true",
   );
