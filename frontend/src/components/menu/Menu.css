@@ -52,12 +52,44 @@
   left: calc(100% + 4px);
   top: 0;
   min-width: 220px;
+  max-height: none;
+  overflow: visible;
   z-index: 61;
 }
 
 .menu.submenu.menu-up {
   top: auto;
   bottom: calc(100% + 4px);
+}
+
+.submenu-scroll {
+  max-height: 150px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ctrl) transparent;
+}
+
+.submenu-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.submenu-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.submenu-scroll::-webkit-scrollbar-thumb {
+  background: var(--ctrl);
+  border-radius: 3px;
+}
+
+.submenu-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--text2);
+}
+
+.submenu-footer.has-divider {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--gray);
 }
 
 .option-label {

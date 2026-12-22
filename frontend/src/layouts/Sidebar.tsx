@@ -34,6 +34,7 @@ export type SidebarUserOption = {
   icon?: ReactNode;
   disabled?: boolean;
   selected?: boolean;
+  pinned?: boolean;
   onSelect: () => void;
   submenu?: readonly SidebarUserOption[];
 };
@@ -203,6 +204,7 @@ export function Sidebar({
                   icon: sub.icon,
                   disabled: sub.disabled,
                   selected: sub.selected,
+                  pinned: sub.pinned,
                 })),
               }))}
               onSelect={(selectedId) => {

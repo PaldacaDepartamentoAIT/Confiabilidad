@@ -20,6 +20,7 @@ export type MenuOption = {
   icon?: ReactNode;
   disabled?: boolean;
   selected?: boolean;
+  pinned?: boolean;
   submenu?: readonly MenuOption[];
 };
 
@@ -401,6 +402,34 @@ export function Menu({
               })}
             </ul>
           );
+          const scrollableSubs = openSubOptions
+            ? openSubOptions
+                .map((sub, subIdx) => ({ sub, subIdx }))
+                .filter(({ sub }) => !sub.pinned)
+            : [];
+          const pinnedSubs = openSubOptions
+            ? openSubOptions
+                .map((sub, subIdx) => ({ sub, subIdx }))
+                .filter(({ sub }) => sub.pinned)
+            : [];
+          const renderSubOption = ({ sub, subIdx }: { sub: MenuOption; subIdx: number }) => (
+            <li
+              key={sub.value}
+              id={`${id}-sub-option-${subIdx}`}
+              role={sub.selected !== undefined ? "menuitemradio" : "menuitem"}
+              aria-checked={sub.selected !== undefined ? Boolean(sub.selected) : undefined}
+              aria-disabled={sub.disabled || undefined}
+              className={["option", subIdx === subActive && "highlight"].filter(Boolean).join(" ")}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => {
+                if (!sub.disabled) setSubActive(subIdx);
+              }}
+              onClick={() => chooseSub(subIdx)}
+            >
+              {sub.icon}
+              <span className="option-label">{sub.label}</span>
+            </li>
+          );
           const submenuNode =
             openSubOptions && openSubIndex !== null ? (
               <ul
@@ -414,26 +443,23 @@ export function Menu({
                   .filter(Boolean)
                   .join(" ")}
               >
-                {openSubOptions.map((sub, subIdx) => (
-                  <li
-                    key={sub.value}
-                    id={`${id}-sub-option-${subIdx}`}
-                    role={sub.selected !== undefined ? "menuitemradio" : "menuitem"}
-                    aria-checked={sub.selected !== undefined ? Boolean(sub.selected) : undefined}
-                    aria-disabled={sub.disabled || undefined}
-                    className={["option", subIdx === subActive && "highlight"]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onMouseEnter={() => {
-                      if (!sub.disabled) setSubActive(subIdx);
-                    }}
-                    onClick={() => chooseSub(subIdx)}
+                {scrollableSubs.length > 0 ? (
+                  <div role="presentation" className="submenu-scroll">
+                    {scrollableSubs.map(renderSubOption)}
+                  </div>
+                ) : null}
+                {pinnedSubs.length > 0 ? (
+                  <div
+                    role="presentation"
+                    className={
+                      scrollableSubs.length > 0
+                        ? "submenu-footer has-divider"
+                        : "submenu-footer"
+                    }
                   >
-                    {sub.icon}
-                    <span className="option-label">{sub.label}</span>
-                  </li>
-                ))}
+                    {pinnedSubs.map(renderSubOption)}
+                  </div>
+                ) : null}
               </ul>
             ) : null;
           return (

@@ -132,9 +132,9 @@ export function CompanyPage(props: CompanyPageProps) {
     >
       {error ? <FormMessage type="error" messageKey={error} /> : null}
       {loading && !detail ? (
-        <p className="company-meta">{t("companies.loading")}</p>
+        <div className="company-content company-fade is-loading" aria-busy="true" />
       ) : !hasDetail ? (
-        <div className="company-content">
+        <div key="empty" className="company-content company-fade">
           <p className="company-empty-text">
             <strong>{t("companies.emptyTitle")}</strong>
           </p>
@@ -144,7 +144,10 @@ export function CompanyPage(props: CompanyPageProps) {
           </Button>
         </div>
       ) : (
-        <div className="company-content">
+        <div
+          key={detail.id}
+          className={loading ? "company-content company-fade is-loading" : "company-content company-fade"}
+        >
           <section
             role="tabpanel"
             id={tabPanelId(TAB_PREFIX, "description")}

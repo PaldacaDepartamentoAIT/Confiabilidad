@@ -46,6 +46,7 @@ export function useOrganizationsMenuOption(): SidebarUserOption {
       id: "org-view-active",
       label: t("companies.viewActive"),
       icon: <Eye size={16} aria-hidden="true" />,
+      pinned: true,
       onSelect: () => navigate("/company"),
     });
   }
@@ -54,6 +55,7 @@ export function useOrganizationsMenuOption(): SidebarUserOption {
     id: "org-create",
     label: t("companies.createOrganization"),
     icon: <Plus size={16} aria-hidden="true" />,
+    pinned: true,
     onSelect: () => navigate("/companies/new"),
   });
 
