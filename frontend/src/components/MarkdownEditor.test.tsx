@@ -48,12 +48,21 @@ test("switches between rendered mode (M) and read-only markdown mode (R) preserv
   expect(textarea.value).toContain("- Bomba A");
   expect(textarea.value).toContain("- ");
 
-  // En modo Markdown (solo lectura), los botones de formato están deshabilitados y no se puede escribir
-  expect(screen.getByRole("combobox", { name: "Heading level" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Italic" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Bulleted list" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Insert link" })).toBeDisabled();
+  // En modo Markdown (solo lectura), los botones de edición desaparecen y solo queda Copiar (y R)
+  expect(screen.queryByRole("combobox", { name: "Heading level" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Bold" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Italic" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Bulleted list" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Insert link" })).not.toBeInTheDocument();
+
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  });
+  await user.click(screen.getByRole("button", { name: "Copy Markdown" }));
+  expect(writeText).toHaveBeenCalledWith(textarea.value);
+  expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
 
   const before = textarea.value;
   await user.type(textarea, "extra");

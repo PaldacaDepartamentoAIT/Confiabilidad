@@ -256,6 +256,8 @@ export const es: Messages = {
     mdLinkTextDefault: "texto del vínculo",
     mdSwitchToMarkdown: "Ver código Markdown",
     mdSwitchToRendered: "Ver versión renderizada",
+    mdCopy: "Copiar Markdown",
+    mdCopied: "Copiado",
     createSubmit: "Crear organización",
     cancel: "Cancelar",
     detailTitle: "Organización",

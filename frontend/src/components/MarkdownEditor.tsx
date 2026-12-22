@@ -7,7 +7,7 @@ import {
   type ClipboardEvent,
   type KeyboardEvent,
 } from "react";
-import { Bold, ChevronDown, Italic, Link2, List } from "lucide-react";
+import { Bold, Check, ChevronDown, Copy, Italic, Link2, List } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Menu } from "./menu/Menu";
@@ -528,6 +528,7 @@ export function MarkdownEditor({
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const linkInputRef = useRef<HTMLInputElement>(null);
@@ -537,6 +538,7 @@ export function MarkdownEditor({
   const savedTaSelRef = useRef<TextareaSelection | null>(null);
   const pendingCaretRef = useRef<number | null>(null);
   const hintTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const refreshFormat = useCallback(() => {
     if (mode === "markdown" && textareaRef.current) {
@@ -591,6 +593,7 @@ export function MarkdownEditor({
   useEffect(() => {
     return () => {
       if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -979,6 +982,7 @@ export function MarkdownEditor({
   function toggleMode() {
     clearHint();
     setLinkOpen(false);
+    setCopied(false);
     if (mode === "rendered" && editorRef.current) {
       const next = htmlToMarkdown(editorRef.current);
       lastSyncedRef.current = next;
@@ -996,6 +1000,14 @@ export function MarkdownEditor({
     });
   }
 
+  function handleCopy() {
+    const copyPromise = navigator.clipboard?.writeText(value);
+    if (copyPromise) void copyPromise.catch(() => {});
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+  }
+
   function renderHint(tool: ToolKey) {
     if (hintTool !== tool) return null;
     return (
@@ -1011,131 +1023,140 @@ export function MarkdownEditor({
   return (
     <div className={invalid ? "md-editor is-invalid" : "md-editor"}>
       <div className="md-toolbar" role="toolbar" aria-label={t("companies.mdToolbarLabel")}>
-        <div className="md-tool-wrap">
-          <Menu
-            label={t("companies.mdHeadingLabel")}
-            options={headingOptions}
-            onSelect={(val) => applyTextStyle(val as TextStyle)}
-            align="left"
-            placement="down"
-            portal
-            renderTrigger={(triggerProps) => (
-              <button
-                {...triggerProps}
-                type="button"
-                className={
-                  format.style === "p"
-                    ? "md-tool-btn md-style-btn"
-                    : "md-tool-btn md-style-btn is-active"
-                }
-                aria-label={t("companies.mdHeadingLabel")}
-                disabled={isReadOnly}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setLinkOpen(false);
-                  clearHint();
-                  const { range, taSel } = getSelectedText();
-                  savedRangeRef.current = range;
-                  savedTaSelRef.current = taSel;
-                  triggerProps.onClick();
-                }}
-              >
-                <span>{styleButtonText}</span>
-                <ChevronDown aria-hidden="true" />
-              </button>
-            )}
-          />
-        </div>
-        <span className="md-tool-sep" aria-hidden="true" />
-        <div className="md-tool-wrap">
-          {renderHint("bold")}
+        {isReadOnly ? (
           <button
             type="button"
-            className={format.bold ? "md-tool-btn is-active" : "md-tool-btn"}
-            aria-label={t("companies.mdBold")}
-            aria-pressed={format.bold}
-            disabled={isReadOnly}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => applyInline("bold", "strong", "**")}
+            className="md-tool-btn md-copy-btn"
+            aria-label={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
+            onClick={handleCopy}
           >
-            <Bold aria-hidden="true" />
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            <span>{copied ? t("companies.mdCopied") : t("companies.mdCopy")}</span>
           </button>
-        </div>
-        <div className="md-tool-wrap">
-          {renderHint("italic")}
-          <button
-            type="button"
-            className={format.italic ? "md-tool-btn is-active" : "md-tool-btn"}
-            aria-label={t("companies.mdItalic")}
-            aria-pressed={format.italic}
-            disabled={isReadOnly}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => applyInline("italic", "em", "*")}
-          >
-            <Italic aria-hidden="true" />
-          </button>
-        </div>
-        <span className="md-tool-sep" aria-hidden="true" />
-        <div className="md-tool-wrap">
-          <button
-            type="button"
-            className={format.list ? "md-tool-btn is-active" : "md-tool-btn"}
-            aria-label={t("companies.mdList")}
-            aria-pressed={format.list}
-            disabled={isReadOnly}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={applyList}
-          >
-            <List aria-hidden="true" />
-          </button>
-        </div>
-        <div className="md-tool-wrap" ref={linkWrapRef}>
-          {renderHint("link")}
-          {linkOpen ? (
-            <div className="md-link-popover" role="dialog" aria-label={t("companies.mdLinkFieldLabel")}>
-              <label className="md-link-label" htmlFor={`${id}-link-url`}>
-                {t("companies.mdLinkFieldLabel")} <span className="md-link-req">*</span>
-              </label>
-              <div className="md-link-row">
-                <input
-                  ref={linkInputRef}
-                  id={`${id}-link-url`}
-                  type="url"
-                  className="md-link-input"
-                  placeholder={t("companies.mdLinkPlaceholder")}
-                  value={linkUrl}
-                  onChange={(e) => {
-                    setLinkUrl(e.target.value);
-                    if (linkError) setLinkError(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      confirmLink();
-                    } else if (e.key === "Escape") {
-                      e.preventDefault();
-                      setLinkOpen(false);
+        ) : (
+          <>
+            <div className="md-tool-wrap">
+              <Menu
+                label={t("companies.mdHeadingLabel")}
+                options={headingOptions}
+                onSelect={(val) => applyTextStyle(val as TextStyle)}
+                align="left"
+                placement="down"
+                portal
+                renderTrigger={(triggerProps) => (
+                  <button
+                    {...triggerProps}
+                    type="button"
+                    className={
+                      format.style === "p"
+                        ? "md-tool-btn md-style-btn"
+                        : "md-tool-btn md-style-btn is-active"
                     }
-                  }}
-                />
-                <button type="button" className="md-link-confirm" onClick={confirmLink}>
-                  {t("companies.mdLinkConfirm")}
-                </button>
-              </div>
-              {linkError ? <p className="md-link-error">{linkError}</p> : null}
+                    aria-label={t("companies.mdHeadingLabel")}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setLinkOpen(false);
+                      clearHint();
+                      const { range, taSel } = getSelectedText();
+                      savedRangeRef.current = range;
+                      savedTaSelRef.current = taSel;
+                      triggerProps.onClick();
+                    }}
+                  >
+                    <span>{styleButtonText}</span>
+                    <ChevronDown aria-hidden="true" />
+                  </button>
+                )}
+              />
             </div>
-          ) : null}
-          <button
-            type="button"
-            className="md-tool-btn"
-            aria-label={t("companies.mdLink")}
-            disabled={isReadOnly}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleLinkButtonClick}
-          >
-            <Link2 aria-hidden="true" />
-          </button>
-        </div>
+            <span className="md-tool-sep" aria-hidden="true" />
+            <div className="md-tool-wrap">
+              {renderHint("bold")}
+              <button
+                type="button"
+                className={format.bold ? "md-tool-btn is-active" : "md-tool-btn"}
+                aria-label={t("companies.mdBold")}
+                aria-pressed={format.bold}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyInline("bold", "strong", "**")}
+              >
+                <Bold aria-hidden="true" />
+              </button>
+            </div>
+            <div className="md-tool-wrap">
+              {renderHint("italic")}
+              <button
+                type="button"
+                className={format.italic ? "md-tool-btn is-active" : "md-tool-btn"}
+                aria-label={t("companies.mdItalic")}
+                aria-pressed={format.italic}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyInline("italic", "em", "*")}
+              >
+                <Italic aria-hidden="true" />
+              </button>
+            </div>
+            <span className="md-tool-sep" aria-hidden="true" />
+            <div className="md-tool-wrap">
+              <button
+                type="button"
+                className={format.list ? "md-tool-btn is-active" : "md-tool-btn"}
+                aria-label={t("companies.mdList")}
+                aria-pressed={format.list}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={applyList}
+              >
+                <List aria-hidden="true" />
+              </button>
+            </div>
+            <div className="md-tool-wrap" ref={linkWrapRef}>
+              {renderHint("link")}
+              {linkOpen ? (
+                <div className="md-link-popover" role="dialog" aria-label={t("companies.mdLinkFieldLabel")}>
+                  <label className="md-link-label" htmlFor={`${id}-link-url`}>
+                    {t("companies.mdLinkFieldLabel")} <span className="md-link-req">*</span>
+                  </label>
+                  <div className="md-link-row">
+                    <input
+                      ref={linkInputRef}
+                      id={`${id}-link-url`}
+                      type="url"
+                      className="md-link-input"
+                      placeholder={t("companies.mdLinkPlaceholder")}
+                      value={linkUrl}
+                      onChange={(e) => {
+                        setLinkUrl(e.target.value);
+                        if (linkError) setLinkError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          confirmLink();
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          setLinkOpen(false);
+                        }
+                      }}
+                    />
+                    <button type="button" className="md-link-confirm" onClick={confirmLink}>
+                      {t("companies.mdLinkConfirm")}
+                    </button>
+                  </div>
+                  {linkError ? <p className="md-link-error">{linkError}</p> : null}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className="md-tool-btn"
+                aria-label={t("companies.mdLink")}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleLinkButtonClick}
+              >
+                <Link2 aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        )}
         <button
           type="button"
           className="md-tool-btn md-mode-btn"

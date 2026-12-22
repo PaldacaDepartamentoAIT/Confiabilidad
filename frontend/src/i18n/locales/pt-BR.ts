@@ -253,6 +253,8 @@ export const ptBR: Messages = {
     mdLinkTextDefault: "texto do link",
     mdSwitchToMarkdown: "Ver código Markdown",
     mdSwitchToRendered: "Ver versão renderizada",
+    mdCopy: "Copiar Markdown",
+    mdCopied: "Copiado",
     createSubmit: "Criar organização",
     cancel: "Cancelar",
     detailTitle: "Organização",

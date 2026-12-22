@@ -187,6 +187,14 @@
   color: var(--primary);
 }
 
+.md-copy-btn {
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
 .md-surface {
   display: block;
   width: 100%;

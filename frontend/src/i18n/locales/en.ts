@@ -248,6 +248,8 @@ export const en = {
     mdLinkTextDefault: "link text",
     mdSwitchToMarkdown: "View Markdown code",
     mdSwitchToRendered: "View rendered text",
+    mdCopy: "Copy Markdown",
+    mdCopied: "Copied",
     createSubmit: "Create organization",
     cancel: "Cancel",
     detailTitle: "Organization",
