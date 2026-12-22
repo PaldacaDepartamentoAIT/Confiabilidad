@@ -4,6 +4,7 @@ import { I18nextProvider } from "react-i18next";
 
 import type { ApiClient } from "../api/client";
 import { createI18n } from "../i18n";
+import { navigate } from "../routing/router";
 import { CompaniesProvider } from "./CompaniesProvider";
 import { CreateCompanyPage } from "./CreateCompanyPage";
 
@@ -98,4 +99,34 @@ test("maps server field errors for name and description", async () => {
     await screen.findByText("The organization name cannot be longer than 100 characters."),
   ).toBeInTheDocument();
   expect(screen.getByText("The description cannot be longer than 5000 characters.")).toBeInTheDocument();
+});
+
+test("confirms before leaving with unsaved changes and skips prompt when empty", async () => {
+  const user = userEvent.setup();
+  const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const client = makeClient();
+  renderCreate(client);
+
+  // Sin datos no pide confirmación
+  navigate("/profile");
+  expect(confirmSpy).not.toHaveBeenCalled();
+  expect(window.location.pathname).toBe("/profile");
+
+  // Con datos sin confirmar bloquea si el usuario cancela
+  navigate("/companies/new");
+  await user.type(screen.getByLabelText(/organization name/i), "Planta Oeste");
+  navigate("/profile");
+  expect(confirmSpy).toHaveBeenCalledTimes(1);
+  expect(window.location.pathname).toBe("/companies/new");
+
+  // beforeunload se previene con datos sin confirmar
+  const unloadEvent = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unloadEvent);
+  expect(unloadEvent.defaultPrevented).toBe(true);
+
+  // Si el usuario acepta, navega normalmente
+  confirmSpy.mockReturnValue(true);
+  navigate("/profile");
+  expect(window.location.pathname).toBe("/profile");
+  confirmSpy.mockRestore();
 });

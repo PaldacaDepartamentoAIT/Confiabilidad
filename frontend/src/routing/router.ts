@@ -6,7 +6,48 @@ export type Location = {
   hash: string;
 };
 
+export type NavigationGuard = (to: string) => boolean;
+
 const CHANGE = "popstate";
+const guards = new Set<NavigationGuard>();
+let lastLocation = "";
+let restoring = false;
+
+export function registerNavigationGuard(guard: NavigationGuard): () => void {
+  if (typeof window !== "undefined" && guards.size === 0) {
+    lastLocation = snapshot();
+  }
+  guards.add(guard);
+  return () => {
+    guards.delete(guard);
+  };
+}
+
+export function canNavigate(to: string): boolean {
+  for (const guard of guards) {
+    if (!guard(to)) return false;
+  }
+  return true;
+}
+
+if (typeof window !== "undefined") {
+  lastLocation = window.location.pathname + window.location.hash;
+  window.addEventListener(CHANGE, (event) => {
+    if (restoring) {
+      restoring = false;
+      return;
+    }
+    const next = snapshot();
+    if (next === lastLocation) return;
+    if (guards.size > 0 && !canNavigate(next)) {
+      event.stopImmediatePropagation();
+      restoring = true;
+      window.history.pushState(null, "", lastLocation);
+      return;
+    }
+    lastLocation = next;
+  });
+}
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CHANGE, onChange);
@@ -30,7 +71,9 @@ export function useLocation(): Location {
 }
 
 export function navigate(to: string): void {
+  if (!canNavigate(to)) return;
   window.history.pushState(null, "", to);
+  lastLocation = snapshot();
   window.dispatchEvent(new PopStateEvent(CHANGE));
 }
 

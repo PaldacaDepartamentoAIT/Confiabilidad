@@ -13,6 +13,7 @@ import { IconAlert } from "../icons";
 import { navigate } from "../routing/router";
 import { useCompanies } from "./CompaniesProvider";
 import { CompanyShell, useSessionActions, type CompanyPageProps } from "./CompanyShell";
+import { useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
 import "./CompanyPages.css";
 
 const NAME_MAX = 100;
@@ -40,6 +41,11 @@ export function CreateCompanyPage(props: CompanyPageProps) {
   const [descError, setDescError] = useState<string | undefined>(undefined);
   const [formError, setFormError] = useState<ParseKeys | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const hasUnsaved = name.trim().length > 0 || description.trim().length > 0;
+  const allowNextNavigation = useUnsavedChangesGuard(
+    hasUnsaved,
+    t("companies.unsavedLeaveConfirm"),
+  );
 
   function checkName(value: string): boolean {
     const key = validateName(value);
@@ -68,6 +74,7 @@ export function CreateCompanyPage(props: CompanyPageProps) {
     setSubmitting(false);
 
     if (result.kind === "ok") {
+      allowNextNavigation();
       created(result.data);
       navigate("/company");
       return;
