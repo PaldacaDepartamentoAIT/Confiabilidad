@@ -41,7 +41,7 @@ function tabFromPath(path: string): CompanyTabId {
 export function CompanyPage(props: CompanyPageProps) {
   const { t } = useTranslation();
   const { path } = useLocation();
-  const { activeId, justCreated, activate } = useCompanies();
+  const { activeId, justCreated, activate, status } = useCompanies();
   const { goLogin, goTerms } = useSessionActions(props);
   const [detail, setDetail] = useState<CompanyDetail | null>(
     () => (justCreated && justCreated.id === activeId ? justCreated : null),
@@ -54,11 +54,13 @@ export function CompanyPage(props: CompanyPageProps) {
     if (activeId === null) {
       setDetail(null);
       setError(null);
+      setLoading(false);
       return;
     }
     if (justCreated && justCreated.id === activeId) {
       setDetail(justCreated);
       setError(null);
+      setLoading(false);
       return;
     }
     let active = true;
@@ -95,22 +97,40 @@ export function CompanyPage(props: CompanyPageProps) {
     [t],
   );
 
-  const hasDetail = activeId !== null && detail !== null;
+  const hasDetail = activeId !== null && detail !== null && detail.id === activeId;
+  const isDetailLoading = activeId !== null && (!hasDetail || loading) && !error;
+  const showEmpty = activeId === null && status !== "loading";
+
   useEffect(() => {
-    if (hasDetail && path === "/company") {
+    if (activeId !== null && path === "/company") {
       window.history.replaceState(null, "", "/company/description");
     }
-  }, [hasDetail, path]);
-  const heading = hasDetail ? (
-    <div className="company-title-row">
-      <span className="company-avatar" aria-hidden="true">
-        {initialsFor(detail.name)}
-      </span>
-      <h1>{detail.name}</h1>
+  }, [activeId, path]);
+
+  const showShellWithTabs = activeId !== null || status === "loading";
+
+  const heading = showShellWithTabs ? (
+    <div className="company-title-row" aria-busy={isDetailLoading || undefined}>
+      <div className={hasDetail && !isDetailLoading ? "skel-slot is-ready" : "skel-slot is-loading"}>
+        <span className="company-avatar skel-content" aria-hidden="true">
+          {hasDetail ? initialsFor(detail.name) : ""}
+        </span>
+        <span className="skeleton skel-mask company-skel-avatar" aria-hidden="true" />
+      </div>
+      <div
+        className={
+          hasDetail && !isDetailLoading
+            ? "skel-slot company-title-slot is-ready"
+            : "skel-slot company-title-slot is-loading"
+        }
+      >
+        <h1 className="skel-content">{hasDetail ? detail.name : "\u00a0"}</h1>
+        <span className="skeleton skel-mask skel-line company-skel-title" aria-hidden="true" />
+      </div>
     </div>
   ) : undefined;
 
-  const topBar = hasDetail ? (
+  const topBar = showShellWithTabs ? (
     <Tabs
       label={t("companies.detailTitle")}
       tabs={tabs}
@@ -125,16 +145,14 @@ export function CompanyPage(props: CompanyPageProps) {
   return (
     <CompanyShell
       {...props}
-      title={detail?.name ?? t("companies.detailTitle")}
+      title={hasDetail ? detail.name : t("companies.detailTitle")}
       heading={heading}
       topBar={topBar}
-      divided={hasDetail}
+      divided={showShellWithTabs}
     >
       {error ? <FormMessage type="error" messageKey={error} /> : null}
-      {loading && !detail ? (
-        <div className="company-content company-fade is-loading" aria-busy="true" />
-      ) : !hasDetail ? (
-        <div key="empty" className="company-content company-fade">
+      {showEmpty ? (
+        <div className="company-content company-fade">
           <p className="company-empty-text">
             <strong>{t("companies.emptyTitle")}</strong>
           </p>
@@ -144,36 +162,49 @@ export function CompanyPage(props: CompanyPageProps) {
           </Button>
         </div>
       ) : (
-        <div
-          key={detail.id}
-          className={loading ? "company-content company-fade is-loading" : "company-content company-fade"}
-        >
+        <div className="company-content">
           <section
             role="tabpanel"
             id={tabPanelId(TAB_PREFIX, "description")}
             aria-labelledby={tabId(TAB_PREFIX, "description")}
             hidden={activeTab !== "description"}
           >
-            {detail.description ? (
-              <div className="company-markdown">
-                <Markdown
-                  components={{
-                    a: ({ href, children }) =>
-                      isSafeLink(href) ? (
-                        <a href={href} target="_blank" rel="noopener noreferrer">
-                          {children}
-                        </a>
-                      ) : (
-                        <span>{children}</span>
-                      ),
-                  }}
-                >
-                  {detail.description}
-                </Markdown>
+            <div
+              className={
+                hasDetail && !isDetailLoading ? "skel-slot is-ready" : "skel-slot is-loading"
+              }
+              aria-busy={isDetailLoading || undefined}
+            >
+              <div className="skel-content">
+                {hasDetail ? (
+                  detail.description ? (
+                    <div className="company-markdown">
+                      <Markdown
+                        components={{
+                          a: ({ href, children }) =>
+                            isSafeLink(href) ? (
+                              <a href={href} target="_blank" rel="noopener noreferrer">
+                                {children}
+                              </a>
+                            ) : (
+                              <span>{children}</span>
+                            ),
+                        }}
+                      >
+                        {detail.description}
+                      </Markdown>
+                    </div>
+                  ) : (
+                    <p className="company-meta">{t("companies.descriptionEmpty")}</p>
+                  )
+                ) : null}
               </div>
-            ) : (
-              <p className="company-meta">{t("companies.descriptionEmpty")}</p>
-            )}
+              <div className="skel-mask skel-rows" aria-hidden="true">
+                <span className="skeleton skel-line company-skel-desc-lg" />
+                <span className="skeleton skel-line company-skel-desc-md" />
+                <span className="skeleton skel-line company-skel-desc-sm" />
+              </div>
+            </div>
           </section>
 
           <section
@@ -189,7 +220,21 @@ export function CompanyPage(props: CompanyPageProps) {
             aria-labelledby={tabId(TAB_PREFIX, "members")}
             hidden={activeTab !== "members"}
           >
-            <CompanyMembersTab members={detail.members} />
+            <div
+              className={
+                hasDetail && !isDetailLoading ? "skel-slot is-ready" : "skel-slot is-loading"
+              }
+              aria-busy={isDetailLoading || undefined}
+            >
+              <div className="skel-content">
+                {hasDetail ? <CompanyMembersTab members={detail.members} /> : null}
+              </div>
+              <div className="skel-mask skel-rows" aria-hidden="true">
+                <span className="skeleton skel-row" />
+                <span className="skeleton skel-row" />
+                <span className="skeleton skel-row" />
+              </div>
+            </div>
           </section>
 
           <section

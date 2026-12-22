@@ -75,7 +75,7 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   expect(title).toBeInTheDocument();
   expect(window.location.pathname).toBe("/company/description");
   expect(screen.queryByRole("heading", { level: 2, name: "Planta Norte" })).not.toBeInTheDocument();
-  expect(title.parentElement).toHaveTextContent("PN");
+  expect(title.closest(".company-title-row")).toHaveTextContent("PN");
 
   expect(screen.getByRole("heading", { level: 1, name: "Resumen" })).toBeInTheDocument();
   expect(screen.getByText("importante").tagName).toBe("STRONG");
