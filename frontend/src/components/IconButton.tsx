@@ -12,7 +12,7 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label
   size?: "md" | "sm";
   keepFocusOnMouseDown?: boolean;
   processing?: boolean;
-  tooltipAlign?: "center" | "end";
+  tooltipAlign?: "start" | "center" | "end";
 };
 
 export function IconButton({
@@ -67,7 +67,11 @@ export function IconButton({
         {icon}
       </button>
       <span
-        className={["icon-btn-tip", tooltipAlign === "end" && "icon-btn-tip-end"]
+        className={[
+          "icon-btn-tip",
+          tooltipAlign === "start" && "icon-btn-tip-start",
+          tooltipAlign === "end" && "icon-btn-tip-end",
+        ]
           .filter(Boolean)
           .join(" ")}
         aria-hidden="true"

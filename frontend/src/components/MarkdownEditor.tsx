@@ -10,9 +10,9 @@ import {
 import { Bold, Check, ChevronDown, Copy, Italic, Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { IconButton } from "./IconButton";
 import { Menu } from "./menu/Menu";
 import { htmlToMarkdown, isSafeMarkdownUrl, markdownToHtml } from "./markdownCodec";
-import "./IconButton.css";
 import "./MarkdownEditor.css";
 
 type EditorMode = "rendered" | "markdown";
@@ -1310,19 +1310,14 @@ export function MarkdownEditor({
     >
       <div className="md-toolbar" role="toolbar" aria-label={t("companies.mdToolbarLabel")}>
         {isReadOnly ? (
-          <span className="md-tool-wrap">
-            <button
-              type="button"
-              className="md-tool-btn md-copy-btn"
-              aria-label={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
-              onClick={handleCopy}
-            >
-              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            </button>
-            <span className="icon-btn-tip md-tool-tip-start" aria-hidden="true">
-              {copied ? t("companies.mdCopied") : t("companies.mdCopy")}
-            </span>
-          </span>
+          <IconButton
+            size="sm"
+            className="md-tool-icon"
+            tooltipAlign="start"
+            label={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
+            icon={copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            onClick={handleCopy}
+          />
         ) : (
           <>
             <div className="md-tool-wrap">
@@ -1340,8 +1335,8 @@ export function MarkdownEditor({
                       type="button"
                       className={
                         format.style === "p"
-                          ? "md-tool-btn md-style-btn"
-                          : "md-tool-btn md-style-btn is-active"
+                          ? "md-tool-btn hov md-style-btn"
+                          : "md-tool-btn hov md-style-btn is-active"
                       }
                       aria-label={t("companies.mdHeadingLabel")}
                       onMouseDown={(e) => e.preventDefault()}
@@ -1367,47 +1362,39 @@ export function MarkdownEditor({
             <span className="md-tool-sep" aria-hidden="true" />
             <div className="md-tool-wrap">
               {renderHint("bold")}
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                keepFocusOnMouseDown
                 className={[
-                  "md-tool-btn",
+                  "md-tool-icon",
                   format.bold ? "is-active" : "",
                   hintTool === "bold" ? "is-hint-open" : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                aria-label={t("companies.mdBold")}
+                label={t("companies.mdBold")}
                 aria-pressed={format.bold}
-                onMouseDown={(e) => e.preventDefault()}
+                icon={<Bold aria-hidden="true" />}
                 onClick={() => applyInline("bold", "strong", "**")}
-              >
-                <Bold aria-hidden="true" />
-              </button>
-              <span className="icon-btn-tip" aria-hidden="true">
-                {t("companies.mdBold")}
-              </span>
+              />
             </div>
             <div className="md-tool-wrap">
               {renderHint("italic")}
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                keepFocusOnMouseDown
                 className={[
-                  "md-tool-btn",
+                  "md-tool-icon",
                   format.italic ? "is-active" : "",
                   hintTool === "italic" ? "is-hint-open" : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                aria-label={t("companies.mdItalic")}
+                label={t("companies.mdItalic")}
                 aria-pressed={format.italic}
-                onMouseDown={(e) => e.preventDefault()}
+                icon={<Italic aria-hidden="true" />}
                 onClick={() => applyInline("italic", "em", "*")}
-              >
-                <Italic aria-hidden="true" />
-              </button>
-              <span className="icon-btn-tip" aria-hidden="true">
-                {t("companies.mdItalic")}
-              </span>
+              />
             </div>
             <span className="md-tool-sep" aria-hidden="true" />
             <div className="md-tool-wrap" ref={linkWrapRef}>
@@ -1446,45 +1433,36 @@ export function MarkdownEditor({
                   {linkError ? <p className="md-link-error">{linkError}</p> : null}
                 </div>
               ) : null}
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                keepFocusOnMouseDown
                 className={[
-                  "md-tool-btn",
+                  "md-tool-icon",
                   linkOpen ? "is-popover-open" : "",
                   hintTool === "link" ? "is-hint-open" : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                aria-label={t("companies.mdLink")}
-                onMouseDown={(e) => e.preventDefault()}
+                label={t("companies.mdLink")}
+                icon={<Link2 aria-hidden="true" />}
                 onClick={handleLinkButtonClick}
-              >
-                <Link2 aria-hidden="true" />
-              </button>
-              <span className="icon-btn-tip" aria-hidden="true">
-                {t("companies.mdLink")}
-              </span>
+              />
             </div>
           </>
         )}
         <span className="md-tool-wrap md-mode-wrap">
-          <button
-            type="button"
-            className="md-tool-btn md-mode-btn"
-            aria-label={
+          <IconButton
+            size="sm"
+            tooltipAlign="end"
+            className="md-tool-icon md-mode-btn"
+            label={
               mode === "rendered"
                 ? t("companies.mdSwitchToMarkdown")
                 : t("companies.mdSwitchToRendered")
             }
+            icon={<span aria-hidden="true">{mode === "rendered" ? "M" : "R"}</span>}
             onClick={toggleMode}
-          >
-            {mode === "rendered" ? "M" : "R"}
-          </button>
-          <span className="icon-btn-tip icon-btn-tip-end" aria-hidden="true">
-            {mode === "rendered"
-              ? t("companies.mdSwitchToMarkdown")
-              : t("companies.mdSwitchToRendered")}
-          </span>
+          />
         </span>
       </div>
 

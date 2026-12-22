@@ -56,6 +56,12 @@
     visibility 0s linear 0.12s;
 }
 
+.icon-btn-tip-start {
+  left: 0;
+  right: auto;
+  transform: translateY(4px);
+}
+
 .icon-btn-tip-end,
 .data-table td:last-child .icon-btn-tip {
   left: auto;
@@ -74,6 +80,8 @@
     visibility 0s;
 }
 
+.icon-btn:hover + .icon-btn-tip-start,
+.icon-btn:focus-visible + .icon-btn-tip-start,
 .icon-btn:hover + .icon-btn-tip-end,
 .icon-btn:focus-visible + .icon-btn-tip-end,
 .data-table td:last-child .icon-btn:hover + .icon-btn-tip,

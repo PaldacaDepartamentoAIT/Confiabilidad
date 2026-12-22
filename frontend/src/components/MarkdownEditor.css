@@ -149,6 +149,33 @@
   cursor: pointer;
 }
 
+.md-tool-icon.icon-btn.hov {
+  width: 30px;
+  height: 30px;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.md-tool-icon.icon-btn.hov.is-active {
+  background: color-mix(in srgb, var(--primary) 16%, var(--bg));
+  color: var(--primary);
+}
+
+.md-tool-icon.icon-btn.hov.md-mode-btn {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.md-tool-icon.is-hint-open:hover + .icon-btn-tip,
+.md-tool-icon.is-hint-open:focus-visible + .icon-btn-tip,
+.md-tool-icon.is-popover-open:hover + .icon-btn-tip,
+.md-tool-icon.is-popover-open:focus-visible + .icon-btn-tip {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .md-mode-wrap {
   margin-left: auto;
 }
@@ -159,22 +186,15 @@
   transform: translateY(4px);
 }
 
-.md-tool-btn:hover:not(:disabled):not([aria-expanded="true"]):not(.is-hint-open):not(.is-popover-open) + .icon-btn-tip,
-.md-tool-btn:focus-visible:not(:disabled):not([aria-expanded="true"]):not(.is-hint-open):not(.is-popover-open) + .icon-btn-tip {
+.md-tool-btn:hover:not(:disabled):not([aria-expanded="true"]) + .icon-btn-tip,
+.md-tool-btn:focus-visible:not(:disabled):not([aria-expanded="true"]) + .icon-btn-tip {
   opacity: 1;
   visibility: visible;
-  transform: translateX(-50%) translateY(0);
+  transform: translateY(0);
   transition:
     opacity 0.12s ease,
     transform 0.12s ease,
     visibility 0s;
-}
-
-.md-tool-btn:hover:not(:disabled):not([aria-expanded="true"]):not(.is-hint-open):not(.is-popover-open) + .icon-btn-tip.icon-btn-tip-end,
-.md-tool-btn:focus-visible:not(:disabled):not([aria-expanded="true"]):not(.is-hint-open):not(.is-popover-open) + .icon-btn-tip.icon-btn-tip-end,
-.md-tool-btn:hover:not(:disabled):not([aria-expanded="true"]):not(.is-hint-open):not(.is-popover-open) + .icon-btn-tip.md-tool-tip-start,
-.md-tool-btn:focus-visible:not(:disabled):not([aria-expanded="true"]):not(.is-hint-open):not(.is-popover-open) + .icon-btn-tip.md-tool-tip-start {
-  transform: translateY(0);
 }
 
 .md-tool-btn:hover:not(:disabled) {
