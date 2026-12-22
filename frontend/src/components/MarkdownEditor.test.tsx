@@ -414,4 +414,16 @@ test("formats words across multiple list items without breaking the list structu
   await user.click(screen.getByRole("button", { name: "Italic" }));
   expect(editor.querySelectorAll("li")).toHaveLength(2);
   expect(screen.getByTestId("md-output").textContent).toBe("- adas *ad*\n- *a*");
+
+  // Volver a subrayar ambos ítems en cursiva y pulsar Italic limpia el estado a texto normal
+  const ems = editor.querySelectorAll("em");
+  const clearRange = document.createRange();
+  clearRange.setStart(ems[0].firstChild!, 0);
+  clearRange.setEnd(ems[1].firstChild!, 1);
+  sel.removeAllRanges();
+  sel.addRange(clearRange);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(editor.querySelectorAll("em")).toHaveLength(0);
+  expect(editor.querySelectorAll("li")).toHaveLength(2);
+  expect(screen.getByTestId("md-output").textContent).toBe("- adas ad\n- a");
 });

@@ -75,13 +75,10 @@ function expandRangeToWords(range: Range): Range {
   return expanded;
 }
 
-function wrapRangeTextNodes(
+function collectRangeTargets(
   root: HTMLDivElement,
   range: Range,
-  tag: "strong" | "em",
-  sameTags: readonly string[],
-  otherTags: readonly string[],
-): HTMLElement | null {
+): Array<{ node: Text; start: number; end: number }> {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const targets: Array<{ node: Text; start: number; end: number }> = [];
   let current = walker.nextNode();
@@ -97,7 +94,43 @@ function wrapRangeTextNodes(
     }
     current = walker.nextNode();
   }
+  return targets;
+}
 
+function unwrapRangeTextNodes(
+  root: HTMLDivElement,
+  targets: Array<{ node: Text; start: number; end: number }>,
+  sameTags: readonly string[],
+): Text | null {
+  let firstUnwrapped: Text | null = null;
+  for (const { node, start, end } of targets) {
+    const existing = findAncestorTag(root, node, sameTags);
+    if (!existing) continue;
+    const content = node.textContent ?? "";
+    if (start === 0 && end === content.length) {
+      const plain = document.createTextNode(content);
+      existing.replaceWith(plain);
+      if (!firstUnwrapped) firstUnwrapped = plain;
+    } else {
+      const partRange = document.createRange();
+      partRange.setStart(node, start);
+      partRange.setEnd(node, end);
+      const result = splitInlineElement(existing, partRange, null);
+      if (!firstUnwrapped && result.nodeType === Node.TEXT_NODE) {
+        firstUnwrapped = result as Text;
+      }
+    }
+  }
+  return firstUnwrapped;
+}
+
+function wrapRangeTextNodes(
+  root: HTMLDivElement,
+  targets: Array<{ node: Text; start: number; end: number }>,
+  tag: "strong" | "em",
+  sameTags: readonly string[],
+  otherTags: readonly string[],
+): HTMLElement | null {
   let firstWrapped: HTMLElement | null = null;
   for (const { node, start, end } of targets) {
     if (findAncestorTag(root, node, sameTags)) continue;
@@ -1012,6 +1045,27 @@ export function MarkdownEditor({
     }
     const tags = tag === "strong" ? ["strong", "b"] : ["em", "i"];
     const otherTags = tag === "strong" ? ["em", "i"] : ["strong", "b"];
+    const targets = collectRangeTargets(editorRef.current, expanded);
+    const allAlreadySame =
+      targets.length > 0 &&
+      targets.every(({ node }) => Boolean(findAncestorTag(editorRef.current!, node, tags)));
+    if (allAlreadySame) {
+      editorRef.current.focus();
+      const plain = unwrapRangeTextNodes(editorRef.current, targets, tags);
+      if (plain) {
+        const sel = window.getSelection();
+        if (sel) {
+          const caret = document.createRange();
+          caret.setStart(plain, 0);
+          caret.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(caret);
+        }
+      }
+      setFormat((cur) => ({ ...cur, bold: false, italic: false }));
+      syncFromDom();
+      return;
+    }
     const existing = findAncestorTag(editorRef.current, expanded.commonAncestorContainer, tags);
     if (existing) {
       editorRef.current.focus();
@@ -1037,7 +1091,7 @@ export function MarkdownEditor({
       return;
     }
     editorRef.current.focus();
-    const wrapped = wrapRangeTextNodes(editorRef.current, expanded, tag, tags, otherTags);
+    const wrapped = wrapRangeTextNodes(editorRef.current, targets, tag, tags, otherTags);
     if (wrapped) placeCaretStart(wrapped);
     setFormat((cur) => ({
       ...cur,
