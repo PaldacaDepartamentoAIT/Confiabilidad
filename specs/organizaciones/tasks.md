@@ -76,12 +76,12 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test` pasa: submenú con las organizaciones y la activa destacada, «View active organization» oculta sin activa, estado vacío con «Create organization», seleccionar una organización navega a `/company` y la activa si es distinta, y las acciones navegan a `/companies/new` y `/company`; chequeo axe.
   Excepción: integración del submenú en el botón de usuario (componente nuevo, configuración compartida `privateNav` y renderizado en `Sidebar`); separarlos dejaría el menú desconectado.
 
-- [ ] T-015 Guardas de navegación en el router
+- [x] T-015 Guardas de navegación en el router
   RF: RF-016 | Depende de: — | Archivos: 2
   Archivos previstos: `frontend/src/routing/router.ts`, `frontend/src/routing/router.test.ts`
   Hecho cuando: `pnpm --filter frontend test` pasa: una guarda registrada puede bloquear `navigate` y `popstate` (pidiendo confirmación) y, al no haber guardas, la navegación sigue igual.
 
-- [ ] T-016 Confirmación al abandonar la creación con datos sin confirmar
+- [x] T-016 Confirmación al abandonar la creación con datos sin confirmar
   RF: RF-016 | Depende de: T-012, T-015 | Archivos: 3
   Archivos previstos: `frontend/src/companies/useUnsavedChangesGuard.ts`, `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CreateCompanyPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: con datos sin confirmar se pide confirmación al navegar, al cambiar de organización desde el menú (vía guarda de `navigate`) y en `beforeunload`; sin datos o tras crear con éxito no se pide.
@@ -168,7 +168,7 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: abrir `/showcase`, pulsar «Abrir confirmación» y comprobar la cortina semitransparente, la caja centrada y el fade-in / fade-out al abrir y cerrar.
 
 - E-08b Guardas de navegación y confirmación al abandonar `/companies/new` con datos sin confirmar
-  Tareas: T-015, T-016 (conexión) | Líneas estimadas: 224 | Rama: feat/organizaciones-guarda-salida
+  Tareas: T-015, T-016 (conexión) | Líneas reales: 226 | Rama: feat/organizaciones-guarda-salida
   Resumen: specs/organizaciones/entregas/E-08b-guarda-salida/resumen.md
   Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: aparece `ConfirmDialog`; sin datos o tras crear no se pide.
 

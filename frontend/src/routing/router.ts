@@ -6,7 +6,45 @@ export type Location = {
   hash: string;
 };
 
+export type NavigationGuard = (to: string) => boolean;
+
 const CHANGE = "popstate";
+const guards = new Set<NavigationGuard>();
+let lastLocation = "";
+let blockedAction: { to: string; beforeCommit?: () => void } | null = null;
+
+export function registerNavigationGuard(guard: NavigationGuard): () => void {
+  if (typeof window !== "undefined" && guards.size === 0) {
+    lastLocation = snapshot();
+  }
+  guards.add(guard);
+  return () => {
+    guards.delete(guard);
+  };
+}
+
+export function canNavigate(to: string): boolean {
+  for (const guard of guards) {
+    if (!guard(to)) return false;
+  }
+  return true;
+}
+
+if (typeof window !== "undefined") {
+  lastLocation = window.location.pathname + window.location.hash;
+  window.addEventListener(CHANGE, (event) => {
+    const next = snapshot();
+    if (next === lastLocation) return;
+    if (guards.size > 0 && !canNavigate(next)) {
+      blockedAction = null;
+      event.stopImmediatePropagation();
+      window.history.pushState(null, "", lastLocation);
+      return;
+    }
+    blockedAction = null;
+    lastLocation = next;
+  });
+}
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CHANGE, onChange);
@@ -29,8 +67,27 @@ export function useLocation(): Location {
   return { path: current.slice(0, separator), hash: current.slice(separator + 1) };
 }
 
-export function navigate(to: string): void {
+export function navigate(to: string, beforeCommit?: () => void): void {
+  if (to === snapshot()) {
+    beforeCommit?.();
+    return;
+  }
+  if (!canNavigate(to)) {
+    blockedAction = beforeCommit ? { to, beforeCommit } : null;
+    return;
+  }
+  if (beforeCommit) {
+    blockedAction = null;
+    beforeCommit();
+  } else if (blockedAction && blockedAction.to === to) {
+    const action = blockedAction.beforeCommit;
+    blockedAction = null;
+    action?.();
+  } else {
+    blockedAction = null;
+  }
   window.history.pushState(null, "", to);
+  lastLocation = snapshot();
   window.dispatchEvent(new PopStateEvent(CHANGE));
 }
 
