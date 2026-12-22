@@ -62,7 +62,9 @@ test("switches between rendered mode (M) and read-only markdown mode (R) preserv
   });
   await user.click(screen.getByRole("button", { name: "Copy Markdown" }));
   expect(writeText).toHaveBeenCalledWith(textarea.value);
-  expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
+  const copiedBtn = screen.getByRole("button", { name: "Copied" });
+  expect(copiedBtn).toBeVisible();
+  expect(copiedBtn.textContent).toBe("");
 
   const before = textarea.value;
   await user.type(textarea, "extra");
@@ -244,4 +246,24 @@ test("bold and italic overwrite each other and override headings in rendered mod
   await user.type(screen.getByPlaceholderText("Paste a link"), "https://example.com");
   await user.click(screen.getByRole("button", { name: "Confirm" }));
   expect(screen.getByTestId("md-output").textContent).toBe("[Hello](https://example.com)");
+});
+
+test("converting bold or italic text to a bullet list produces clean markdown without nested markers", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="asdasdssda" />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
+
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 0, 10);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("*asdasdssda*");
+
+  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 10);
+  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+  expect(editor.querySelector("em")).toBeNull();
+  expect(screen.getByTestId("md-output").textContent).toBe("- asdasdssda");
+  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: "Bulleted list" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

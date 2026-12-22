@@ -857,17 +857,34 @@ export function MarkdownEditor({
       syncFromDom();
       return;
     }
-    const headingBlock = range
-      ? findAncestorTag(editorRef.current, range.commonAncestorContainer, ["h1", "h2", "h3", "h4"])
+    const enclosingBlock = range
+      ? findAncestorTag(editorRef.current, range.commonAncestorContainer, [
+          "h1",
+          "h2",
+          "h3",
+          "h4",
+          "p",
+          "div",
+        ])
       : null;
-    if (headingBlock) {
+    const targetBlock =
+      enclosingBlock ??
+      (range
+        ? findAncestorTag(editorRef.current, range.commonAncestorContainer, [
+            "strong",
+            "b",
+            "em",
+            "i",
+          ])
+        : null);
+    if (targetBlock) {
       const ul = document.createElement("ul");
       const li = document.createElement("li");
-      const clean = (headingBlock.textContent ?? "").replace(/^#+\s*/, "");
+      const clean = (targetBlock.textContent ?? "").replace(/^#+\s*/, "");
       if (clean.trim()) li.textContent = clean;
       else li.innerHTML = "<br>";
       ul.appendChild(li);
-      headingBlock.replaceWith(ul);
+      targetBlock.replaceWith(ul);
       editorRef.current.focus();
       placeCaretStart(li);
       setFormat({ style: "p", bold: false, italic: false, list: true });
@@ -876,7 +893,7 @@ export function MarkdownEditor({
     }
     const inner = text ? escapeText(text) : "<br>";
     insertHtmlAtRange(editorRef.current, range, `<ul><li>${inner}</li></ul>`, text ? undefined : "li");
-    setFormat((cur) => ({ ...cur, style: "p", list: true }));
+    setFormat({ style: "p", bold: false, italic: false, list: true });
     syncFromDom();
   }
 
@@ -1028,10 +1045,10 @@ export function MarkdownEditor({
             type="button"
             className="md-tool-btn md-copy-btn"
             aria-label={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
+            title={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
             onClick={handleCopy}
           >
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            <span>{copied ? t("companies.mdCopied") : t("companies.mdCopy")}</span>
           </button>
         ) : (
           <>
