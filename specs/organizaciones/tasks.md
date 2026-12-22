@@ -59,7 +59,7 @@ Estado: aprobado
   Archivos previstos: `frontend/src/companies/CompanyPage.tsx`, `frontend/src/App.tsx`, `frontend/src/companies/CompanyPage.test.tsx`
   Hecho cuando: `/companies/new` y `/company` funcionan dentro de `AppLayout`; `/company` muestra nombre, avatar de iniciales, descripción renderizada desde Markdown con `react-markdown` (sin HTML crudo, enlaces seguros) y miembros con rol de la activa, estado vacío con acción de crear si no hay activa y descarte de la activa ante 404; `pnpm --filter frontend test` y `App.test.tsx` en verde.
 
-- [ ] T-012 Editor `MarkdownEditor` dual (Renderizado ↔ Markdown) en la creación
+- [x] T-012 Editor `MarkdownEditor` dual (Renderizado ↔ Markdown) en la creación
   RF: RF-017, RF-018, RF-019 | Depende de: T-011 | Archivos: 5
   Archivos previstos: `frontend/src/components/MarkdownEditor.tsx`, `frontend/src/components/markdownCodec.ts`, `frontend/src/components/MarkdownEditor.css`, `frontend/src/components/MarkdownEditor.test.tsx`, `frontend/src/companies/CreateCompanyPage.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: barra con 4 niveles de título (`H1`–`H4`), negrita, cursiva, lista y vínculo; botón `M` pasa a modo Markdown (`.md` plano) y botón `R` vuelve a modo Renderizado (renderiza en vivo); pegar `.md` funciona en ambos modos; validación ≤ 5 000 y chequeo axe; al crear con Markdown, `/company` lo renderiza.
