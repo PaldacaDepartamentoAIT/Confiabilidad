@@ -288,8 +288,6 @@ export const es: Messages = {
     loading: "Cargando organización...",
     loadError: "No pudimos cargar la organización.",
     createError: "No pudimos crear la organización.",
-    unsavedLeaveTitle: "¿Salir sin guardar?",
     unsavedLeaveConfirm: "Tienes datos sin confirmar. ¿Seguro que quieres salir?",
-    unsavedLeaveAction: "Salir",
   },
 };

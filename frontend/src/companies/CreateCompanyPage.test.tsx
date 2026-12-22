@@ -1,10 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 
 import type { ApiClient } from "../api/client";
 import { createI18n } from "../i18n";
-import { navigate } from "../routing/router";
 import { CompaniesProvider } from "./CompaniesProvider";
 import { CreateCompanyPage } from "./CreateCompanyPage";
 
@@ -26,11 +25,7 @@ function makeClient(): ApiClient {
 }
 
 function renderCreate(client: ApiClient) {
-  const session = {
-    user: { email: "ana@example.com", name: "Ana" },
-    terms_status: "accepted" as const,
-    terms: null,
-  };
+  const session = { user: { email: "ana@example.com", name: "Ana" }, terms_status: "accepted" as const, terms: null };
   return render(
     <I18nextProvider i18n={createI18n("en")}>
       <CompaniesProvider client={client} hasSession>
@@ -64,9 +59,7 @@ test("validates name and description on blur and submit", async () => {
   expect(
     screen.getByText("The organization name cannot be longer than 100 characters."),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText("The description cannot be longer than 5000 characters."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("The description cannot be longer than 5000 characters.")).toBeInTheDocument();
   expect(client.post).not.toHaveBeenCalled();
 });
 
@@ -104,45 +97,5 @@ test("maps server field errors for name and description", async () => {
   expect(
     await screen.findByText("The organization name cannot be longer than 100 characters."),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText("The description cannot be longer than 5000 characters."),
-  ).toBeInTheDocument();
-});
-
-test("confirms with custom dialog before leaving with unsaved changes and skips prompt when empty", async () => {
-  const user = userEvent.setup();
-  const client = makeClient();
-  renderCreate(client);
-
-  // Sin datos no muestra diálogo de confirmación
-  act(() => navigate("/profile"));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(window.location.pathname).toBe("/profile");
-
-  // Con datos sin confirmar muestra diálogo personalizado y bloquea si el usuario cancela
-  act(() => navigate("/companies/new"));
-  await user.type(screen.getByLabelText(/organization name/i), "Planta Oeste");
-  act(() => navigate("/profile"));
-
-  expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
-  expect(
-    screen.getByText("You have unsaved changes. Are you sure you want to leave?"),
-  ).toBeInTheDocument();
-  expect(window.location.pathname).toBe("/companies/new");
-
-  await user.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(window.location.pathname).toBe("/companies/new");
-
-  // beforeunload se previene con datos sin confirmar
-  const unloadEvent = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(unloadEvent);
-  expect(unloadEvent.defaultPrevented).toBe(true);
-
-  // Si el usuario confirma salida, cierra el diálogo y navega al destino
-  act(() => navigate("/profile"));
-  expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Leave" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(window.location.pathname).toBe("/profile");
+  expect(screen.getByText("The description cannot be longer than 5000 characters.")).toBeInTheDocument();
 });

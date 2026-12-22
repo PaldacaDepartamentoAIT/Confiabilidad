@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { I18nextProvider } from "react-i18next";
@@ -60,4 +60,34 @@ test("calls onConfirm or onCancel via buttons, curtain click, close button, and 
   fireEvent(screen.getByRole("dialog"), cancelEvent);
   expect(cancelEvent.defaultPrevented).toBe(true);
   expect(onCancel).toHaveBeenCalledTimes(4);
+});
+
+test("fades out cleanly before unmounting when open becomes false", () => {
+  vi.useFakeTimers();
+  try {
+    const view = renderDialog({ open: true });
+    expect(screen.getByRole("dialog")).not.toHaveClass("is-leaving");
+
+    view.rerender(
+      <I18nextProvider i18n={createI18n("en")}>
+        <ConfirmDialog
+          open={false}
+          title="Leave without saving?"
+          message="You have unsaved changes."
+          confirmLabel="Leave"
+          cancelLabel="Cancel"
+          onConfirm={() => {}}
+          onCancel={() => {}}
+        />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByRole("dialog")).toHaveClass("is-leaving");
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });

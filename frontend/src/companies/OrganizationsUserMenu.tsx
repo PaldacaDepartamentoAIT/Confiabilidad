@@ -27,10 +27,10 @@ export function useOrganizationsMenuOption(): SidebarUserOption {
             label: company.name,
             icon: isActive ? <Check size={16} aria-hidden="true" /> : undefined,
             selected: isActive,
-            onSelect: () =>
-              navigate("/company", () => {
-                if (company.id !== activeId) activate(company.id);
-              }),
+            onSelect: () => {
+              if (company.id !== activeId) activate(company.id);
+              navigate("/company");
+            },
           };
         });
 

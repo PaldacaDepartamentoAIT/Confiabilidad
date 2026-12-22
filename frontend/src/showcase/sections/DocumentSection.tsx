@@ -1,6 +1,7 @@
 import { useId, useState, type FocusEvent } from "react";
 
 import { Button } from "../../components/Button";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DocumentModal } from "../../components/DocumentModal";
 import { Checkbox } from "../../components/fields/Checkbox";
 import { DocumentCheckbox } from "../../components/fields/DocumentCheckbox";
@@ -48,6 +49,7 @@ export function DocumentSection() {
   const titleId = useId();
   const checkboxesId = useId();
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | undefined>(PRIVACY_ERROR);
   return (
     <>
@@ -56,6 +58,9 @@ export function DocumentSection() {
         <div className="catalog-row">
           <Button variant="secondary" onClick={() => setOpen(true)}>
             Abrir el documento
+          </Button>
+          <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
+            Abrir confirmación
           </Button>
         </div>
         <DocumentModal
@@ -66,6 +71,15 @@ export function DocumentSection() {
         >
           <Checkbox label="Acepto los términos" />
         </DocumentModal>
+        <ConfirmDialog
+          open={confirmOpen}
+          title="¿Salir sin guardar?"
+          message="Tienes datos sin confirmar. ¿Seguro que quieres salir?"
+          confirmLabel="Salir"
+          cancelLabel="Cancelar"
+          onConfirm={() => setConfirmOpen(false)}
+          onCancel={() => setConfirmOpen(false)}
+        />
       </div>
       <div role="region" aria-labelledby={checkboxesId} lang="es" className="catalog-section">
         <h2 id={checkboxesId}>Casillas con documento</h2>

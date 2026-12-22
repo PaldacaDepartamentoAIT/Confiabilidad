@@ -280,9 +280,7 @@ export const en = {
     loading: "Loading organization...",
     loadError: "We could not load the organization.",
     createError: "We could not create the organization.",
-    unsavedLeaveTitle: "Leave without saving?",
     unsavedLeaveConfirm: "You have unsaved changes. Are you sure you want to leave?",
-    unsavedLeaveAction: "Leave",
   },
 };
 

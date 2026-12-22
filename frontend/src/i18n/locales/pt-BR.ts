@@ -285,8 +285,6 @@ export const ptBR: Messages = {
     loading: "Carregando organização...",
     loadError: "Não foi possível carregar a organização.",
     createError: "Não foi possível criar a organização.",
-    unsavedLeaveTitle: "Sair sem salvar?",
     unsavedLeaveConfirm: "Você tem alterações não confirmadas. Tem certeza de que deseja sair?",
-    unsavedLeaveAction: "Sair",
   },
 };
