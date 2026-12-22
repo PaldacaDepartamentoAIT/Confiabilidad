@@ -162,7 +162,8 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Excepción: un menú sin activación o sin submenú no permite verificar el comportamiento pedido; dividirlo separaría la capacidad de su única verificación real, rompiendo el corte vertical.
 
 - E-08 Confirmación al abandonar el formulario con datos sin confirmar
-  Tareas: T-015, T-016 | Líneas estimadas: 300 | Rama: feat/organizaciones-confirmar-salida
+  Tareas: T-015, T-016 | Líneas reales: 474 | Rama: feat/organizaciones-confirmar-salida
+  Excepción: mide 474 líneas (≤ 500) al combinar la guarda del router (`T-015`) con el modal personalizado reutilizable (`ConfirmDialog` + estilos + accesibilidad) y su conexión en `CreateCompanyPage` (`T-016`); separar el router dejaría una entrega sin verificación funcional real en navegador.
   Resumen: specs/organizaciones/entregas/E-08-confirmar-salida/resumen.md
   Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: se pide confirmación; sin datos no se pide.
 

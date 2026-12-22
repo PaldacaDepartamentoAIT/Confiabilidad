@@ -3,7 +3,7 @@
 - **Feature:** `organizaciones`
 - **Rama:** `feat/organizaciones-confirmar-salida` (sale de `feat/organizaciones`)
 - **PR:** pendiente de abrir
-- **Líneas reales:** pendiente de medir al hacer commit
+- **Líneas reales:** 474 (excepción ≤ 500: junta las guardas del router de `T-015` con el componente `ConfirmDialog` reutilizable y su integración en `CreateCompanyPage` de `T-016` para mantener el corte vertical verificable)
 
 ## Qué se hizo
 
