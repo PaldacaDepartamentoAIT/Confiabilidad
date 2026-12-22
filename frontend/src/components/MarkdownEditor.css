@@ -156,6 +156,11 @@
   color: var(--ink);
 }
 
+.md-tool-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
 .md-tool-icon.icon-btn.hov.is-active {
   background: color-mix(in srgb, var(--primary) 16%, var(--bg));
   color: var(--primary);
