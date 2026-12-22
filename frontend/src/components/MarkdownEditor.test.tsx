@@ -427,3 +427,22 @@ test("formats words across multiple list items without breaking the list structu
   expect(editor.querySelectorAll("li")).toHaveLength(2);
   expect(screen.getByTestId("md-output").textContent).toBe("- adas ad\n- a");
 });
+
+test("removes the bullet when pressing Backspace at the start of a list item", () => {
+  render(<Harness initial={"- uno\n- dos\n- tres"} />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
+
+  // Backspace al inicio del ítem del medio lo convierte en párrafo manteniendo las demás viñetas
+  const items = editor.querySelectorAll("li");
+  selectNodeRange(items[1].firstChild!, 0, 0);
+  fireEvent.keyDown(editor, { key: "Backspace" });
+
+  expect(editor.querySelectorAll("li")).toHaveLength(2);
+  expect(editor.querySelector("p")).toHaveTextContent("dos");
+  expect(screen.getByTestId("md-output").textContent).toBe("- uno\n\ndos\n\n- tres");
+
+  // Ctrl+Z restaura el punto de la lista
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(editor.querySelectorAll("li")).toHaveLength(3);
+  expect(screen.getByTestId("md-output").textContent).toBe("- uno\n- dos\n- tres");
+});

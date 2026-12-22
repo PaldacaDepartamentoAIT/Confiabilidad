@@ -1178,11 +1178,56 @@ export function MarkdownEditor({
   }
 
   function handleRenderedKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Enter" || event.shiftKey || !editorRef.current) return;
+    if (!editorRef.current) return;
     const sel = window.getSelection();
     if (!sel || !sel.anchorNode || sel.rangeCount === 0 || !editorRef.current.contains(sel.anchorNode)) {
       return;
     }
+
+    if (
+      event.key === "Backspace" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      sel.isCollapsed
+    ) {
+      const li = findAncestorTag(editorRef.current, sel.anchorNode, ["li"]);
+      const list = li?.parentElement;
+      if (li && list && list.tagName.toLowerCase() === "ul") {
+        const range = sel.getRangeAt(0);
+        const beforeRange = document.createRange();
+        beforeRange.setStart(li, 0);
+        beforeRange.setEnd(range.startContainer, range.startOffset);
+        if (beforeRange.toString().length === 0) {
+          event.preventDefault();
+          const p = document.createElement("p");
+          while (li.firstChild) p.appendChild(li.firstChild);
+          if (!p.textContent?.trim()) p.innerHTML = "<br>";
+          const items = Array.from(list.children);
+          const idx = items.indexOf(li);
+          if (items.length === 1) {
+            list.replaceWith(p);
+          } else if (idx === 0) {
+            list.before(p);
+            li.remove();
+          } else if (idx === items.length - 1) {
+            list.after(p);
+            li.remove();
+          } else {
+            const afterList = document.createElement("ul");
+            items.slice(idx + 1).forEach((item) => afterList.appendChild(item));
+            li.remove();
+            list.after(p, afterList);
+          }
+          placeCaretStart(p);
+          syncFromDom(true);
+          refreshFormat();
+          return;
+        }
+      }
+    }
+
+    if (event.key !== "Enter" || event.shiftKey) return;
     const block = findEnclosingBlock(editorRef.current, sel.anchorNode);
     if (!block) return;
     const tag = block.tagName.toLowerCase();
