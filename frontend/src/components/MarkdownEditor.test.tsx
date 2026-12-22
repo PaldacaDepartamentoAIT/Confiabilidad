@@ -388,3 +388,21 @@ test("tracks initial empty state and bold, italic, link, and list states without
   fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
   expect(screen.getByTestId("md-output").textContent).toBe("- **hola**");
 });
+
+test("wraps each word individually for bold and italic markdown output", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="una uva" />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
+
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 0, 7);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("*una* *uva*");
+
+  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 7);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**una** **uva**");
+
+  const div = document.createElement("div");
+  div.innerHTML = "<p><em> una   uva </em></p>";
+  expect(htmlToMarkdown(div)).toBe("*una*   *uva*");
+});

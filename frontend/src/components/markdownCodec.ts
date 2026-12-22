@@ -101,6 +101,15 @@ function serializeChildren(node: Node): string {
   return result;
 }
 
+function wrapWordsWithMarker(text: string, marker: "**" | "*"): string {
+  const clean = text.replace(/\*/g, "");
+  if (!clean.trim()) return clean;
+  return clean
+    .split(/(\s+)/)
+    .map((part) => (!part || /^\s+$/.test(part) ? part : `${marker}${part}${marker}`))
+    .join("");
+}
+
 function serializeNode(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return node.textContent ?? "";
@@ -127,10 +136,10 @@ function serializeNode(node: Node): string {
       return "\n";
     case "strong":
     case "b":
-      return inner ? `**${inner}**` : "";
+      return inner ? wrapWordsWithMarker(inner, "**") : "";
     case "em":
     case "i":
-      return inner ? `*${inner}*` : "";
+      return inner ? wrapWordsWithMarker(inner, "*") : "";
     case "a": {
       const href = el.getAttribute("href");
       return isSafeMarkdownUrl(href) ? `[${inner}](${href.trim()})` : inner;
