@@ -234,23 +234,32 @@ test("bold and italic overwrite each other so only the last selected applies", a
   expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
 });
 
-test("disables bold and italic on headings and overrides previous states across toolbar buttons", async () => {
+test("keeps bold and italic enabled on headings and overrides previous states across toolbar buttons", async () => {
   const user = userEvent.setup();
   render(<Harness initial="- **Item**" />);
   await user.click(screen.getByRole("button", { name: "View Markdown code" }));
 
-  // Elegir H2 sobre "- **Item**" sobrescribe lista y negrita; B e I quedan deshabilitados
+  // Elegir H2 sobre "- **Item**" sobrescribe lista y negrita; B e I siguen habilitados
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
   await user.click(screen.getByRole("option", { name: "Heading 2" }));
   expect(screen.getByTestId("md-output").textContent).toBe("## Item");
-  expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Italic" })).toBeDisabled();
-
-  // Pulsar lista sobre "## Item" sobrescribe el título y rehabilita B e I
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("- Item");
   expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Italic" })).toBeEnabled();
+
+  // Pulsar Bold sobre "## Item" sobrescribe el título a texto normal en negrita
+  const headingTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  headingTa.setSelectionRange(3, 7);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**Item**");
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("Tt");
+  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
+
+  // Volver a H2 y pulsar lista sobrescribe el título
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 2" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("## Item");
+  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("- Item");
 
   // Aplicar enlace sobre "**Item**" sobrescribe la negrita
   const ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;

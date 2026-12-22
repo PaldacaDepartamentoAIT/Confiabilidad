@@ -745,21 +745,57 @@ export function MarkdownEditor({
 
   function applyInline(tool: "bold" | "italic", tag: "strong" | "em", marker: "**" | "*") {
     setLinkOpen(false);
-    if (format.style !== "p") return;
     const { text, range, taSel } = getSelectedText();
     if (!text) return showSelectHint(tool);
     clearHint();
     if (mode === "markdown" && taSel) {
-      const { next, active } = setExclusiveMarkdownInline(value, taSel, marker);
+      let baseValue = value;
+      let adjustedSel = taSel;
+      const lineStart = value.lastIndexOf("\n", Math.max(0, taSel.start - 1)) + 1;
+      const headingMatch = /^(#{1,4})\s*/.exec(value.slice(lineStart));
+      if (headingMatch) {
+        const prefixLen = headingMatch[0].length;
+        baseValue = value.slice(0, lineStart) + value.slice(lineStart + prefixLen);
+        adjustedSel = {
+          start: Math.max(lineStart, taSel.start - prefixLen),
+          end: Math.max(lineStart, taSel.end - prefixLen),
+        };
+      }
+      const { next, active } = setExclusiveMarkdownInline(baseValue, adjustedSel, marker);
       onChange(next);
       setFormat((cur) => ({
         ...cur,
+        style: "p",
         bold: tool === "bold" ? active : false,
         italic: tool === "italic" ? active : false,
       }));
       return;
     }
     if (!editorRef.current || !range) return;
+    const headingBlock = findAncestorTag(editorRef.current, range.commonAncestorContainer, [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+    ]);
+    if (headingBlock) {
+      const p = document.createElement("p");
+      const clean = (headingBlock.textContent ?? "").replace(/^#+\s*/, "");
+      const inlineEl = document.createElement(tag);
+      inlineEl.textContent = clean;
+      p.appendChild(inlineEl);
+      headingBlock.replaceWith(p);
+      editorRef.current.focus();
+      placeCaretStart(inlineEl);
+      setFormat((cur) => ({
+        ...cur,
+        style: "p",
+        bold: tool === "bold",
+        italic: tool === "italic",
+      }));
+      syncFromDom();
+      return;
+    }
     const tags = tag === "strong" ? ["strong", "b"] : ["em", "i"];
     const otherTags = tag === "strong" ? ["em", "i"] : ["strong", "b"];
     const existing = findAncestorTag(editorRef.current, range.commonAncestorContainer, tags);
@@ -987,7 +1023,6 @@ export function MarkdownEditor({
   }
 
   const styleButtonText = format.style === "p" ? "Tt" : `H${format.style}`;
-  const isHeading = format.style !== "p";
 
   return (
     <div className={invalid ? "md-editor is-invalid" : "md-editor"}>
@@ -1034,7 +1069,6 @@ export function MarkdownEditor({
             className={format.bold ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdBold")}
             aria-pressed={format.bold}
-            disabled={isHeading}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyInline("bold", "strong", "**")}
           >
@@ -1048,7 +1082,6 @@ export function MarkdownEditor({
             className={format.italic ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdItalic")}
             aria-pressed={format.italic}
-            disabled={isHeading}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyInline("italic", "em", "*")}
           >
