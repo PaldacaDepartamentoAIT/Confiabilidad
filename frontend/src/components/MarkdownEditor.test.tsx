@@ -248,7 +248,7 @@ test("bold and italic overwrite each other and override headings in rendered mod
   expect(screen.getByTestId("md-output").textContent).toBe("[Hello](https://example.com)");
 });
 
-test("converting bold or italic text to a bullet list produces clean markdown without nested markers", async () => {
+test("converting bold or italic text to a bullet list preserves bold/italic with clean markdown", async () => {
   const user = userEvent.setup();
   render(<Harness initial="asdasdssda" />);
   const editor = screen.getByRole("textbox", { name: "Description" });
@@ -259,11 +259,25 @@ test("converting bold or italic text to a bullet list produces clean markdown wi
 
   selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 10);
   await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(editor.querySelector("em")).toBeNull();
-  expect(screen.getByTestId("md-output").textContent).toBe("- asdasdssda");
-  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
+  expect(editor.querySelector("li em")).toHaveTextContent("asdasdssda");
+  expect(screen.getByTestId("md-output").textContent).toBe("- *asdasdssda*");
+  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Bulleted list" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+});
+
+test("inserting a bullet list without selection places it on the line below existing text", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="adasdsadasda" />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
+
+  const textNode = editor.querySelector("p")!.firstChild!;
+  selectNodeRange(textNode, textNode.textContent!.length, textNode.textContent!.length);
+  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+
+  expect(screen.getByTestId("md-output").textContent).toBe("adasdsadasda\n\n- ");
+  expect(editor.querySelector("p")).toHaveTextContent("adasdsadasda");
+  expect(editor.querySelectorAll("li")).toHaveLength(1);
 });

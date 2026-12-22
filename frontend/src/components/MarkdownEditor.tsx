@@ -867,33 +867,79 @@ export function MarkdownEditor({
           "div",
         ])
       : null;
-    const targetBlock =
-      enclosingBlock ??
-      (range
-        ? findAncestorTag(editorRef.current, range.commonAncestorContainer, [
-            "strong",
-            "b",
-            "em",
-            "i",
-          ])
-        : null);
-    if (targetBlock) {
+
+    // Sin texto seleccionado: si la línea actual tiene texto, insertar la lista en la línea de abajo.
+    if (!text) {
       const ul = document.createElement("ul");
       const li = document.createElement("li");
-      const clean = (targetBlock.textContent ?? "").replace(/^#+\s*/, "");
-      if (clean.trim()) li.textContent = clean;
-      else li.innerHTML = "<br>";
+      li.innerHTML = "<br>";
       ul.appendChild(li);
-      targetBlock.replaceWith(ul);
+
+      if (enclosingBlock) {
+        if (!enclosingBlock.textContent?.trim()) {
+          enclosingBlock.replaceWith(ul);
+        } else {
+          enclosingBlock.after(ul);
+        }
+      } else {
+        editorRef.current.appendChild(ul);
+      }
       editorRef.current.focus();
       placeCaretStart(li);
       setFormat({ style: "p", bold: false, italic: false, list: true });
       syncFromDom();
       return;
     }
-    const inner = text ? escapeText(text) : "<br>";
-    insertHtmlAtRange(editorRef.current, range, `<ul><li>${inner}</li></ul>`, text ? undefined : "li");
-    setFormat({ style: "p", bold: false, italic: false, list: true });
+
+    // Con texto seleccionado: convertir el bloque conservando formato bold/italic/enlace.
+    const inlineParent = range
+      ? findAncestorTag(editorRef.current, range.commonAncestorContainer, [
+          "strong",
+          "b",
+          "em",
+          "i",
+        ])
+      : null;
+    const ul = document.createElement("ul");
+    const li = document.createElement("li");
+
+    if (enclosingBlock) {
+      const isHeadingBlock = ["h1", "h2", "h3", "h4"].includes(
+        enclosingBlock.tagName.toLowerCase(),
+      );
+      if (isHeadingBlock) {
+        const clean = (enclosingBlock.textContent ?? "").replace(/^#+\s*/, "");
+        if (clean.trim()) li.textContent = clean;
+        else li.innerHTML = "<br>";
+      } else {
+        while (enclosingBlock.firstChild) li.appendChild(enclosingBlock.firstChild);
+        stripLeadingHashesInNode(li);
+        if (!li.textContent?.trim()) li.innerHTML = "<br>";
+      }
+      ul.appendChild(li);
+      enclosingBlock.replaceWith(ul);
+    } else if (inlineParent) {
+      inlineParent.replaceWith(ul);
+      li.appendChild(inlineParent);
+      ul.appendChild(li);
+    } else {
+      li.textContent = text;
+      ul.appendChild(li);
+      insertHtmlAtRange(editorRef.current, range, ul.outerHTML);
+      setFormat((cur) => ({ ...cur, style: "p", list: true }));
+      syncFromDom();
+      return;
+    }
+
+    editorRef.current.focus();
+    placeCaretStart((li.querySelector("strong, b, em, i") as HTMLElement | null) ?? li);
+    setFormat((cur) => ({
+      ...cur,
+      style: "p",
+      list: true,
+      bold: Boolean(li.querySelector("strong, b")),
+      italic: Boolean(li.querySelector("em, i")),
+    }));
     syncFromDom();
   }
 

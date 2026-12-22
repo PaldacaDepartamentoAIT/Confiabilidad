@@ -81,10 +81,22 @@ export function markdownToHtml(markdown: string): string {
   return out.join("");
 }
 
+const BLOCK_TAGS = new Set(["h1", "h2", "h3", "h4", "p", "div", "ul"]);
+
 function serializeChildren(node: Node): string {
   let result = "";
   node.childNodes.forEach((child) => {
-    result += serializeNode(child);
+    const chunk = serializeNode(child);
+    if (!chunk) return;
+    if (
+      child.nodeType === Node.ELEMENT_NODE &&
+      BLOCK_TAGS.has((child as HTMLElement).tagName.toLowerCase()) &&
+      result.length > 0 &&
+      !result.endsWith("\n")
+    ) {
+      result += "\n\n";
+    }
+    result += chunk;
   });
   return result;
 }
