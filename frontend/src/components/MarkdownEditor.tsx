@@ -264,22 +264,57 @@ function findAncestorTag(
   return null;
 }
 
-function unwrapElement(el: HTMLElement): void {
-  const parent = el.parentNode;
-  if (!parent) return;
-  const first = el.firstChild;
-  while (el.firstChild) parent.insertBefore(el.firstChild, el);
-  parent.removeChild(el);
-  if (first) {
-    const sel = window.getSelection();
-    if (sel) {
-      const range = document.createRange();
-      range.setStart(first, 0);
-      range.collapse(true);
-      sel.removeAllRanges();
-      sel.addRange(range);
-    }
+function splitInlineElement(
+  el: HTMLElement,
+  targetRange: Range,
+  nextTag: "strong" | "em" | null,
+): HTMLElement | Text {
+  const elTag = el.tagName.toLowerCase();
+  const beforeRange = document.createRange();
+  beforeRange.setStart(el, 0);
+  beforeRange.setEnd(targetRange.startContainer, targetRange.startOffset);
+  const afterRange = document.createRange();
+  afterRange.setStart(targetRange.endContainer, targetRange.endOffset);
+  afterRange.setEnd(el, el.childNodes.length);
+
+  const beforeText = beforeRange.toString();
+  const midText = targetRange.toString();
+  const afterText = afterRange.toString();
+
+  const fragment = document.createDocumentFragment();
+  if (beforeText) {
+    const beforeEl = document.createElement(elTag);
+    beforeEl.textContent = beforeText;
+    fragment.appendChild(beforeEl);
   }
+  const midNode: HTMLElement | Text = nextTag
+    ? (() => {
+        const node = document.createElement(nextTag);
+        node.textContent = midText;
+        return node;
+      })()
+    : document.createTextNode(midText);
+  fragment.appendChild(midNode);
+  if (afterText) {
+    const afterEl = document.createElement(elTag);
+    afterEl.textContent = afterText;
+    fragment.appendChild(afterEl);
+  }
+
+  el.replaceWith(fragment);
+  const sel = window.getSelection();
+  if (sel) {
+    const caretRange = document.createRange();
+    if (midNode.nodeType === Node.TEXT_NODE) {
+      caretRange.setStart(midNode, 0);
+    } else {
+      caretRange.setStart(midNode, 0);
+    }
+    caretRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(caretRange);
+  }
+  return midNode;
 }
 
 function exitListItem(li: HTMLElement): void {
@@ -889,9 +924,9 @@ export function MarkdownEditor({
   function applyInline(tool: "bold" | "italic", tag: "strong" | "em", marker: "**" | "*") {
     setLinkOpen(false);
     const { text, range, taSel } = getSelectedText();
-    if (!text) return showSelectHint(tool);
-    clearHint();
     if (mode === "markdown" && taSel) {
+      if (!text) return showSelectHint(tool);
+      clearHint();
       let baseValue = value;
       let adjustedSel = taSel;
       const lineStart = value.lastIndexOf("\n", Math.max(0, taSel.start - 1)) + 1;
@@ -914,8 +949,12 @@ export function MarkdownEditor({
       }));
       return;
     }
-    if (!editorRef.current || !range) return;
-    const headingBlock = findAncestorTag(editorRef.current, range.commonAncestorContainer, [
+    if (!editorRef.current || !range) return showSelectHint(tool);
+    const expanded = expandRangeToWords(range);
+    const expandedText = expanded.toString();
+    if (!expandedText.trim()) return showSelectHint(tool);
+    clearHint();
+    const headingBlock = findAncestorTag(editorRef.current, expanded.commonAncestorContainer, [
       "h1",
       "h2",
       "h3",
@@ -941,24 +980,22 @@ export function MarkdownEditor({
     }
     const tags = tag === "strong" ? ["strong", "b"] : ["em", "i"];
     const otherTags = tag === "strong" ? ["em", "i"] : ["strong", "b"];
-    const existing = findAncestorTag(editorRef.current, range.commonAncestorContainer, tags);
+    const existing = findAncestorTag(editorRef.current, expanded.commonAncestorContainer, tags);
     if (existing) {
-      unwrapElement(existing);
+      editorRef.current.focus();
+      splitInlineElement(existing, expanded, null);
       setFormat((cur) => ({ ...cur, bold: false, italic: false }));
       syncFromDom();
       return;
     }
     const otherExisting = findAncestorTag(
       editorRef.current,
-      range.commonAncestorContainer,
+      expanded.commonAncestorContainer,
       otherTags,
     );
     if (otherExisting) {
-      const replacement = document.createElement(tag);
-      while (otherExisting.firstChild) replacement.appendChild(otherExisting.firstChild);
-      otherExisting.replaceWith(replacement);
       editorRef.current.focus();
-      placeCaretStart(replacement);
+      splitInlineElement(otherExisting, expanded, tag);
       setFormat((cur) => ({
         ...cur,
         bold: tool === "bold",
@@ -967,8 +1004,6 @@ export function MarkdownEditor({
       syncFromDom();
       return;
     }
-    const expanded = expandRangeToWords(range);
-    const expandedText = expanded.toString();
     insertHtmlAtRange(editorRef.current, expanded, `<${tag}>${escapeText(expandedText)}</${tag}>`);
     setFormat((cur) => ({
       ...cur,

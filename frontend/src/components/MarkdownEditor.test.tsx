@@ -432,3 +432,25 @@ test("expands partial word selections to full words for bold, italic, and link",
   await user.click(screen.getByRole("button", { name: "Confirm" }));
   expect(screen.getByTestId("md-output").textContent).toBe("[planta](https://example.com) norte");
 });
+
+test("toggles or switches only the word under the cursor without selection inside a multi-word bold/italic span", async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
+
+  // Caso real: el usuario escribió toda la frase dentro del mismo <strong>
+  editor.innerHTML = "<p><strong>una uva dulce</strong></p>";
+  fireEvent.input(editor);
+  const textNode = editor.querySelector("strong")!.firstChild!;
+
+  // Cursor colapsado dentro de "uva" (sin subrayar) -> cambia solo "uva" a cursiva
+  selectNodeRange(textNode, 5, 5);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**una** *uva* **dulce**");
+
+  // Cursor colapsado dentro de "uva" (en cursiva) -> vuelve a quitar cursiva solo en "uva"
+  const emText = editor.querySelector("em")!.firstChild!;
+  selectNodeRange(emText, 1, 1);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**una** uva **dulce**");
+});
