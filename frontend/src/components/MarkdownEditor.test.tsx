@@ -397,3 +397,28 @@ test("toggles or switches only the word under the cursor without selection insid
   await user.click(screen.getByRole("button", { name: "Italic" }));
   expect(screen.getByTestId("md-output").textContent).toBe("**una** uva **dulce**");
 });
+
+test("keeps manual list items inside the list when changing text style to heading or normal text", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial={"- uno\n- dos"} />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
+
+  // Seleccionar el primer ítem y cambiarlo a H2: sigue siendo <li> sin crear viñetas vacías extra
+  const firstLiText = editor.querySelectorAll("li")[0].firstChild!;
+  selectNodeRange(firstLiText, 0, 3);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 2" }));
+  expect(editor.querySelectorAll("li")).toHaveLength(2);
+  expect(editor.querySelector("li h2")).toHaveTextContent("uno");
+  expect(screen.getByTestId("md-output").textContent).toBe("- ## uno\n- dos");
+
+  // Volver ese ítem a Texto normal: mantiene la lista y quita el encabezado
+  const headingText = editor.querySelector("li h2")!.firstChild!;
+  selectNodeRange(headingText, 0, 3);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Normal text" }));
+  expect(editor.querySelectorAll("li")).toHaveLength(2);
+  expect(editor.querySelector("li h2")).toBeNull();
+  expect(editor.querySelector("li p")).toBeNull();
+  expect(screen.getByTestId("md-output").textContent).toBe("- uno\n- dos");
+});

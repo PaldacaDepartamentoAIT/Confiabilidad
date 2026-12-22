@@ -296,32 +296,6 @@ function splitInlineElement(
   return midNode;
 }
 
-function exitListItem(li: HTMLElement): void {
-  const list = li.parentElement;
-  if (!list || list.tagName.toLowerCase() !== "ul") return;
-  const p = document.createElement("p");
-  while (li.firstChild) p.appendChild(li.firstChild);
-  if (!p.textContent?.trim()) p.innerHTML = "<br>";
-
-  const items = Array.from(list.children);
-  const idx = items.indexOf(li);
-  if (items.length === 1) {
-    list.replaceWith(p);
-  } else if (idx === 0) {
-    list.before(p);
-    li.remove();
-  } else if (idx === items.length - 1) {
-    list.after(p);
-    li.remove();
-  } else {
-    const afterList = document.createElement("ul");
-    items.slice(idx + 1).forEach((item) => afterList.appendChild(item));
-    li.remove();
-    list.after(p, afterList);
-  }
-  placeCaretStart(p);
-}
-
 function applyLiveMarkdown(root: HTMLDivElement): boolean {
   const sel = window.getSelection();
   if (!sel || !sel.isCollapsed || sel.rangeCount === 0 || !root.contains(sel.anchorNode)) {
@@ -818,26 +792,59 @@ export function MarkdownEditor({
     const root = editorRef.current;
     const tag = style === "p" ? "p" : `h${style}`;
     const range = savedRangeRef.current;
-    const enclosingLi =
-      style !== "p" && range
-        ? findAncestorTag(root, range.startContainer, ["li"])
-        : null;
-    if (enclosingLi) {
-      const clean = (enclosingLi.textContent ?? "").replace(/^#+\s*/, "");
-      exitListItem(enclosingLi);
-      const heading = document.createElement(tag);
-      heading.textContent = clean;
-      if (!clean.trim()) heading.innerHTML = "<br>";
-      const currentBlock = findEnclosingBlock(root, window.getSelection()?.anchorNode ?? root);
-      if (currentBlock) {
-        currentBlock.replaceWith(heading);
-      } else {
-        root.appendChild(heading);
+    const startLi = range ? findAncestorTag(root, range.startContainer, ["li"]) : null;
+    const endLi = range ? findAncestorTag(root, range.endContainer, ["li"]) : null;
+    if (startLi) {
+      const parentList = startLi.parentElement;
+      const items =
+        parentList &&
+        parentList.tagName.toLowerCase() === "ul" &&
+        endLi &&
+        endLi.parentElement === parentList
+          ? (() => {
+              const all = Array.from(parentList.children).filter(
+                (el) => el.tagName.toLowerCase() === "li",
+              ) as HTMLElement[];
+              const s = all.indexOf(startLi);
+              const e = all.indexOf(endLi);
+              return s !== -1 && e !== -1
+                ? all.slice(Math.min(s, e), Math.max(s, e) + 1)
+                : [startLi];
+            })()
+          : [startLi];
+
+      let lastLi: HTMLElement | null = null;
+      for (const li of items) {
+        if (style === "p") {
+          const innerHeading = li.querySelector("h1, h2, h3, h4");
+          if (innerHeading) {
+            while (innerHeading.firstChild) li.insertBefore(innerHeading.firstChild, innerHeading);
+            innerHeading.remove();
+          }
+          stripLeadingHashesInNode(li);
+          if (!li.textContent?.trim()) li.innerHTML = "<br>";
+        } else {
+          const clean = (li.textContent ?? "").replace(/^#+\s*/, "");
+          li.innerHTML = "";
+          const heading = document.createElement(tag);
+          if (clean.trim()) heading.textContent = clean;
+          else heading.innerHTML = "<br>";
+          li.appendChild(heading);
+        }
+        lastLi = li;
       }
-      root.focus();
-      placeCaretStart(heading);
+      if (lastLi) {
+        root.focus();
+        placeCaretStart((lastLi.querySelector("h1, h2, h3, h4") as HTMLElement | null) ?? lastLi);
+      }
       savedRangeRef.current = null;
-      setFormat({ style, bold: false, italic: false, list: false });
+      setFormat((cur) => ({
+        ...cur,
+        style,
+        list: true,
+        bold: style === "p" ? cur.bold : false,
+        italic: style === "p" ? cur.italic : false,
+      }));
       syncFromDom();
       return;
     }
