@@ -58,6 +58,23 @@ function escapeAttr(text: string): string {
   return escapeText(text).replace(/"/g, "&quot;");
 }
 
+function expandRangeToWords(range: Range): Range {
+  const expanded = range.cloneRange();
+  if (expanded.startContainer.nodeType === Node.TEXT_NODE) {
+    const text = expanded.startContainer.textContent ?? "";
+    let start = expanded.startOffset;
+    while (start > 0 && /\S/.test(text[start - 1])) start -= 1;
+    expanded.setStart(expanded.startContainer, start);
+  }
+  if (expanded.endContainer.nodeType === Node.TEXT_NODE) {
+    const text = expanded.endContainer.textContent ?? "";
+    let end = expanded.endOffset;
+    while (end < text.length && /\S/.test(text[end])) end += 1;
+    expanded.setEnd(expanded.endContainer, end);
+  }
+  return expanded;
+}
+
 function insertHtmlAtRange(
   root: HTMLDivElement,
   range: Range | null,
@@ -950,7 +967,9 @@ export function MarkdownEditor({
       syncFromDom();
       return;
     }
-    insertHtmlAtRange(editorRef.current, range, `<${tag}>${escapeText(text)}</${tag}>`);
+    const expanded = expandRangeToWords(range);
+    const expandedText = expanded.toString();
+    insertHtmlAtRange(editorRef.current, expanded, `<${tag}>${escapeText(expandedText)}</${tag}>`);
     setFormat((cur) => ({
       ...cur,
       bold: tool === "bold",
@@ -1074,7 +1093,7 @@ export function MarkdownEditor({
     const { text, range, taSel } = getSelectedText();
     if (!text) return showSelectHint("link");
     clearHint();
-    savedRangeRef.current = range;
+    savedRangeRef.current = range ? expandRangeToWords(range) : null;
     savedTaSelRef.current = taSel;
     setLinkUrl("");
     setLinkError(null);
@@ -1263,7 +1282,7 @@ export function MarkdownEditor({
                       setLinkOpen(false);
                       clearHint();
                       const { range, taSel } = getSelectedText();
-                      savedRangeRef.current = range;
+                      savedRangeRef.current = range ? expandRangeToWords(range) : null;
                       savedTaSelRef.current = taSel;
                       triggerProps.onClick();
                     }}

@@ -406,3 +406,29 @@ test("wraps each word individually for bold and italic markdown output", async (
   div.innerHTML = "<p><em> una   uva </em></p>";
   expect(htmlToMarkdown(div)).toBe("*una*   *uva*");
 });
+
+test("expands partial word selections to full words for bold, italic, and link", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="una uva dulce" />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
+
+  // Subrayar solo "na" dentro de "una" aplica bold a toda la palabra "una"
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 1, 3);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**una** uva dulce");
+
+  // Subrayar "va du" entre dos palabras aplica italic a ambas palabras completas
+  const tailText = editor.querySelector("p")!.lastChild!;
+  selectNodeRange(tailText, 2, 7);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**una** *uva* *dulce*");
+
+  // Subrayar parcialmente dentro de la nueva escena aplica enlace a la palabra completa
+  editor.innerHTML = "<p>planta norte</p>";
+  fireEvent.input(editor);
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 2, 5);
+  await user.click(screen.getByRole("button", { name: "Insert link" }));
+  await user.type(screen.getByPlaceholderText("Paste a link"), "https://example.com");
+  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("[planta](https://example.com) norte");
+});
