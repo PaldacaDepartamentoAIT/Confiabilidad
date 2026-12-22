@@ -45,17 +45,7 @@ export function markdownToHtml(markdown: string): string {
   const flushList = () => {
     if (listItems.length === 0) return;
     out.push(
-      `<ul>${listItems
-        .map((item) => {
-          if (!item) return "<li><br></li>";
-          const hMatch = /^(#{1,4})\s+(.*)$/.exec(item);
-          if (hMatch) {
-            const level = hMatch[1].length;
-            return `<li><h${level}>${renderInline(hMatch[2])}</h${level}></li>`;
-          }
-          return `<li>${renderInline(item)}</li>`;
-        })
-        .join("")}</ul>`,
+      `<ul>${listItems.map((item) => `<li>${item ? renderInline(item) : "<br>"}</li>`).join("")}</ul>`,
     );
     listItems = [];
   };
