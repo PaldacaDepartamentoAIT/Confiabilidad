@@ -41,7 +41,7 @@ function tabFromPath(path: string): CompanyTabId {
 export function CompanyPage(props: CompanyPageProps) {
   const { t } = useTranslation();
   const { path } = useLocation();
-  const { activeId, justCreated, activate, status } = useCompanies();
+  const { activeId, activeName, justCreated, activate, status } = useCompanies();
   const { goLogin, goTerms } = useSessionActions(props);
   const [detail, setDetail] = useState<CompanyDetail | null>(
     () => (justCreated && justCreated.id === activeId ? justCreated : null),
@@ -98,6 +98,8 @@ export function CompanyPage(props: CompanyPageProps) {
   );
 
   const hasDetail = activeId !== null && detail !== null && detail.id === activeId;
+  const displayName = hasDetail ? detail.name : activeName;
+  const isNameLoading = activeId !== null && !displayName && !error;
   const isDetailLoading = activeId !== null && (!hasDetail || loading) && !error;
   const showEmpty = activeId === null && status !== "loading";
 
@@ -110,21 +112,21 @@ export function CompanyPage(props: CompanyPageProps) {
   const showShellWithTabs = activeId !== null || status === "loading";
 
   const heading = showShellWithTabs ? (
-    <div className="company-title-row" aria-busy={isDetailLoading || undefined}>
-      <div className={hasDetail && !isDetailLoading ? "skel-slot is-ready" : "skel-slot is-loading"}>
+    <div className="company-title-row" aria-busy={isNameLoading || undefined}>
+      <div className={displayName ? "skel-slot is-ready" : "skel-slot is-loading"}>
         <span className="company-avatar skel-content" aria-hidden="true">
-          {hasDetail ? initialsFor(detail.name) : ""}
+          {displayName ? initialsFor(displayName) : ""}
         </span>
         <span className="skeleton skel-mask company-skel-avatar" aria-hidden="true" />
       </div>
       <div
         className={
-          hasDetail && !isDetailLoading
+          displayName
             ? "skel-slot company-title-slot is-ready"
             : "skel-slot company-title-slot is-loading"
         }
       >
-        <h1 className="skel-content">{hasDetail ? detail.name : "\u00a0"}</h1>
+        <h1 className="skel-content">{displayName ?? "\u00a0"}</h1>
         <span className="skeleton skel-mask skel-line company-skel-title" aria-hidden="true" />
       </div>
     </div>
@@ -145,7 +147,7 @@ export function CompanyPage(props: CompanyPageProps) {
   return (
     <CompanyShell
       {...props}
-      title={hasDetail ? detail.name : t("companies.detailTitle")}
+      title={displayName ?? t("companies.detailTitle")}
       heading={heading}
       topBar={topBar}
       divided={showShellWithTabs}

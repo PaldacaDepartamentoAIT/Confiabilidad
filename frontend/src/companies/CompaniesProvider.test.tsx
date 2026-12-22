@@ -2,7 +2,10 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import type { ApiClient } from "../api/client";
-import { ACTIVE_COMPANY_STORAGE_KEY } from "./activeCompanyStorage";
+import {
+  ACTIVE_COMPANY_NAME_STORAGE_KEY,
+  ACTIVE_COMPANY_STORAGE_KEY,
+} from "./activeCompanyStorage";
 import { CompaniesProvider, useCompanies } from "./CompaniesProvider";
 
 function makeClient(companies: Array<{ id: number; name: string; role: "owner" }>): ApiClient {
@@ -51,7 +54,9 @@ test("activate only writes when changed and created inserts and activates", asyn
 
   act(() => result.current.activate(1));
   act(() => result.current.activate(1));
-  expect(spy).toHaveBeenCalledTimes(1);
+  expect(spy.mock.calls.filter(([key]) => key === ACTIVE_COMPANY_STORAGE_KEY)).toHaveLength(1);
+  expect(spy.mock.calls.filter(([key]) => key === ACTIVE_COMPANY_NAME_STORAGE_KEY)).toHaveLength(1);
+  expect(result.current.activeName).toBe("Alfa");
 
   act(() =>
     result.current.created({
