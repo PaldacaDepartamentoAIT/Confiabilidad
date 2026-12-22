@@ -48,6 +48,32 @@
   right: 0;
 }
 
+.menu.submenu {
+  left: calc(100% + 4px);
+  top: 0;
+  min-width: 220px;
+  z-index: 61;
+}
+
+.menu.submenu.menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.option-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.submenu-chevron {
+  margin-left: auto;
+  flex: none;
+  color: var(--text2);
+}
+
 .option {
   display: flex;
   align-items: center;

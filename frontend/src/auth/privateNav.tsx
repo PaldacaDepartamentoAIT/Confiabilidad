@@ -3,7 +3,7 @@ import { createContext, useContext, type MouseEvent } from "react";
 
 import type { AuthenticatedUser } from "../api/auth";
 import { IconHouse, IconLogOut, IconUser } from "../icons";
-import type { SidebarItem, SidebarUser } from "../layouts/Sidebar";
+import type { SidebarItem, SidebarUser, SidebarUserOption } from "../layouts/Sidebar";
 import { navigate } from "../routing/router";
 
 export const USER_STORAGE_KEY = "confiabilidad.user";
@@ -92,6 +92,7 @@ export function privateSidebarUser(
   user: AuthenticatedUser | null | undefined,
   t: TFunction,
   onLogout: () => void,
+  extraMenu: readonly SidebarUserOption[] = [],
 ): SidebarUser | undefined {
   if (!user) return undefined;
   const parts = (user.name || user.email || "U").trim().split(/\s+/);
@@ -101,6 +102,9 @@ export function privateSidebarUser(
   return {
     name: user.name || user.email,
     initials,
-    menu: [{ id: "logout", label: t("auth.logout"), icon: <IconLogOut />, onSelect: onLogout }],
+    menu: [
+      ...extraMenu,
+      { id: "logout", label: t("auth.logout"), icon: <IconLogOut />, onSelect: onLogout },
+    ],
   };
 }

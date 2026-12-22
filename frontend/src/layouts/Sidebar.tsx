@@ -30,9 +30,12 @@ export type SidebarItem = {
 
 export type SidebarUserOption = {
   id: string;
-  label: string;
+  label: ReactNode;
   icon?: ReactNode;
+  disabled?: boolean;
+  selected?: boolean;
   onSelect: () => void;
+  submenu?: readonly SidebarUserOption[];
 };
 
 export type SidebarUser = {
@@ -192,10 +195,23 @@ export function Sidebar({
                 value: item.id,
                 label: item.label,
                 icon: item.icon,
+                disabled: item.disabled,
+                selected: item.selected,
+                submenu: item.submenu?.map((sub) => ({
+                  value: sub.id,
+                  label: sub.label,
+                  icon: sub.icon,
+                  disabled: sub.disabled,
+                  selected: sub.selected,
+                })),
               }))}
-              onSelect={(selectedId) =>
-                user.menu?.find((item) => item.id === selectedId)?.onSelect()
-              }
+              onSelect={(selectedId) => {
+                for (const item of user.menu ?? []) {
+                  if (item.id === selectedId) return item.onSelect();
+                  const sub = item.submenu?.find((s) => s.id === selectedId);
+                  if (sub) return sub.onSelect();
+                }
+              }}
               renderTrigger={(props) => (
                 <button
                   {...props}

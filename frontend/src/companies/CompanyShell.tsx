@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { logout, type SessionInfo } from "../api/auth";
 import type { ApiClient, TermsStatus } from "../api/client";
 import { privateSidebarUser, usePrivateNavItems, usePrivateUser } from "../auth/privateNav";
+import { useOrganizationsMenuOption } from "./OrganizationsUserMenu";
 import { tokenStorage as defaultTokenStorage, type TokenStorage } from "../auth/tokenStorage";
 import type { LanguageStorage } from "../i18n/language";
 import { AppLayout } from "../layouts/AppLayout";
@@ -64,6 +65,7 @@ export function CompanyShell(
   },
 ) {
   const { t } = useTranslation();
+  const orgMenuOption = useOrganizationsMenuOption();
   const { user, collapsed, setCollapsed } = usePrivateUser();
   const { goTerms, handleLogout } = useSessionActions(props);
 
@@ -74,7 +76,9 @@ export function CompanyShell(
   return (
     <AppLayout
       items={usePrivateNavItems(t)}
-      user={privateSidebarUser(props.session?.user ?? user, t, () => void handleLogout())}
+      user={privateSidebarUser(props.session?.user ?? user, t, () => void handleLogout(), [
+        orgMenuOption,
+      ])}
       storage={props.storage}
       collapsed={collapsed}
       onCollapsedChange={setCollapsed}

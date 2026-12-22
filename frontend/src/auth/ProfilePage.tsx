@@ -41,6 +41,7 @@ import { translateCode, translateFieldErrors } from "../registration/serverError
 import { useCountdown } from "../registration/useCountdown";
 import { navigate } from "../routing/router";
 import { required } from "../showcase/validators";
+import { useOrganizationsMenuOption } from "../companies/OrganizationsUserMenu";
 import { privateSidebarUser, usePrivateNavItems, usePrivateUser } from "./privateNav";
 import type { TokenStorage } from "./tokenStorage";
 import "./ProfilePage.css";
@@ -210,6 +211,7 @@ export function ProfilePage({
     navigate("/login");
   }
 
+  const orgMenuOption = useOrganizationsMenuOption();
   const countries = useMemo(
     () => countryOptions(countryCodes, i18n.language),
     [countryCodes, i18n.language],
@@ -219,7 +221,9 @@ export function ProfilePage({
     <AppLayout
       items={usePrivateNavItems(t)}
       activeId="profile"
-      user={privateSidebarUser(profile ?? session?.user ?? ctxUser, t, () => void handleLogout())}
+      user={privateSidebarUser(profile ?? session?.user ?? ctxUser, t, () => void handleLogout(), [
+        orgMenuOption,
+      ])}
       storage={storage}
       collapsed={collapsed}
       onCollapsedChange={setCollapsed}

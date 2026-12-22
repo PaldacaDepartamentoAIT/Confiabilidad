@@ -22,6 +22,7 @@ import { IconLogOut } from "../icons";
 import { AppLayout } from "../layouts/AppLayout";
 import { translateCode } from "../registration/serverErrors";
 import { navigate } from "../routing/router";
+import { useOrganizationsMenuOption } from "../companies/OrganizationsUserMenu";
 import { privateSidebarUser, usePrivateNavItems, usePrivateUser } from "./privateNav";
 import type { TokenStorage } from "./tokenStorage";
 
@@ -203,13 +204,14 @@ export function HomePage({
     },
   }));
 
+  const orgMenuOption = useOrganizationsMenuOption();
   const sessionsPending = !sessionsLoaded && !errorKey;
 
   return (
     <AppLayout
       items={usePrivateNavItems(t)}
       activeId="home"
-      user={privateSidebarUser(user ?? ctxUser, t, () => void handleLogout())}
+      user={privateSidebarUser(user ?? ctxUser, t, () => void handleLogout(), [orgMenuOption])}
       storage={storage}
       collapsed={collapsed}
       onCollapsedChange={setCollapsed}

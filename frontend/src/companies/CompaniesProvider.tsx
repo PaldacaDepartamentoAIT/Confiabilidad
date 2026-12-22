@@ -49,7 +49,7 @@ export function CompaniesProvider({
     setStatus("loading");
     const result = await listCompanies(client);
     if (result.kind === "ok") {
-      const nextCompanies = result.data.companies;
+      const nextCompanies = Array.isArray(result.data?.companies) ? result.data.companies : [];
       setCompanies(nextCompanies);
       setActiveId((current) => {
         const candidate = current ?? readActiveCompanyId();
