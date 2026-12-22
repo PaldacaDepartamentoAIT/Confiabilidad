@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ParseKeys } from "i18next";
 import Markdown from "react-markdown";
 import { useTranslation } from "react-i18next";
@@ -49,6 +49,28 @@ export function CompanyPage(props: CompanyPageProps) {
   const activeTab = tabFromPath(path);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ParseKeys | null>(null);
+  const [shownId, setShownId] = useState<number | null>(activeId);
+  const [switchPhase, setSwitchPhase] = useState<"idle" | "out" | "in">("idle");
+  const lastDetailRef = useRef<CompanyDetail | null>(null);
+
+  useEffect(() => {
+    if (activeId === shownId) return;
+    if (
+      activeId === null ||
+      shownId === null ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setShownId(activeId);
+      setSwitchPhase("idle");
+      return;
+    }
+    setSwitchPhase("out");
+    const timer = window.setTimeout(() => {
+      setShownId(activeId);
+      setSwitchPhase("in");
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [activeId, shownId]);
 
   useEffect(() => {
     if (activeId === null) {
@@ -97,11 +119,35 @@ export function CompanyPage(props: CompanyPageProps) {
     [t],
   );
 
-  const hasDetail = activeId !== null && detail !== null && detail.id === activeId;
-  const displayName = hasDetail ? detail.name : activeName;
-  const isNameLoading = activeId !== null && !displayName && !error;
-  const isDetailLoading = activeId !== null && (!hasDetail || loading) && !error;
+  const freshDetail = shownId !== null && detail !== null && detail.id === shownId ? detail : null;
+  const activeDetail =
+    switchPhase === "out" ? lastDetailRef.current : freshDetail;
+  if (switchPhase !== "out" && freshDetail) {
+    lastDetailRef.current = freshDetail;
+  }
+  const hasDetail = activeDetail !== null;
+  const shownCompanyName =
+    shownId === null
+      ? null
+      : switchPhase === "out"
+        ? (activeDetail?.name ?? null)
+        : shownId === activeId
+          ? activeName
+          : null;
+  const displayName = activeDetail?.name ?? shownCompanyName;
+  const isNameLoading = shownId !== null && !displayName && !error;
+  const isDetailLoading =
+    switchPhase !== "out" &&
+    shownId !== null &&
+    (!hasDetail || (shownId === activeId && loading)) &&
+    !error;
   const showEmpty = activeId === null && status !== "loading";
+  const phaseClass =
+    switchPhase === "out"
+      ? "company-switch is-out"
+      : switchPhase === "in"
+        ? "company-switch is-in"
+        : "company-switch";
 
   useEffect(() => {
     if (activeId !== null && path === "/company") {
@@ -112,7 +158,7 @@ export function CompanyPage(props: CompanyPageProps) {
   const showShellWithTabs = activeId !== null || status === "loading";
 
   const heading = showShellWithTabs ? (
-    <div className="company-title-row" aria-busy={isNameLoading || undefined}>
+    <div className={`company-title-row ${phaseClass}`} aria-busy={isNameLoading || undefined}>
       <div className={displayName ? "skel-slot is-ready" : "skel-slot is-loading"}>
         <span className="company-avatar skel-content" aria-hidden="true">
           {displayName ? initialsFor(displayName) : ""}
@@ -164,7 +210,7 @@ export function CompanyPage(props: CompanyPageProps) {
           </Button>
         </div>
       ) : (
-        <div className="company-content">
+        <div className={`company-content ${phaseClass}`}>
           <section
             role="tabpanel"
             id={tabPanelId(TAB_PREFIX, "description")}
@@ -179,7 +225,7 @@ export function CompanyPage(props: CompanyPageProps) {
             >
               <div className="skel-content">
                 {hasDetail ? (
-                  detail.description ? (
+                  activeDetail.description ? (
                     <div className="company-markdown">
                       <Markdown
                         components={{
@@ -193,7 +239,7 @@ export function CompanyPage(props: CompanyPageProps) {
                             ),
                         }}
                       >
-                        {detail.description}
+                        {activeDetail.description}
                       </Markdown>
                     </div>
                   ) : (
@@ -229,7 +275,7 @@ export function CompanyPage(props: CompanyPageProps) {
               aria-busy={isDetailLoading || undefined}
             >
               <div className="skel-content">
-                {hasDetail ? <CompanyMembersTab members={detail.members} /> : null}
+                {hasDetail ? <CompanyMembersTab members={activeDetail.members} /> : null}
               </div>
               <div className="skel-mask skel-rows" aria-hidden="true">
                 <span className="skeleton skel-row" />

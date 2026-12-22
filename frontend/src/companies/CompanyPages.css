@@ -68,6 +68,20 @@
   opacity: 0;
 }
 
+.company-switch {
+  transition: opacity 0.2s ease-out;
+}
+
+.company-switch.is-out {
+  opacity: 0;
+  transition: opacity 0.15s ease-in;
+}
+
+.company-switch.is-in {
+  opacity: 1;
+  transition: opacity 0.2s ease-out;
+}
+
 .company-title-slot {
   flex: 1;
   max-width: 320px;
