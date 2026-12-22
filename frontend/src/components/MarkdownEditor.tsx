@@ -7,7 +7,7 @@ import {
   type ClipboardEvent,
   type KeyboardEvent,
 } from "react";
-import { Bold, Check, ChevronDown, Copy, Italic, Link2, List } from "lucide-react";
+import { Bold, Check, ChevronDown, Copy, Italic, Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Menu } from "./menu/Menu";
@@ -120,27 +120,6 @@ function replaceTextareaSelection(
 ): string {
   const selected = current.slice(sel.start, sel.end);
   return current.slice(0, sel.start) + transform(selected) + current.slice(sel.end);
-}
-
-function toggleBulletLine(current: string, pos: number): { next: string; caret: number } {
-  const lineStart = current.lastIndexOf("\n", Math.max(0, pos - 1)) + 1;
-  const nextNewline = current.indexOf("\n", pos);
-  const lineEnd = nextNewline === -1 ? current.length : nextNewline;
-  const line = current.slice(lineStart, lineEnd);
-  const match = /^[-*](?:\s+|$)/.exec(line);
-  if (match) {
-    const stripped = line.slice(match[0].length);
-    return {
-      next: current.slice(0, lineStart) + stripped + current.slice(lineEnd),
-      caret: Math.max(lineStart, pos - match[0].length),
-    };
-  }
-  const stripped = line.replace(/^#+\s*/, "");
-  const nextLine = `- ${stripped}`;
-  return {
-    next: current.slice(0, lineStart) + nextLine + current.slice(lineEnd),
-    caret: lineStart + nextLine.length,
-  };
 }
 
 function findMarkerBounds(
@@ -1013,113 +992,6 @@ export function MarkdownEditor({
     syncFromDom();
   }
 
-  function applyList() {
-    clearHint();
-    setLinkOpen(false);
-    if (mode === "markdown" && textareaRef.current) {
-      const pos = textareaRef.current.selectionStart ?? value.length;
-      const { next, caret } = toggleBulletLine(value, pos);
-      pendingCaretRef.current = caret;
-      onChange(next);
-      return;
-    }
-    if (!editorRef.current) return;
-    const { text, range } = getSelectedText();
-    const existingLi = range
-      ? findAncestorTag(editorRef.current, range.commonAncestorContainer, ["li"])
-      : null;
-    if (existingLi) {
-      exitListItem(existingLi);
-      setFormat((cur) => ({ ...cur, list: false }));
-      syncFromDom();
-      return;
-    }
-    const enclosingBlock = range
-      ? findAncestorTag(editorRef.current, range.commonAncestorContainer, [
-          "h1",
-          "h2",
-          "h3",
-          "h4",
-          "p",
-          "div",
-        ])
-      : null;
-
-    // Sin texto seleccionado: si la línea actual tiene texto, insertar la lista en la línea de abajo.
-    if (!text) {
-      const ul = document.createElement("ul");
-      const li = document.createElement("li");
-      li.innerHTML = "<br>";
-      ul.appendChild(li);
-
-      if (enclosingBlock) {
-        if (!enclosingBlock.textContent?.trim()) {
-          enclosingBlock.replaceWith(ul);
-        } else {
-          enclosingBlock.after(ul);
-        }
-      } else {
-        editorRef.current.appendChild(ul);
-      }
-      editorRef.current.focus();
-      placeCaretStart(li);
-      setFormat({ style: "p", bold: false, italic: false, list: true });
-      syncFromDom();
-      return;
-    }
-
-    // Con texto seleccionado: convertir el bloque conservando formato bold/italic/enlace.
-    const inlineParent = range
-      ? findAncestorTag(editorRef.current, range.commonAncestorContainer, [
-          "strong",
-          "b",
-          "em",
-          "i",
-        ])
-      : null;
-    const ul = document.createElement("ul");
-    const li = document.createElement("li");
-
-    if (enclosingBlock) {
-      const isHeadingBlock = ["h1", "h2", "h3", "h4"].includes(
-        enclosingBlock.tagName.toLowerCase(),
-      );
-      if (isHeadingBlock) {
-        const clean = (enclosingBlock.textContent ?? "").replace(/^#+\s*/, "");
-        if (clean.trim()) li.textContent = clean;
-        else li.innerHTML = "<br>";
-      } else {
-        while (enclosingBlock.firstChild) li.appendChild(enclosingBlock.firstChild);
-        stripLeadingHashesInNode(li);
-        if (!li.textContent?.trim()) li.innerHTML = "<br>";
-      }
-      ul.appendChild(li);
-      enclosingBlock.replaceWith(ul);
-    } else if (inlineParent) {
-      inlineParent.replaceWith(ul);
-      li.appendChild(inlineParent);
-      ul.appendChild(li);
-    } else {
-      li.textContent = text;
-      ul.appendChild(li);
-      insertHtmlAtRange(editorRef.current, range, ul.outerHTML);
-      setFormat((cur) => ({ ...cur, style: "p", list: true }));
-      syncFromDom();
-      return;
-    }
-
-    editorRef.current.focus();
-    placeCaretStart((li.querySelector("strong, b, em, i") as HTMLElement | null) ?? li);
-    setFormat((cur) => ({
-      ...cur,
-      style: "p",
-      list: true,
-      bold: Boolean(li.querySelector("strong, b")),
-      italic: Boolean(li.querySelector("em, i")),
-    }));
-    syncFromDom();
-  }
-
   function handleLinkButtonClick() {
     if (linkOpen) {
       setLinkOpen(false);
@@ -1356,18 +1228,6 @@ export function MarkdownEditor({
               </button>
             </div>
             <span className="md-tool-sep" aria-hidden="true" />
-            <div className="md-tool-wrap">
-              <button
-                type="button"
-                className={format.list ? "md-tool-btn is-active" : "md-tool-btn"}
-                aria-label={t("companies.mdList")}
-                aria-pressed={format.list}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={applyList}
-              >
-                <List aria-hidden="true" />
-              </button>
-            </div>
             <div className="md-tool-wrap" ref={linkWrapRef}>
               {renderHint("link")}
               {linkOpen ? (

@@ -143,16 +143,6 @@ test("validates and inserts links via the popover above the link button", async 
   expect(screen.getByTestId("md-output").textContent).toBe("[Hello](https://example.com) world");
 });
 
-test("bullet list button inserts only the bullet without label text", async () => {
-  const user = userEvent.setup();
-  render(<Harness />);
-
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(screen.getAllByRole("listitem")).toHaveLength(1);
-  expect(screen.getByTestId("md-output").textContent).not.toContain("Bulleted list");
-  expect(screen.getByTestId("md-output").textContent).toBe("- ");
-});
-
 test("sanitizes raw HTML and unsafe links when converting markdown to HTML", () => {
   const html = markdownToHtml("<script>alert(1)</script> [bad](javascript:alert(1))");
   expect(html).not.toContain("<script>");
@@ -183,9 +173,9 @@ test("preserves empty heading prefix and trailing space across R and M mode togg
   expect(screen.getByTestId("md-output").textContent).toBe("# ");
 });
 
-test("clears bold, italic, and bullet list state when toggled off in rendered mode", async () => {
+test("clears bold and italic state when toggled off in rendered mode", async () => {
   const user = userEvent.setup();
-  render(<Harness initial={"**Hello** *world*\n\n- item"} />);
+  render(<Harness initial="**Hello** *world*" />);
   const editor = screen.getByRole("textbox", { name: "Description" });
 
   selectNodeRange(editor.querySelector("strong")!.firstChild!, 0, 5);
@@ -195,11 +185,7 @@ test("clears bold, italic, and bullet list state when toggled off in rendered mo
   selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 5);
   await user.click(screen.getByRole("button", { name: "Italic" }));
   expect(editor.querySelector("em")).toBeNull();
-
-  selectNodeRange(editor.querySelector("li")!.firstChild!, 0, 4);
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(editor.querySelector("ul")).toBeNull();
-  expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n\nitem");
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello world");
 });
 
 test("renders markdown syntax live as text is modified in rendered mode", () => {
@@ -248,40 +234,6 @@ test("bold and italic overwrite each other and override headings in rendered mod
   expect(screen.getByTestId("md-output").textContent).toBe("[Hello](https://example.com)");
 });
 
-test("converting bold or italic text to a bullet list preserves bold/italic with clean markdown", async () => {
-  const user = userEvent.setup();
-  render(<Harness initial="asdasdssda" />);
-  const editor = screen.getByRole("textbox", { name: "Description" });
-
-  selectNodeRange(editor.querySelector("p")!.firstChild!, 0, 10);
-  await user.click(screen.getByRole("button", { name: "Italic" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("*asdasdssda*");
-
-  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 10);
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(editor.querySelector("li em")).toHaveTextContent("asdasdssda");
-  expect(screen.getByTestId("md-output").textContent).toBe("- *asdasdssda*");
-  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Bulleted list" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-});
-
-test("inserting a bullet list without selection places it on the line below existing text", async () => {
-  const user = userEvent.setup();
-  render(<Harness initial="adasdsadasda" />);
-  const editor = screen.getByRole("textbox", { name: "Description" });
-
-  const textNode = editor.querySelector("p")!.firstChild!;
-  selectNodeRange(textNode, textNode.textContent!.length, textNode.textContent!.length);
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-
-  expect(screen.getByTestId("md-output").textContent).toBe("adasdsadasda\n\n- ");
-  expect(editor.querySelector("p")).toHaveTextContent("adasdsadasda");
-  expect(editor.querySelectorAll("li")).toHaveLength(1);
-});
-
 test("supports Ctrl+Z and Ctrl+Y history for words added, words deleted, and formatting changes", async () => {
   const user = userEvent.setup();
   render(<Harness />);
@@ -325,7 +277,7 @@ test("supports Ctrl+Z and Ctrl+Y history for words added, words deleted, and for
   expect(screen.getByTestId("md-output").textContent).toBe("## hola mundo");
 });
 
-test("tracks initial empty state and bold, italic, link, and list states without clearing redo stack on undo", async () => {
+test("tracks initial empty state and bold, italic, and link states without clearing redo stack on undo", async () => {
   const user = userEvent.setup();
   render(<Harness />);
   const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
@@ -343,21 +295,14 @@ test("tracks initial empty state and bold, italic, link, and list states without
   await user.click(screen.getByRole("button", { name: "Italic" }));
   expect(screen.getByTestId("md-output").textContent).toBe("*hola*");
 
-  // List
-  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 4);
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
-
   // Link
   selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 4);
   await user.click(screen.getByRole("button", { name: "Insert link" }));
   await user.type(screen.getByPlaceholderText("Paste a link"), "https://example.com");
   await user.click(screen.getByRole("button", { name: "Confirm" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("- [hola](https://example.com)");
+  expect(screen.getByTestId("md-output").textContent).toBe("[hola](https://example.com)");
 
   // Ctrl+Z hasta el estado cero (vacío) pasando por cada formato
-  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
-  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
   fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
   expect(screen.getByTestId("md-output").textContent).toBe("*hola*");
   fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
@@ -375,18 +320,16 @@ test("tracks initial empty state and bold, italic, link, and list states without
   fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
   expect(screen.getByTestId("md-output").textContent).toBe("*hola*");
   fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
-  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
-  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
-  expect(screen.getByTestId("md-output").textContent).toBe("- [hola](https://example.com)");
+  expect(screen.getByTestId("md-output").textContent).toBe("[hola](https://example.com)");
 
   // Volver atrás y modificar sí borra el historial hacia adelante
   fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
-  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
+  expect(screen.getByTestId("md-output").textContent).toBe("*hola*");
   selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 4);
   await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("- **hola**");
+  expect(screen.getByTestId("md-output").textContent).toBe("**hola**");
   fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
-  expect(screen.getByTestId("md-output").textContent).toBe("- **hola**");
+  expect(screen.getByTestId("md-output").textContent).toBe("**hola**");
 });
 
 test("wraps each word individually for bold and italic markdown output", async () => {
