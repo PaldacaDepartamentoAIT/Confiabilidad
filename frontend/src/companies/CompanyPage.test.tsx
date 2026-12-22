@@ -4,7 +4,10 @@ import { I18nextProvider } from "react-i18next";
 
 import type { ApiClient } from "../api/client";
 import { createI18n } from "../i18n";
-import { ACTIVE_COMPANY_STORAGE_KEY } from "./activeCompanyStorage";
+import {
+  ACTIVE_COMPANY_NAME_STORAGE_KEY,
+  ACTIVE_COMPANY_STORAGE_KEY,
+} from "./activeCompanyStorage";
 import { CompaniesProvider } from "./CompaniesProvider";
 import { CompanyPage } from "./CompanyPage";
 
@@ -75,7 +78,7 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   expect(title).toBeInTheDocument();
   expect(window.location.pathname).toBe("/company/description");
   expect(screen.queryByRole("heading", { level: 2, name: "Planta Norte" })).not.toBeInTheDocument();
-  expect(title.parentElement).toHaveTextContent("PN");
+  expect(title.closest(".company-title-row")).toHaveTextContent("PN");
 
   expect(screen.getByRole("heading", { level: 1, name: "Resumen" })).toBeInTheDocument();
   expect(screen.getByText("importante").tagName).toBe("STRONG");
@@ -143,4 +146,5 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   renderCompany(client404);
   await waitFor(() => expect(screen.getByText("No active organization")).toBeInTheDocument());
   expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBeNull();
+  expect(window.localStorage.getItem(ACTIVE_COMPANY_NAME_STORAGE_KEY)).toBeNull();
 });

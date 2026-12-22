@@ -65,12 +65,12 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test` pasa: barra con 4 niveles de título (`H1`–`H4`), negrita, cursiva, lista y vínculo; botón `M` pasa a modo Markdown (`.md` plano) y botón `R` vuelve a modo Renderizado (renderiza en vivo); pegar `.md` funciona en ambos modos; validación ≤ 5 000 y chequeo axe; al crear con Markdown, `/company` lo renderiza.
   Excepción: el editor reutilizable (componente, códec, estilos, tests) y su conexión en `CreateCompanyPage` forman un único bloque verificable en navegador.
 
-- [ ] T-013 Submenú opcional en el componente `Menu`
+- [x] T-013 Submenú opcional en el componente `Menu`
   RF: RF-001 | Depende de: — | Archivos: 3
   Archivos previstos: `frontend/src/components/menu/Menu.tsx`, `frontend/src/components/menu/Menu.css`, `frontend/src/components/menu/Menu.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa los tests de submenú (flecha derecha abre, izquierda cierra, Escape cierra todo, `aria-haspopup`/`aria-expanded`) y sigue en verde la suite previa de `Menu` (idioma, usuario) incluido axe.
 
-- [ ] T-014 «Manage organization» en el menú de usuario con lista, activación y acciones
+- [x] T-014 «Manage organization» en el menú de usuario con lista, activación y acciones
   RF: RF-001, RF-002, RF-003, RF-004, RF-006, RF-007 | Depende de: T-008, T-013 | Archivos: 4
   Archivos previstos: `frontend/src/companies/OrganizationsUserMenu.tsx`, `frontend/src/auth/privateNav.tsx`, `frontend/src/layouts/Sidebar.tsx`, `frontend/src/companies/OrganizationsUserMenu.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: submenú con las organizaciones y la activa destacada, «View active organization» oculta sin activa, estado vacío con «Create organization», seleccionar una organización navega a `/company` y la activa si es distinta, y las acciones navegan a `/companies/new` y `/company`; chequeo axe.
