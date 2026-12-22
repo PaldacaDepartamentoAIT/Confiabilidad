@@ -224,6 +224,7 @@ export const ptBR: Messages = {
     createOrganization: "Criar organização",
     activeBadge: "Ativa",
     createTitle: "Criar organização",
+    createSectionTitle: "Informações da organização",
     createSubtitle: "Configure uma organização para trabalhar com sua equipe.",
     nameLabel: "Nome da organização",
     nameRequired: "Informe o nome da organização.",

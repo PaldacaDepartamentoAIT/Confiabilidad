@@ -96,8 +96,7 @@ export function CreateCompanyPage(props: CompanyPageProps) {
 
   return (
     <CompanyShell {...props} title={t("companies.createTitle")}>
-      <Block title={t("companies.createTitle")}>
-        <p className="company-empty-text">{t("companies.createSubtitle")}</p>
+      <Block title={t("companies.createSectionTitle")}>
         <form className="company-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
           <TextField
             label={t("companies.nameLabel")}

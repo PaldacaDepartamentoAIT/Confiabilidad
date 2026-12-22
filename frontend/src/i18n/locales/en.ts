@@ -219,6 +219,7 @@ export const en = {
     createOrganization: "Create organization",
     activeBadge: "Active",
     createTitle: "Create organization",
+    createSectionTitle: "Organization information",
     createSubtitle: "Set up an organization to collaborate with your team.",
     nameLabel: "Organization name",
     nameRequired: "Enter an organization name.",

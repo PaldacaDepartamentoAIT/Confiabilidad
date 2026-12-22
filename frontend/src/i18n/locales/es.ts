@@ -227,6 +227,7 @@ export const es: Messages = {
     createOrganization: "Crear organización",
     activeBadge: "Activa",
     createTitle: "Crear organización",
+    createSectionTitle: "Información de la organización",
     createSubtitle: "Configura una organización para trabajar con tu equipo.",
     nameLabel: "Nombre de la organización",
     nameRequired: "Introduce el nombre de la organización.",
