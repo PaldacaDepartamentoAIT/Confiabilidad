@@ -24,27 +24,44 @@ function Harness({ initial = "" }: { initial?: string }) {
   );
 }
 
-test("switches between rendered mode (M) and raw markdown mode (R) preserving bullets", async () => {
+function selectNodeRange(node: Node, start: number, end: number) {
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  const sel = window.getSelection()!;
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+test("switches between rendered mode (M) and read-only markdown mode (R) preserving bullets", async () => {
   const user = userEvent.setup();
-  render(<Harness initial={"# Planta\n\nTexto **clave**"} />);
+  render(<Harness initial={"# Planta\n\nTexto **clave**\n\n- Bomba A\n- "} />);
 
   expect(screen.getByRole("heading", { level: 1, name: "Planta" })).toBeVisible();
   await user.click(screen.getByRole("button", { name: "View Markdown code" }));
 
   const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
   expect(textarea.tagName).toBe("TEXTAREA");
+  expect(textarea).toHaveAttribute("readonly");
   expect(textarea.value).toContain("# Planta");
   expect(textarea.value).toContain("**clave**");
+  expect(textarea.value).toContain("- Bomba A");
+  expect(textarea.value).toContain("- ");
 
-  await user.type(textarea, "\n- Bomba A\n- ");
+  // En modo Markdown (solo lectura), los botones de formato están deshabilitados y no se puede escribir
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Italic" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Bulleted list" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Insert link" })).toBeDisabled();
+
+  const before = textarea.value;
+  await user.type(textarea, "extra");
+  expect(textarea.value).toBe(before);
+
   await user.click(screen.getByRole("button", { name: "View rendered text" }));
   expect(screen.getByText("Bomba A").tagName).toBe("LI");
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
-
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
-  const roundTrip = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  expect(roundTrip.value).toContain("- Bomba A");
-  expect(roundTrip.value).toContain("- ");
 });
 
 test("requires selection for bold, italic, and link with bubble hint, but not for text style", async () => {
@@ -68,58 +85,41 @@ test("requires selection for bold, italic, and link with bubble hint, but not fo
 test("updates line style without selection, strips prior '#', carries heading on Enter, and updates active buttons", async () => {
   const user = userEvent.setup();
   render(<Harness initial="Hello world" />);
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
-  const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  const editor = screen.getByRole("textbox", { name: "Description" });
 
-  // Cursor colapsado en la línea (sin selección) cambia toda la línea y actualiza el botón a H2
-  textarea.setSelectionRange(2, 2);
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 2, 2);
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
   await user.click(screen.getByRole("option", { name: "Heading 2" }));
   expect(screen.getByTestId("md-output").textContent).toBe("## Hello world");
   expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H2");
 
-  // Seleccionar solo una palabra dentro de "## Hello world" borra los '#' previos antes de aplicar H3
-  const headingTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  headingTa.setSelectionRange(3, 8);
+  // Cambiar a H3 reemplaza el encabezado sin duplicar '#'
+  selectNodeRange(editor.querySelector("h2")!.firstChild!, 1, 5);
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
   await user.click(screen.getByRole("option", { name: "Heading 3" }));
   expect(screen.getByTestId("md-output").textContent).toBe("### Hello world");
   expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H3");
 
-  // Salto de línea en un título mantiene el tipo de texto en la siguiente línea
-  const h3Ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  h3Ta.focus();
-  h3Ta.setSelectionRange(h3Ta.value.length, h3Ta.value.length);
-  await user.keyboard("{Enter}");
-  expect(screen.getByTestId("md-output").textContent).toBe("### Hello world\n### ");
+  // Salto de línea dentro de un título conserva el mismo tipo en la nueva línea
+  const h3Text = editor.querySelector("h3")!.firstChild!;
+  selectNodeRange(h3Text, h3Text.textContent!.length, h3Text.textContent!.length);
+  fireEvent.keyDown(editor, { key: "Enter" });
+  expect(editor.querySelectorAll("h3")).toHaveLength(2);
 
-  // Volver a texto normal solo borra las '#' de la línea actual y regresa el botón a Tt
-  const line2Ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  line2Ta.setSelectionRange(0, 0);
+  // Volver a texto normal limpia el encabezado y regresa el botón a Tt
+  selectNodeRange(editor.querySelector("h3")!.firstChild!, 0, 0);
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
   await user.click(screen.getByRole("option", { name: "Normal text" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n### ");
   expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("Tt");
-
-  // Indicador activo de negrita y cursiva según posición del cursor
-  const boldTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  boldTa.setSelectionRange(0, 5);
-  await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("**Hello** world\n### ");
-  const afterBold = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  afterBold.setSelectionRange(3, 3);
-  fireEvent.select(afterBold);
-  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n\n### ");
 });
 
 test("validates and inserts links via the popover above the link button", async () => {
   const user = userEvent.setup();
   render(<Harness initial="Hello world" />);
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
-  const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  const editor = screen.getByRole("textbox", { name: "Description" });
 
-  textarea.setSelectionRange(0, 5);
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 0, 5);
   await user.click(screen.getByRole("button", { name: "Insert link" }));
   const linkInput = screen.getByPlaceholderText("Paste a link");
   await user.type(linkInput, "javascript:alert(1)");
@@ -172,27 +172,22 @@ test("preserves empty heading prefix and trailing space across R and M mode togg
   expect(screen.getByTestId("md-output").textContent).toBe("# ");
 });
 
-test("clears bold, italic, and bullet list state when toggled off", async () => {
+test("clears bold, italic, and bullet list state when toggled off in rendered mode", async () => {
   const user = userEvent.setup();
-  render(<Harness initial={"**Hello** *world*\n- item"} />);
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+  render(<Harness initial={"**Hello** *world*\n\n- item"} />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
 
-  const ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  // Seleccionar dentro de **Hello** limpia los **
-  ta.setSelectionRange(2, 7);
+  selectNodeRange(editor.querySelector("strong")!.firstChild!, 0, 5);
   await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("Hello *world*\n\n- item");
+  expect(editor.querySelector("strong")).toBeNull();
 
-  // Seleccionar dentro de *world* limpia los *
-  const ta2 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  ta2.setSelectionRange(7, 12);
+  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 5);
   await user.click(screen.getByRole("button", { name: "Italic" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n\n- item");
+  expect(editor.querySelector("em")).toBeNull();
 
-  // Colocar el cursor en la línea de lista y pulsar el botón limpia la viñeta
-  const ta3 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  ta3.setSelectionRange(ta3.value.length, ta3.value.length);
+  selectNodeRange(editor.querySelector("li")!.firstChild!, 0, 4);
   await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+  expect(editor.querySelector("ul")).toBeNull();
   expect(screen.getByTestId("md-output").textContent).toBe("Hello world\n\nitem");
 });
 
@@ -201,94 +196,43 @@ test("renders markdown syntax live as text is modified in rendered mode", () => 
   const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
 
   editor.innerHTML = "<p>## Titulo</p>";
-  const textNode = editor.querySelector("p")!.firstChild!;
-  const range = document.createRange();
-  range.setStart(textNode, 3);
-  range.collapse(true);
-  const sel = window.getSelection()!;
-  sel.removeAllRanges();
-  sel.addRange(range);
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 3, 3);
   fireEvent.input(editor);
 
   expect(editor.querySelector("h2")).toHaveTextContent("Titulo");
   expect(screen.getByTestId("md-output").textContent).toBe("## Titulo");
 
   editor.innerHTML = "<p>**clave**</p>";
-  const boldText = editor.querySelector("p")!.firstChild!;
-  const boldRange = document.createRange();
-  boldRange.setStart(boldText, 9);
-  boldRange.collapse(true);
-  sel.removeAllRanges();
-  sel.addRange(boldRange);
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 9, 9);
   fireEvent.input(editor);
 
   expect(editor.querySelector("strong")).toHaveTextContent("clave");
   expect(screen.getByTestId("md-output").textContent).toBe("**clave**");
 });
 
-test("bold and italic overwrite each other so only the last selected applies", async () => {
+test("bold and italic overwrite each other and override headings in rendered mode", async () => {
   const user = userEvent.setup();
-  render(<Harness initial="Hello" />);
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+  render(<Harness initial="## Hello" />);
+  const editor = screen.getByRole("textbox", { name: "Description" });
 
-  const ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  ta.setSelectionRange(0, 5);
+  // B sobre un título lo convierte a texto normal en negrita
+  selectNodeRange(editor.querySelector("h2")!.firstChild!, 0, 5);
   await user.click(screen.getByRole("button", { name: "Bold" }));
   expect(screen.getByTestId("md-output").textContent).toBe("**Hello**");
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("Tt");
   expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
 
-  const ta2 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  ta2.setSelectionRange(2, 7);
+  // I sobre negrita la reemplaza por cursiva
+  selectNodeRange(editor.querySelector("strong")!.firstChild!, 0, 5);
   await user.click(screen.getByRole("button", { name: "Italic" }));
   expect(screen.getByTestId("md-output").textContent).toBe("*Hello*");
   expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "false");
   expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "true");
 
-  const ta3 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  ta3.setSelectionRange(1, 6);
-  await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("**Hello**");
-  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Italic" })).toHaveAttribute("aria-pressed", "false");
-});
-
-test("keeps bold and italic enabled on headings and overrides previous states across toolbar buttons", async () => {
-  const user = userEvent.setup();
-  render(<Harness initial="- **Item**" />);
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
-
-  // Elegir H2 sobre "- **Item**" sobrescribe lista y negrita; B e I siguen habilitados
-  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
-  await user.click(screen.getByRole("option", { name: "Heading 2" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("## Item");
-  expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
-  expect(screen.getByRole("button", { name: "Italic" })).toBeEnabled();
-
-  // Pulsar Bold sobre "## Item" sobrescribe el título a texto normal en negrita
-  const headingTa = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  headingTa.setSelectionRange(3, 7);
-  await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("**Item**");
-  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("Tt");
-  expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
-
-  // Volver a H2 y pulsar lista sobrescribe el título
-  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
-  await user.click(screen.getByRole("option", { name: "Heading 2" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("## Item");
-  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("- Item");
-
-  // Aplicar enlace sobre "**Item**" sobrescribe la negrita
-  const ta = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  ta.setSelectionRange(2, 6);
-  await user.click(screen.getByRole("button", { name: "Bold" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("- **Item**");
-  const ta2 = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
-  ta2.setSelectionRange(2, 10);
+  // Enlace sobre cursiva la reemplaza por enlace
+  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 5);
   await user.click(screen.getByRole("button", { name: "Insert link" }));
   await user.type(screen.getByPlaceholderText("Paste a link"), "https://example.com");
   await user.click(screen.getByRole("button", { name: "Confirm" }));
-  expect(screen.getByTestId("md-output").textContent).toBe("- [Item](https://example.com)");
+  expect(screen.getByTestId("md-output").textContent).toBe("[Hello](https://example.com)");
 });

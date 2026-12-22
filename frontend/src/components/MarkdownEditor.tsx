@@ -965,23 +965,6 @@ export function MarkdownEditor({
     refreshFormat();
   }
 
-  function handleMarkdownKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== "Enter" || event.shiftKey) return;
-    const ta = event.currentTarget;
-    const start = ta.selectionStart ?? 0;
-    const end = ta.selectionEnd ?? start;
-    const lineStart = ta.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-    const lineBeforeCaret = ta.value.slice(lineStart, start);
-    const match = /^(#{1,4})(?:\s|$)/.exec(lineBeforeCaret);
-    if (!match) return;
-
-    event.preventDefault();
-    const insert = `\n${match[1]} `;
-    const next = ta.value.slice(0, start) + insert + ta.value.slice(end);
-    pendingCaretRef.current = start + insert.length;
-    onChange(next);
-  }
-
   function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
     const text = event.clipboardData.getData("text/plain");
     if (!text) return;
@@ -1023,6 +1006,7 @@ export function MarkdownEditor({
   }
 
   const styleButtonText = format.style === "p" ? "Tt" : `H${format.style}`;
+  const isReadOnly = mode === "markdown";
 
   return (
     <div className={invalid ? "md-editor is-invalid" : "md-editor"}>
@@ -1045,6 +1029,7 @@ export function MarkdownEditor({
                     : "md-tool-btn md-style-btn is-active"
                 }
                 aria-label={t("companies.mdHeadingLabel")}
+                disabled={isReadOnly}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setLinkOpen(false);
@@ -1069,6 +1054,7 @@ export function MarkdownEditor({
             className={format.bold ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdBold")}
             aria-pressed={format.bold}
+            disabled={isReadOnly}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyInline("bold", "strong", "**")}
           >
@@ -1082,6 +1068,7 @@ export function MarkdownEditor({
             className={format.italic ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdItalic")}
             aria-pressed={format.italic}
+            disabled={isReadOnly}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyInline("italic", "em", "*")}
           >
@@ -1095,6 +1082,7 @@ export function MarkdownEditor({
             className={format.list ? "md-tool-btn is-active" : "md-tool-btn"}
             aria-label={t("companies.mdList")}
             aria-pressed={format.list}
+            disabled={isReadOnly}
             onMouseDown={(e) => e.preventDefault()}
             onClick={applyList}
           >
@@ -1141,6 +1129,7 @@ export function MarkdownEditor({
             type="button"
             className="md-tool-btn"
             aria-label={t("companies.mdLink")}
+            disabled={isReadOnly}
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleLinkButtonClick}
           >
@@ -1194,13 +1183,9 @@ export function MarkdownEditor({
           className="md-surface md-textarea"
           placeholder={placeholder}
           value={value}
+          readOnly
           aria-invalid={invalid ? true : undefined}
           aria-describedby={describedBy}
-          onChange={(e) => {
-            onChange(e.target.value);
-            refreshFormat();
-          }}
-          onKeyDown={handleMarkdownKeyDown}
           onKeyUp={refreshFormat}
           onMouseUp={refreshFormat}
           onSelect={refreshFormat}

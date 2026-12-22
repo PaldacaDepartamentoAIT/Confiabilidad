@@ -253,6 +253,10 @@
   font-size: 13px;
 }
 
+.md-textarea[readonly] {
+  cursor: default;
+}
+
 .md-editor:focus-within .md-toolbar {
   padding: 3px 7px;
 }

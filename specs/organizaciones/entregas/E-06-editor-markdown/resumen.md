@@ -12,7 +12,7 @@ PR contra: `feat/organizaciones`
   - El botón de vínculo abre un popover flotante encima del botón con campo **Enlace \*** (`Pegar un enlace`) y botón **Confirmar** (valida `http://`, `https://` o `mailto:`).
   - El botón de lista con viñetas inserta solo el punto (sin texto de ejemplo) y el códec conserva las líneas de viñeta vacías (`-` / `- `) al alternar entre modo `M` y modo `R`.
   - Modo **Renderizado** inicial (`contentEditable`) con edición en vivo y pegado seguro de texto Markdown.
-  - Modo **Markdown** (`<textarea>` monoespaciado) con inserción de sintaxis `.md` y pegado nativo.
+  - Modo **Markdown** (`<textarea readOnly>` monoespaciado de solo lectura): permite ver, seleccionar y copiar el código `.md` generado sin modificarlo; los botones de formato quedan deshabilitados hasta volver al modo Renderizado con **`R`**.
 - Se integró `MarkdownEditor` en `frontend/src/companies/CreateCompanyPage.tsx`, manteniendo la validación de hasta 5 000 caracteres.
 - Se añadieron pruebas unitarias en `frontend/src/components/MarkdownEditor.test.tsx` y se actualizaron las de `frontend/src/companies/CreateCompanyPage.test.tsx`.
 

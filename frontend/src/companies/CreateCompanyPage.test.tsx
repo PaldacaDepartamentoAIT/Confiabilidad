@@ -52,9 +52,9 @@ test("validates name and description on blur and submit", async () => {
 
   await user.clear(nameInput);
   await user.type(nameInput, "A".repeat(101));
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
-  const descInput = screen.getByLabelText(/description/i);
-  fireEvent.change(descInput, { target: { value: "B".repeat(5001) } });
+  const descInput = screen.getByRole("textbox", { name: /description/i });
+  descInput.textContent = "B".repeat(5001);
+  fireEvent.input(descInput);
   await user.click(screen.getByRole("button", { name: "Create organization" }));
   expect(
     screen.getByText("The organization name cannot be longer than 100 characters."),
@@ -69,8 +69,9 @@ test("creates company with description, activates it, and navigates to /company"
   renderCreate(client);
 
   await user.type(screen.getByLabelText(/organization name/i), "  Planta Norte  ");
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
-  await user.type(screen.getByLabelText(/description/i), "  # Norte  ");
+  const descInput = screen.getByRole("textbox", { name: /description/i });
+  descInput.innerHTML = "<h1>Norte</h1>";
+  fireEvent.input(descInput);
   await user.click(screen.getByRole("button", { name: "Create organization" }));
 
   await waitFor(() => expect(window.location.pathname).toBe("/company"));
