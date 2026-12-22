@@ -1313,7 +1313,7 @@ export function MarkdownEditor({
             type="button"
             className="md-tool-btn md-copy-btn"
             aria-label={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
-            title={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
+            data-tooltip={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
             onClick={handleCopy}
           >
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
@@ -1338,6 +1338,7 @@ export function MarkdownEditor({
                         : "md-tool-btn md-style-btn is-active"
                     }
                     aria-label={t("companies.mdHeadingLabel")}
+                    data-tooltip={t("companies.mdHeadingLabel")}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       setLinkOpen(false);
@@ -1359,8 +1360,15 @@ export function MarkdownEditor({
               {renderHint("bold")}
               <button
                 type="button"
-                className={format.bold ? "md-tool-btn is-active" : "md-tool-btn"}
+                className={[
+                  "md-tool-btn",
+                  format.bold ? "is-active" : "",
+                  hintTool === "bold" ? "is-hint-open" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 aria-label={t("companies.mdBold")}
+                data-tooltip={t("companies.mdBold")}
                 aria-pressed={format.bold}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => applyInline("bold", "strong", "**")}
@@ -1372,8 +1380,15 @@ export function MarkdownEditor({
               {renderHint("italic")}
               <button
                 type="button"
-                className={format.italic ? "md-tool-btn is-active" : "md-tool-btn"}
+                className={[
+                  "md-tool-btn",
+                  format.italic ? "is-active" : "",
+                  hintTool === "italic" ? "is-hint-open" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 aria-label={t("companies.mdItalic")}
+                data-tooltip={t("companies.mdItalic")}
                 aria-pressed={format.italic}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => applyInline("italic", "em", "*")}
@@ -1420,8 +1435,15 @@ export function MarkdownEditor({
               ) : null}
               <button
                 type="button"
-                className="md-tool-btn"
+                className={[
+                  "md-tool-btn",
+                  linkOpen ? "is-popover-open" : "",
+                  hintTool === "link" ? "is-hint-open" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 aria-label={t("companies.mdLink")}
+                data-tooltip={t("companies.mdLink")}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleLinkButtonClick}
               >
@@ -1434,6 +1456,11 @@ export function MarkdownEditor({
           type="button"
           className="md-tool-btn md-mode-btn"
           aria-label={
+            mode === "rendered"
+              ? t("companies.mdSwitchToMarkdown")
+              : t("companies.mdSwitchToRendered")
+          }
+          data-tooltip={
             mode === "rendered"
               ? t("companies.mdSwitchToMarkdown")
               : t("companies.mdSwitchToRendered")

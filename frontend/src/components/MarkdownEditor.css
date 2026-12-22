@@ -134,6 +134,7 @@
 }
 
 .md-tool-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -147,6 +148,41 @@
   color: var(--ink);
   font: 600 13px/1 var(--font);
   cursor: pointer;
+}
+
+.md-tool-btn[data-tooltip]:hover:not(:disabled):not([aria-expanded="true"])::after,
+.md-tool-btn[data-tooltip]:focus-visible:not(:disabled):not([aria-expanded="true"])::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 4px 8px;
+  border: 1px solid var(--gray);
+  border-radius: 4px;
+  background: var(--black-fill);
+  color: #ffffff;
+  font: 500 12px/1.3 var(--font);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.md-tool-btn.is-hint-open[data-tooltip]::after,
+.md-tool-btn.is-popover-open[data-tooltip]::after {
+  content: none;
+}
+
+.md-style-btn[data-tooltip]::after,
+.md-copy-btn[data-tooltip]::after {
+  left: 0;
+  transform: none;
+}
+
+.md-mode-btn[data-tooltip]::after {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 .md-tool-btn:hover:not(:disabled) {
