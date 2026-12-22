@@ -95,9 +95,9 @@ El formulario de creación deberá incluir un editor para la descripción con:
   listas y vínculos;
 - modo **Renderizado** (activo inicialmente), donde lo que se escribe, se formatea o se pega se
   muestra en vivo con el estilo final, y un botón **M** para cambiar al modo Markdown;
-- modo **Markdown**, donde todo el contenido se muestra y edita como código `.md` en bruto, y un
-  botón **R** para volver al modo Renderizado;
-- soporte para pegar texto `.md` directamente en el editor en ambos modos manteniendo el formato.
+- modo **Markdown**, de solo lectura, donde todo el contenido se muestra como código `.md` en bruto
+  (sin edición directa) y un botón **R** para volver al modo Renderizado;
+- soporte para pegar texto `.md` directamente en el modo Renderizado manteniendo el formato.
 
 ### RF-019 Validación de la descripción
 Si la descripción supera los 5 000 caracteres (en código Markdown), entonces el sistema deberá
@@ -161,3 +161,5 @@ controles de atrás/adelante del navegador deberá conservar o cambiar a la secc
 - 2026-12-21 — Se añaden las pestañas vacías de Roles y Configuración (orden: Descripción, Roles,
   Miembros, Configuración) y se exige que la URL refleje la sección activa (`/company/description`,
   `/company/roles`, `/company/members`, `/company/settings`) — RF: RF-013, RF-020 — Estado: aprobada
+- 2026-12-22 — El modo Markdown del editor pasa a ser de solo lectura y el pegado de `.md` aplica
+  en modo Renderizado — RF: RF-018 — Estado: aprobada
