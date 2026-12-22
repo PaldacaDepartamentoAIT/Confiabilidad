@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { Menu } from "./menu/Menu";
 import { htmlToMarkdown, isSafeMarkdownUrl, markdownToHtml } from "./markdownCodec";
+import "./IconButton.css";
 import "./MarkdownEditor.css";
 
 type EditorMode = "rendered" | "markdown";
@@ -1309,15 +1310,19 @@ export function MarkdownEditor({
     >
       <div className="md-toolbar" role="toolbar" aria-label={t("companies.mdToolbarLabel")}>
         {isReadOnly ? (
-          <button
-            type="button"
-            className="md-tool-btn md-copy-btn"
-            aria-label={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
-            data-tooltip={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
-            onClick={handleCopy}
-          >
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          </button>
+          <span className="md-tool-wrap">
+            <button
+              type="button"
+              className="md-tool-btn md-copy-btn"
+              aria-label={copied ? t("companies.mdCopied") : t("companies.mdCopy")}
+              onClick={handleCopy}
+            >
+              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            </button>
+            <span className="icon-btn-tip md-tool-tip-start" aria-hidden="true">
+              {copied ? t("companies.mdCopied") : t("companies.mdCopy")}
+            </span>
+          </span>
         ) : (
           <>
             <div className="md-tool-wrap">
@@ -1329,29 +1334,33 @@ export function MarkdownEditor({
                 placement="down"
                 portal
                 renderTrigger={(triggerProps) => (
-                  <button
-                    {...triggerProps}
-                    type="button"
-                    className={
-                      format.style === "p"
-                        ? "md-tool-btn md-style-btn"
-                        : "md-tool-btn md-style-btn is-active"
-                    }
-                    aria-label={t("companies.mdHeadingLabel")}
-                    data-tooltip={t("companies.mdHeadingLabel")}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      setLinkOpen(false);
-                      clearHint();
-                      const { range, taSel } = getSelectedText();
-                      savedRangeRef.current = range ? expandRangeToWords(range) : null;
-                      savedTaSelRef.current = taSel;
-                      triggerProps.onClick();
-                    }}
-                  >
-                    <span>{styleButtonText}</span>
-                    <ChevronDown aria-hidden="true" />
-                  </button>
+                  <>
+                    <button
+                      {...triggerProps}
+                      type="button"
+                      className={
+                        format.style === "p"
+                          ? "md-tool-btn md-style-btn"
+                          : "md-tool-btn md-style-btn is-active"
+                      }
+                      aria-label={t("companies.mdHeadingLabel")}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setLinkOpen(false);
+                        clearHint();
+                        const { range, taSel } = getSelectedText();
+                        savedRangeRef.current = range ? expandRangeToWords(range) : null;
+                        savedTaSelRef.current = taSel;
+                        triggerProps.onClick();
+                      }}
+                    >
+                      <span>{styleButtonText}</span>
+                      <ChevronDown aria-hidden="true" />
+                    </button>
+                    <span className="icon-btn-tip md-tool-tip-start" aria-hidden="true">
+                      {t("companies.mdHeadingLabel")}
+                    </span>
+                  </>
                 )}
               />
             </div>
@@ -1368,13 +1377,15 @@ export function MarkdownEditor({
                   .filter(Boolean)
                   .join(" ")}
                 aria-label={t("companies.mdBold")}
-                data-tooltip={t("companies.mdBold")}
                 aria-pressed={format.bold}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => applyInline("bold", "strong", "**")}
               >
                 <Bold aria-hidden="true" />
               </button>
+              <span className="icon-btn-tip" aria-hidden="true">
+                {t("companies.mdBold")}
+              </span>
             </div>
             <div className="md-tool-wrap">
               {renderHint("italic")}
@@ -1388,13 +1399,15 @@ export function MarkdownEditor({
                   .filter(Boolean)
                   .join(" ")}
                 aria-label={t("companies.mdItalic")}
-                data-tooltip={t("companies.mdItalic")}
                 aria-pressed={format.italic}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => applyInline("italic", "em", "*")}
               >
                 <Italic aria-hidden="true" />
               </button>
+              <span className="icon-btn-tip" aria-hidden="true">
+                {t("companies.mdItalic")}
+              </span>
             </div>
             <span className="md-tool-sep" aria-hidden="true" />
             <div className="md-tool-wrap" ref={linkWrapRef}>
@@ -1443,32 +1456,36 @@ export function MarkdownEditor({
                   .filter(Boolean)
                   .join(" ")}
                 aria-label={t("companies.mdLink")}
-                data-tooltip={t("companies.mdLink")}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleLinkButtonClick}
               >
                 <Link2 aria-hidden="true" />
               </button>
+              <span className="icon-btn-tip" aria-hidden="true">
+                {t("companies.mdLink")}
+              </span>
             </div>
           </>
         )}
-        <button
-          type="button"
-          className="md-tool-btn md-mode-btn"
-          aria-label={
-            mode === "rendered"
+        <span className="md-tool-wrap md-mode-wrap">
+          <button
+            type="button"
+            className="md-tool-btn md-mode-btn"
+            aria-label={
+              mode === "rendered"
+                ? t("companies.mdSwitchToMarkdown")
+                : t("companies.mdSwitchToRendered")
+            }
+            onClick={toggleMode}
+          >
+            {mode === "rendered" ? "M" : "R"}
+          </button>
+          <span className="icon-btn-tip icon-btn-tip-end" aria-hidden="true">
+            {mode === "rendered"
               ? t("companies.mdSwitchToMarkdown")
-              : t("companies.mdSwitchToRendered")
-          }
-          data-tooltip={
-            mode === "rendered"
-              ? t("companies.mdSwitchToMarkdown")
-              : t("companies.mdSwitchToRendered")
-          }
-          onClick={toggleMode}
-        >
-          {mode === "rendered" ? "M" : "R"}
-        </button>
+              : t("companies.mdSwitchToRendered")}
+          </span>
+        </span>
       </div>
 
       {mode === "rendered" ? (
