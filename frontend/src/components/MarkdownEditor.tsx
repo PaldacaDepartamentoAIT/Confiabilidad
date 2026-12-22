@@ -551,9 +551,10 @@ export function MarkdownEditor({
   const linkWrapRef = useRef<HTMLDivElement>(null);
   const lastSyncedRef = useRef<string | null>(null);
   const lastPlainRef = useRef<string>("");
+  const isRestoringRef = useRef(false);
   const historyRef = useRef<{ entries: string[]; index: number }>({
-    entries: [value],
-    index: 0,
+    entries: value ? ["", value] : [""],
+    index: value ? 1 : 0,
   });
   const savedRangeRef = useRef<Range | null>(null);
   const savedTaSelRef = useRef<TextareaSelection | null>(null);
@@ -660,6 +661,7 @@ export function MarkdownEditor({
   }
 
   function pushHistory(snapshot: string) {
+    if (isRestoringRef.current) return;
     const history = historyRef.current;
     if (history.entries[history.index] === snapshot) return;
     const truncated = history.entries.slice(0, history.index + 1);
@@ -673,6 +675,7 @@ export function MarkdownEditor({
 
   function applyHistoryEntry(targetMd: string) {
     if (!editorRef.current) return;
+    isRestoringRef.current = true;
     editorRef.current.innerHTML = targetMd ? markdownToHtml(targetMd) : "";
     lastSyncedRef.current = targetMd;
     lastPlainRef.current = editorRef.current.textContent ?? "";
@@ -680,16 +683,28 @@ export function MarkdownEditor({
     editorRef.current.focus();
     placeCaretEnd(editorRef.current);
     refreshFormat();
+    isRestoringRef.current = false;
   }
 
   function undo() {
-    if (!editorRef.current) return;
+    if (!editorRef.current || mode !== "rendered") return;
     const history = historyRef.current;
     const currentMd = htmlToMarkdown(editorRef.current);
-    if (currentMd !== history.entries[history.index]) {
+    const atTip = history.index === history.entries.length - 1;
+    // Solo se añade el estado sin guardar si estamos al final del historial;
+    // en medio del historial Ctrl+Z nunca trunca ni borra los estados hacia adelante.
+    if (atTip && currentMd !== history.entries[history.index]) {
       const targetIndex = history.index;
-      pushHistory(currentMd);
-      history.index = targetIndex;
+      const nextEntries = history.entries.slice();
+      nextEntries.push(currentMd);
+      if (nextEntries.length > MAX_HISTORY) {
+        nextEntries.shift();
+        history.entries = nextEntries;
+        history.index = Math.max(0, targetIndex - 1);
+      } else {
+        history.entries = nextEntries;
+        history.index = targetIndex;
+      }
       applyHistoryEntry(history.entries[history.index]);
       return;
     }
@@ -699,6 +714,7 @@ export function MarkdownEditor({
   }
 
   function redo() {
+    if (mode !== "rendered") return;
     const history = historyRef.current;
     if (history.index >= history.entries.length - 1) return;
     history.index += 1;
@@ -707,15 +723,23 @@ export function MarkdownEditor({
 
   function syncFromDom(recordHistory = true) {
     if (!editorRef.current) return;
+    const prevMd = lastSyncedRef.current ?? "";
     const next = htmlToMarkdown(editorRef.current);
+    if (recordHistory && !isRestoringRef.current) {
+      const history = historyRef.current;
+      // Si había texto sin guardar antes de aplicar bold/italic/link/list/título, conservarlo.
+      if (prevMd !== history.entries[history.index] && prevMd !== next) {
+        pushHistory(prevMd);
+      }
+      pushHistory(next);
+    }
     lastSyncedRef.current = next;
     lastPlainRef.current = editorRef.current.textContent ?? "";
-    if (recordHistory) pushHistory(next);
     onChange(next);
   }
 
   function handleRenderedInput() {
-    if (!editorRef.current) return;
+    if (!editorRef.current || isRestoringRef.current) return;
     const prevMd = lastSyncedRef.current ?? "";
     const prevPlain = lastPlainRef.current;
     const autoFormatted = applyLiveMarkdown(editorRef.current);
@@ -1102,7 +1126,8 @@ export function MarkdownEditor({
     setLinkError(null);
   }
 
-  function handleRenderedKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (mode !== "rendered" || event.target === linkInputRef.current) return;
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) {
@@ -1113,9 +1138,11 @@ export function MarkdownEditor({
       if (key === "y" || (key === "z" && event.shiftKey)) {
         event.preventDefault();
         redo();
-        return;
       }
     }
+  }
+
+  function handleRenderedKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Enter" || event.shiftKey || !editorRef.current) return;
     const sel = window.getSelection();
     if (!sel || !sel.anchorNode || sel.rangeCount === 0 || !editorRef.current.contains(sel.anchorNode)) {
@@ -1196,7 +1223,10 @@ export function MarkdownEditor({
   const isReadOnly = mode === "markdown";
 
   return (
-    <div className={invalid ? "md-editor is-invalid" : "md-editor"}>
+    <div
+      className={invalid ? "md-editor is-invalid" : "md-editor"}
+      onKeyDown={handleEditorKeyDown}
+    >
       <div className="md-toolbar" role="toolbar" aria-label={t("companies.mdToolbarLabel")}>
         {isReadOnly ? (
           <button
@@ -1359,6 +1389,16 @@ export function MarkdownEditor({
           suppressContentEditableWarning
           className="md-surface"
           data-placeholder={placeholder}
+          onBeforeInput={(event) => {
+            const native = event.nativeEvent as InputEvent;
+            if (native.inputType === "historyUndo") {
+              event.preventDefault();
+              undo();
+            } else if (native.inputType === "historyRedo") {
+              event.preventDefault();
+              redo();
+            }
+          }}
           onInput={handleRenderedInput}
           onKeyDown={handleRenderedKeyDown}
           onKeyUp={refreshFormat}

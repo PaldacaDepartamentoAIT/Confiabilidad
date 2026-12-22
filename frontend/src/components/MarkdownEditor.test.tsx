@@ -324,3 +324,67 @@ test("supports Ctrl+Z and Ctrl+Y history for words added, words deleted, and for
   fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
   expect(screen.getByTestId("md-output").textContent).toBe("## hola mundo");
 });
+
+test("tracks initial empty state and bold, italic, link, and list states without clearing redo stack on undo", async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
+
+  editor.innerHTML = "<p>hola</p>";
+  fireEvent.input(editor);
+
+  // Bold
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 0, 4);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("**hola**");
+
+  // Italic
+  selectNodeRange(editor.querySelector("strong")!.firstChild!, 0, 4);
+  await user.click(screen.getByRole("button", { name: "Italic" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("*hola*");
+
+  // List
+  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 4);
+  await user.click(screen.getByRole("button", { name: "Bulleted list" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
+
+  // Link
+  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 4);
+  await user.click(screen.getByRole("button", { name: "Insert link" }));
+  await user.type(screen.getByPlaceholderText("Paste a link"), "https://example.com");
+  await user.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("- [hola](https://example.com)");
+
+  // Ctrl+Z hasta el estado cero (vacío) pasando por cada formato
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("*hola*");
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("**hola**");
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("hola");
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("");
+
+  // Ctrl+Y recupera todos los estados sin haberse borrado
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("hola");
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("**hola**");
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("*hola*");
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("- [hola](https://example.com)");
+
+  // Volver atrás y modificar sí borra el historial hacia adelante
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("- *hola*");
+  selectNodeRange(editor.querySelector("em")!.firstChild!, 0, 4);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("- **hola**");
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("- **hola**");
+});
