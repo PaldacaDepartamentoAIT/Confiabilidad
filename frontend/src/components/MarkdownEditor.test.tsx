@@ -139,7 +139,7 @@ test("bullet list button inserts only the bullet without label text", async () =
   await user.click(screen.getByRole("button", { name: "Bulleted list" }));
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
   expect(screen.getByTestId("md-output").textContent).not.toContain("Bulleted list");
-  expect(screen.getByTestId("md-output").textContent).toBe("-");
+  expect(screen.getByTestId("md-output").textContent).toBe("- ");
 });
 
 test("sanitizes raw HTML and unsafe links when converting markdown to HTML", () => {
@@ -150,7 +150,26 @@ test("sanitizes raw HTML and unsafe links when converting markdown to HTML", () 
 
   const div = document.createElement("div");
   div.innerHTML = "<ul><li><br></li></ul>";
-  expect(htmlToMarkdown(div)).toBe("-");
+  expect(htmlToMarkdown(div)).toBe("- ");
+});
+
+test("preserves empty heading prefix and trailing space across R and M mode toggles", async () => {
+  const user = userEvent.setup();
+  render(<Harness initial="# " />);
+
+  const editor = screen.getByRole("textbox", { name: "Description" });
+  expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  expect(editor.textContent).not.toContain("#");
+
+  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+  const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+  expect(textarea.value).toBe("# ");
+
+  await user.click(screen.getByRole("button", { name: "View rendered text" }));
+  const rerendered = screen.getByRole("textbox", { name: "Description" });
+  expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  expect(rerendered.textContent).not.toContain("#");
+  expect(screen.getByTestId("md-output").textContent).toBe("# ");
 });
 
 test("clears bold, italic, and bullet list state when toggled off", async () => {

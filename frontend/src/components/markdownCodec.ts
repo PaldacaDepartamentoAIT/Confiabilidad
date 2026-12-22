@@ -57,12 +57,13 @@ export function markdownToHtml(markdown: string): string {
       flushList();
       continue;
     }
-    const headingMatch = /^(#{1,4})\s+(.*)$/.exec(line);
+    const headingMatch = /^(#{1,4})(?:\s+(.*))?$/.exec(trimmed);
     if (headingMatch) {
       flushParagraph();
       flushList();
       const level = headingMatch[1].length;
-      out.push(`<h${level}>${renderInline(headingMatch[2])}</h${level}>`);
+      const content = headingMatch[2] ?? "";
+      out.push(`<h${level}>${content ? renderInline(content) : "<br>"}</h${level}>`);
       continue;
     }
     const listMatch = /^[-*](?:\s+(.*))?$/.exec(trimmed);
@@ -141,5 +142,5 @@ function serializeNode(node: Node): string {
 export function htmlToMarkdown(root: Node): string {
   return serializeChildren(root)
     .replace(/\n{3,}/g, "\n\n")
-    .trim();
+    .replace(/^\n+|\n+$/g, "");
 }
