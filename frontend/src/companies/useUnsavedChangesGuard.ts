@@ -1,19 +1,24 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { registerNavigationGuard } from "../routing/router";
+import { navigate, registerNavigationGuard } from "../routing/router";
 
-export function useUnsavedChangesGuard(dirty: boolean, message: string): () => void {
+export function useUnsavedChangesGuard(dirty: boolean) {
   const allowOnceRef = useRef(false);
+  const [pendingTo, setPendingTo] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty) {
+      setPendingTo(null);
+      return;
+    }
 
-    const unregister = registerNavigationGuard(() => {
+    const unregister = registerNavigationGuard((to) => {
       if (allowOnceRef.current) {
         allowOnceRef.current = false;
         return true;
       }
-      return window.confirm(message);
+      setPendingTo(to);
+      return false;
     });
 
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -27,9 +32,28 @@ export function useUnsavedChangesGuard(dirty: boolean, message: string): () => v
       unregister();
       window.removeEventListener("beforeunload", onBeforeUnload);
     };
-  }, [dirty, message]);
+  }, [dirty]);
 
-  return () => {
+  const allowNextNavigation = useCallback(() => {
     allowOnceRef.current = true;
+  }, []);
+
+  const confirmLeave = useCallback(() => {
+    const target = pendingTo;
+    setPendingTo(null);
+    if (!target) return;
+    allowOnceRef.current = true;
+    navigate(target);
+  }, [pendingTo]);
+
+  const cancelLeave = useCallback(() => {
+    setPendingTo(null);
+  }, []);
+
+  return {
+    open: pendingTo !== null,
+    allowNextNavigation,
+    confirmLeave,
+    cancelLeave,
   };
 }

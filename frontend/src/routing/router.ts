@@ -11,7 +11,7 @@ export type NavigationGuard = (to: string) => boolean;
 const CHANGE = "popstate";
 const guards = new Set<NavigationGuard>();
 let lastLocation = "";
-let restoring = false;
+let blockedAction: { to: string; beforeCommit?: () => void } | null = null;
 
 export function registerNavigationGuard(guard: NavigationGuard): () => void {
   if (typeof window !== "undefined" && guards.size === 0) {
@@ -33,18 +33,15 @@ export function canNavigate(to: string): boolean {
 if (typeof window !== "undefined") {
   lastLocation = window.location.pathname + window.location.hash;
   window.addEventListener(CHANGE, (event) => {
-    if (restoring) {
-      restoring = false;
-      return;
-    }
     const next = snapshot();
     if (next === lastLocation) return;
     if (guards.size > 0 && !canNavigate(next)) {
+      blockedAction = null;
       event.stopImmediatePropagation();
-      restoring = true;
       window.history.pushState(null, "", lastLocation);
       return;
     }
+    blockedAction = null;
     lastLocation = next;
   });
 }
@@ -70,8 +67,25 @@ export function useLocation(): Location {
   return { path: current.slice(0, separator), hash: current.slice(separator + 1) };
 }
 
-export function navigate(to: string): void {
-  if (!canNavigate(to)) return;
+export function navigate(to: string, beforeCommit?: () => void): void {
+  if (to === snapshot()) {
+    beforeCommit?.();
+    return;
+  }
+  if (!canNavigate(to)) {
+    blockedAction = beforeCommit ? { to, beforeCommit } : null;
+    return;
+  }
+  if (beforeCommit) {
+    blockedAction = null;
+    beforeCommit();
+  } else if (blockedAction && blockedAction.to === to) {
+    const action = blockedAction.beforeCommit;
+    blockedAction = null;
+    action?.();
+  } else {
+    blockedAction = null;
+  }
   window.history.pushState(null, "", to);
   lastLocation = snapshot();
   window.dispatchEvent(new PopStateEvent(CHANGE));
