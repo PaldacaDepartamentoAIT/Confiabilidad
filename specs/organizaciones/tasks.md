@@ -161,10 +161,16 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: abrir el menú de usuario → «Manage organization», crear una segunda organización desde «Create organization», cambiar la activa en el submenú y comprobar la marca y la navegación a `/company`; «View active organization» solo aparece con activa.
   Excepción: un menú sin activación o sin submenú no permite verificar el comportamiento pedido; dividirlo separaría la capacidad de su única verificación real, rompiendo el corte vertical.
 
-- E-08 Confirmación al abandonar el formulario con datos sin confirmar
-  Tareas: T-015, T-016 | Líneas estimadas: 300 | Rama: feat/organizaciones-confirmar-salida
+- E-08 Diálogo personalizado de confirmación (`ConfirmDialog`) expuesto en `/showcase`
+  Tareas: T-016 (componente `ConfirmDialog`) | Líneas reales: 339 | Rama: feat/organizaciones-confirmar-salida
+  División: al incluir los cambios de `T-015`, `T-016` y la animación fade-in/fade-out sumaba 549 líneas (> 500); el componente visual con demo en `/showcase` queda en `E-08` (≤ 400) y las guardas + conexión en `/companies/new` pasan a `E-08b`.
   Resumen: specs/organizaciones/entregas/E-08-confirmar-salida/resumen.md
-  Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: se pide confirmación; sin datos no se pide.
+  Cómo probarlo: abrir `/showcase`, pulsar «Abrir confirmación» y comprobar la cortina semitransparente, la caja centrada y el fade-in / fade-out al abrir y cerrar.
+
+- E-08b Guardas de navegación y confirmación al abandonar `/companies/new` con datos sin confirmar
+  Tareas: T-015, T-016 (conexión) | Líneas estimadas: 224 | Rama: feat/organizaciones-guarda-salida
+  Resumen: specs/organizaciones/entregas/E-08b-guarda-salida/resumen.md
+  Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: aparece `ConfirmDialog`; sin datos o tras crear no se pide.
 
 ## RF sin tarea
 
