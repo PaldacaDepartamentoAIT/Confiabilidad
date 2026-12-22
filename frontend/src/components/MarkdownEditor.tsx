@@ -33,6 +33,22 @@ export type MarkdownEditorProps = {
 };
 
 const DEFAULT_FORMAT: ActiveFormat = { style: "p", bold: false, italic: false, list: false };
+const MAX_HISTORY = 100;
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function placeCaretEnd(el: HTMLElement): void {
+  const selection = window.getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
 
 function escapeText(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -534,6 +550,11 @@ export function MarkdownEditor({
   const linkInputRef = useRef<HTMLInputElement>(null);
   const linkWrapRef = useRef<HTMLDivElement>(null);
   const lastSyncedRef = useRef<string | null>(null);
+  const lastPlainRef = useRef<string>("");
+  const historyRef = useRef<{ entries: string[]; index: number }>({
+    entries: [value],
+    index: 0,
+  });
   const savedRangeRef = useRef<Range | null>(null);
   const savedTaSelRef = useRef<TextareaSelection | null>(null);
   const pendingCaretRef = useRef<number | null>(null);
@@ -564,6 +585,7 @@ export function MarkdownEditor({
     if (lastSyncedRef.current === value) return;
     editorRef.current.innerHTML = value ? markdownToHtml(value) : "";
     lastSyncedRef.current = value;
+    lastPlainRef.current = editorRef.current.textContent ?? "";
   }, [mode, value]);
 
   useEffect(() => {
@@ -637,11 +659,88 @@ export function MarkdownEditor({
     return { text: "", range: null, taSel: null };
   }
 
-  function syncFromDom() {
+  function pushHistory(snapshot: string) {
+    const history = historyRef.current;
+    if (history.entries[history.index] === snapshot) return;
+    const truncated = history.entries.slice(0, history.index + 1);
+    truncated.push(snapshot);
+    if (truncated.length > MAX_HISTORY) {
+      truncated.shift();
+    }
+    history.entries = truncated;
+    history.index = truncated.length - 1;
+  }
+
+  function applyHistoryEntry(targetMd: string) {
+    if (!editorRef.current) return;
+    editorRef.current.innerHTML = targetMd ? markdownToHtml(targetMd) : "";
+    lastSyncedRef.current = targetMd;
+    lastPlainRef.current = editorRef.current.textContent ?? "";
+    onChange(targetMd);
+    editorRef.current.focus();
+    placeCaretEnd(editorRef.current);
+    refreshFormat();
+  }
+
+  function undo() {
+    if (!editorRef.current) return;
+    const history = historyRef.current;
+    const currentMd = htmlToMarkdown(editorRef.current);
+    if (currentMd !== history.entries[history.index]) {
+      const targetIndex = history.index;
+      pushHistory(currentMd);
+      history.index = targetIndex;
+      applyHistoryEntry(history.entries[history.index]);
+      return;
+    }
+    if (history.index <= 0) return;
+    history.index -= 1;
+    applyHistoryEntry(history.entries[history.index]);
+  }
+
+  function redo() {
+    const history = historyRef.current;
+    if (history.index >= history.entries.length - 1) return;
+    history.index += 1;
+    applyHistoryEntry(history.entries[history.index]);
+  }
+
+  function syncFromDom(recordHistory = true) {
     if (!editorRef.current) return;
     const next = htmlToMarkdown(editorRef.current);
     lastSyncedRef.current = next;
+    lastPlainRef.current = editorRef.current.textContent ?? "";
+    if (recordHistory) pushHistory(next);
     onChange(next);
+  }
+
+  function handleRenderedInput() {
+    if (!editorRef.current) return;
+    const prevMd = lastSyncedRef.current ?? "";
+    const prevPlain = lastPlainRef.current;
+    const autoFormatted = applyLiveMarkdown(editorRef.current);
+    const nextMd = htmlToMarkdown(editorRef.current);
+    const nextPlain = editorRef.current.textContent ?? "";
+
+    const prevWords = countWords(prevPlain);
+    const nextWords = countWords(nextPlain);
+    const endedWord =
+      /\s$/.test(nextPlain) &&
+      nextWords > 0 &&
+      (!/\s$/.test(prevPlain) || nextWords > prevWords);
+    const deletedWord = nextWords < prevWords;
+
+    if (autoFormatted || endedWord) {
+      pushHistory(nextMd);
+    } else if (deletedWord) {
+      pushHistory(prevMd);
+      pushHistory(nextMd);
+    }
+
+    lastSyncedRef.current = nextMd;
+    lastPlainRef.current = nextPlain;
+    onChange(nextMd);
+    refreshFormat();
   }
 
   function applyTextStyle(style: TextStyle) {
@@ -1004,6 +1103,19 @@ export function MarkdownEditor({
   }
 
   function handleRenderedKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (key === "y" || (key === "z" && event.shiftKey)) {
+        event.preventDefault();
+        redo();
+        return;
+      }
+    }
     if (event.key !== "Enter" || event.shiftKey || !editorRef.current) return;
     const sel = window.getSelection();
     if (!sel || !sel.anchorNode || sel.rangeCount === 0 || !editorRef.current.contains(sel.anchorNode)) {
@@ -1247,11 +1359,7 @@ export function MarkdownEditor({
           suppressContentEditableWarning
           className="md-surface"
           data-placeholder={placeholder}
-          onInput={() => {
-            if (editorRef.current) applyLiveMarkdown(editorRef.current);
-            syncFromDom();
-            refreshFormat();
-          }}
+          onInput={handleRenderedInput}
           onKeyDown={handleRenderedKeyDown}
           onKeyUp={refreshFormat}
           onMouseUp={refreshFormat}

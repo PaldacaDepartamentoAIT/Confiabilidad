@@ -281,3 +281,46 @@ test("inserting a bullet list without selection places it on the line below exis
   expect(editor.querySelector("p")).toHaveTextContent("adasdsadasda");
   expect(editor.querySelectorAll("li")).toHaveLength(1);
 });
+
+test("supports Ctrl+Z and Ctrl+Y history for words added, words deleted, and formatting changes", async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
+
+  // Añadir palabra 1 (finaliza con espacio)
+  editor.innerHTML = "<p>hola </p>";
+  fireEvent.input(editor);
+  // Añadir palabra 2 (finaliza con espacio)
+  editor.innerHTML = "<p>hola mundo </p>";
+  fireEvent.input(editor);
+  // Cambio de formato: pasar a H2
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 0, 0);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 2" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("## hola mundo");
+
+  // Ctrl+Z deshace el cambio de estilo
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("hola mundo");
+  // Ctrl+Z deshace la palabra 2
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("hola");
+  // Ctrl+Z deshace la palabra 1
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("");
+
+  // Ctrl+Y rehace paso a paso
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("hola");
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("hola mundo");
+  fireEvent.keyDown(editor, { key: "y", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("## hola mundo");
+
+  // Eliminar una palabra registra el estado previo y el nuevo en el historial
+  editor.innerHTML = "<h2>hola</h2>";
+  fireEvent.input(editor);
+  expect(screen.getByTestId("md-output").textContent).toBe("## hola");
+  fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+  expect(screen.getByTestId("md-output").textContent).toBe("## hola mundo");
+});
