@@ -92,12 +92,13 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies` pasa: `Company.description` opcional ≤ 5 000 caracteres, `CompanyProperty` eliminada, `company create --description` y `company show` funcionan, y `POST`/`GET /api/{browser,app}/v1/companies` aceptan y devuelven `description` rechazando > 5 000 con `description_too_long` y `properties` con `unknown_field`.
   Excepción: cambio transversal acotado a la app `companies` para retirar el modelo anterior y alinear servicio, CLI, API y tests en una sola entrega coherente (`E-04b`).
 
-- [ ] T-018 Corrección: cargar sesión en rutas privadas de `App` para inicializar `CompaniesProvider` al recargar
+- [x] T-018 Corrección: cargar sesión en rutas privadas de `App` para inicializar `CompaniesProvider` al recargar
   Tipo: corrección | Origen: validación de RF-002 y RF-005
   RF: RF-002, RF-005 | Depende de: — | Archivos: 2
   Archivos previstos: `frontend/src/App.tsx`, `frontend/src/App.test.tsx`
   Causa: Al recargar `/profile`, `/company/*` o `/companies/new`, `session` en `App.tsx` permanece `undefined` y `hasCompanySession` queda en `false`, impidiendo que `CompaniesProvider` cargue las organizaciones y valide/descarte `activeCompanyId` en `localStorage`.
   Hecho cuando: Al montar `App` directamente en `/profile`, `/company/description` o `/companies/new` con sesión válida, `CompaniesProvider` consulta `GET companies`, el submenú lista las organizaciones, un `activeCompanyId` válido se restaura y uno inválido se descarta sin error; los tests nuevos en `App.test.tsx` pasan y la suite completa sigue en verde.
+  Decisiones: Validar que la respuesta `ok` de `getSession` incluya `user` y `terms_status` cadena antes de fijar `session` — Motivo: evita que respuestas no conformes (o stubs parciales) disparen redirecciones erróneas en `CompanyShell` — Confianza: [Cierto] — Cómo revertirla: usar `r.data` directo cuando `r.kind === "ok"` en `frontend/src/App.tsx`.
 
 - [ ] T-019 Corrección: limpiar la acción de navegación bloqueada al cancelar el diálogo de cambios sin guardar y probar el cambio de organización
   Tipo: corrección | Origen: validación de RF-016
