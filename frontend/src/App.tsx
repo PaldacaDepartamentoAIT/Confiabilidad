@@ -53,18 +53,9 @@ const COMPANY_TAB_ROUTES = new Set<string>([
   "/company/settings",
 ]);
 
-const AUTH_REDIRECT_ROUTES = new Set<string>([
-  "/login",
-  "/register",
-  "/password-reset",
-  "/terms",
-]);
+const AUTH_REDIRECT_ROUTES = new Set<string>(["/login", "/register", "/password-reset", "/terms"]);
 
-const PRIVATE_SESSION_ROUTES = new Set<string>([
-  "/profile",
-  "/company",
-  "/companies/new",
-]);
+const PRIVATE_SESSION_ROUTES = new Set<string>(["/profile", "/company", "/companies/new"]);
 
 function normalizeRoute<R extends string>(route: R): Exclude<R, `/company/${string}`> {
   return (COMPANY_TAB_ROUTES.has(route) ? "/company" : route) as Exclude<R, `/company/${string}`>;
@@ -191,11 +182,7 @@ export function App({ storage, client }: AppProps) {
         <UserProvider sessionUser={sessionUser}>
           <CompaniesProvider client={api} hasSession={hasCompanySession}>
             <TransitionPhaseContext.Provider value={phase}>
-              {isPrivate ? (
-                screen
-              ) : (
-                <PublicLayout storage={storage}>{screen}</PublicLayout>
-              )}
+              {isPrivate ? screen : <PublicLayout storage={storage}>{screen}</PublicLayout>}
             </TransitionPhaseContext.Provider>
           </CompaniesProvider>
         </UserProvider>

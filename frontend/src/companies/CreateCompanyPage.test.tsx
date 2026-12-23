@@ -149,34 +149,28 @@ test("confirms with custom dialog before leaving with unsaved changes and skips 
 
 test("clears blocked organization switch on cancel and confirms switch with description-only data", async () => {
   const user = userEvent.setup();
-  const makeMultiOrgClient = (): ApiClient => ({
+  const orgs = [
+    { id: 1, name: "Planta Norte", role: "owner" },
+    { id: 2, name: "Planta Sur", role: "member" },
+  ];
+  const makeMulti = (): ApiClient => ({
     ...makeClient(),
-    get: vi.fn().mockResolvedValue({
-      kind: "ok",
-      status: 200,
-      data: {
-        companies: [
-          { id: 1, name: "Planta Norte", role: "owner" },
-          { id: 2, name: "Planta Sur", role: "member" },
-        ],
-      },
-    }),
+    get: vi.fn().mockResolvedValue({ kind: "ok", status: 200, data: { companies: orgs } }),
   });
+  const pickSur = async () => {
+    await user.click(screen.getByRole("combobox", { name: "Ana" }));
+    await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Planta Sur" }));
+  };
 
   window.localStorage.setItem("confiabilidad.activeCompanyId", "1");
-  const first = renderCreate(makeMultiOrgClient());
+  const first = renderCreate(makeMulti());
   await user.type(screen.getByLabelText(/organization name/i), "Planta Nueva");
-
-  await user.click(screen.getByRole("combobox", { name: "Ana" }));
-  await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
-  await user.click(await screen.findByRole("menuitemradio", { name: "Planta Sur" }));
-
+  await pickSur();
   expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
   expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("1");
-
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-
   await user.click(screen.getByRole("button", { name: "Create organization" }));
   await waitFor(() => expect(window.location.pathname).toBe("/company"));
   expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("7");
@@ -184,20 +178,14 @@ test("clears blocked organization switch on cancel and confirms switch with desc
 
   window.localStorage.setItem("confiabilidad.activeCompanyId", "1");
   window.history.replaceState(null, "", "/companies/new");
-  renderCreate(makeMultiOrgClient());
-
+  renderCreate(makeMulti());
   const descInput = screen.getByRole("textbox", { name: /description/i });
   descInput.innerHTML = "<p>Borrador sin guardar</p>";
   fireEvent.input(descInput);
-
-  await user.click(screen.getByRole("combobox", { name: "Ana" }));
-  await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
-  await user.click(await screen.findByRole("menuitemradio", { name: "Planta Sur" }));
-
+  await pickSur();
   expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
   expect(window.location.pathname).toBe("/companies/new");
   expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("1");
-
   await user.click(screen.getByRole("button", { name: "Leave" }));
   await waitFor(() => expect(window.location.pathname).toBe("/company"));
   expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("2");

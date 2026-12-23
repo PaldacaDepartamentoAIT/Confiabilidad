@@ -54,7 +54,9 @@ test("shows empty state and hides View active organization when user has no orga
     "aria-disabled",
     "true",
   );
-  expect(screen.queryByRole("menuitem", { name: "View active organization" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("menuitem", { name: "View active organization" }),
+  ).not.toBeInTheDocument();
   expect(screen.getByRole("menuitem", { name: "Create organization" })).toBeVisible();
   expect(
     (await axe.run(container, { rules: { "color-contrast": { enabled: false } } })).violations,
@@ -109,9 +111,9 @@ test("lists organizations with active highlighted, switches active, and opens ac
   await openSubmenu();
   await user.click(screen.getByRole("menuitemradio", { name: "Planta Norte" }));
   expect(window.location.pathname).toBe("/company");
-  expect(
-    setItemSpy.mock.calls.filter(([key]) => key === ACTIVE_COMPANY_STORAGE_KEY),
-  ).toHaveLength(0);
+  expect(setItemSpy.mock.calls.filter(([key]) => key === ACTIVE_COMPANY_STORAGE_KEY)).toHaveLength(
+    0,
+  );
   setItemSpy.mockRestore();
 
   window.history.replaceState(null, "", "/profile");
