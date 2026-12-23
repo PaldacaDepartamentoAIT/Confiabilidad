@@ -106,26 +106,24 @@ test("renders Markdown description safely, switches tabs to members, and clears 
 
   await user.click(screen.getByRole("tab", { name: "Members" }));
   expect(window.location.pathname).toBe("/company/members");
-  expect(screen.getByRole("button", { name: "Invite members" })).toBeVisible();
   const table = screen.getByRole("table");
   expect(table).toBeVisible();
-  expect(screen.getByText("Owner")).toBeVisible();
-  expect(screen.getByText("ana@example.com")).toBeVisible();
-
-  await user.click(screen.getByRole("combobox", { name: "Actions" }));
-  const actionsMenu = screen.getByRole("listbox", { name: "Actions" });
-  expect(table.contains(actionsMenu)).toBe(false);
-  expect(screen.getByRole("option", { name: "View role" })).toBeVisible();
-  expect(screen.getByRole("option", { name: "Remove" })).toBeVisible();
-
-  await user.click(screen.getByRole("checkbox", { name: "Select Ana" }));
-  expect(screen.getByText("1 member selected")).toBeVisible();
-  const actionButtons = screen.getAllByRole("combobox", { name: "Actions" });
-  expect(actionButtons.length).toBeGreaterThanOrEqual(2);
-  await user.click(actionButtons[actionButtons.length - 1]);
-  expect(screen.getByRole("option", { name: "Remove" })).toBeVisible();
+  expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+    "Name",
+    "Email",
+    "Role",
+  ]);
+  expect(screen.getByRole("cell", { name: "Ana" })).toBeVisible();
+  expect(screen.getByRole("cell", { name: "ana@example.com" })).toBeVisible();
+  expect(screen.getByRole("cell", { name: "Owner" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Invite members" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Actions" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 
   const search = screen.getByLabelText("Search members");
+  await user.type(search, "owner");
+  expect(screen.getByRole("cell", { name: "Ana" })).toBeVisible();
+  await user.clear(search);
   await user.type(search, "nadie");
   expect(screen.getByText("No members match your search.")).toBeVisible();
   unmount();

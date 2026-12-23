@@ -135,7 +135,7 @@ Estado: aprobado
   Causa: Ningún test comprueba que rutas con ID de organización (`/companies/5`, `/company/5`) no abren una página de detalle propia ni que cambiar de organización activa actualiza la única página `/company`.
   Hecho cuando: `App.test.tsx` verifica que `/companies/5` y `/company/5` no renderizan detalle por organización, `CompanyPage.test.tsx` verifica que al cambiar `activeId` la misma vista `/company` muestra la nueva organización activa, y la suite completa pasa en verde.
 
-- [ ] T-024 Corrección: retirar controles sin acción en la pestaña de miembros (`CompanyMembersTab`)
+- [x] T-024 Corrección: retirar controles sin acción en la pestaña de miembros (`CompanyMembersTab`)
   Tipo: corrección | Origen: revisión de alcance en validación de RF-013
   RF: RF-013 | Depende de: — | Archivos: 2
   Archivos previstos: `frontend/src/companies/CompanyMembersTab.tsx`, `frontend/src/companies/CompanyPage.test.tsx`
