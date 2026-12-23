@@ -223,7 +223,8 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: aparece `ConfirmDialog`; sin datos o tras crear no se pide.
 
 - E-09 Correcciones de recarga de sesión, confirmación de salida y pestaña de miembros
-  Tareas: T-018, T-019, T-021, T-022, T-023, T-024 | Líneas estimadas: 300 | Rama: feat/organizaciones-correcciones-navegacion
+  Tareas: T-018, T-019, T-021, T-022, T-023, T-024 | Líneas reales: 391 | Rama: feat/organizaciones-correcciones-navegacion
+  Resumen: specs/organizaciones/entregas/E-09-correcciones-navegacion/resumen.md
   Cómo probarlo: recargar `/profile` o `/company/members` y abrir «Manage organization» (muestra las organizaciones del usuario y descarta un `activeCompanyId` inválido); en `/companies/new` con datos, intentar cambiar de organización, cancelar y crear una nueva comprobando que la nueva queda activa; en `/company/members` ver la tabla de miembros sin botones sin acción.
 
 - E-10 Corrección de botón de listas y pruebas de pegado `.md` en `MarkdownEditor`
