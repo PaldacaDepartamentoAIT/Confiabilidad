@@ -359,13 +359,17 @@ test("renders /companies/new and /company routes", async () => {
     </I18nextProvider>,
   );
 
-  expect(await screen.findByRole("heading", { level: 1, name: "Create organization" })).toBeVisible();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Create organization" }),
+  ).toBeVisible();
   act(() => navigate("/company"));
   expect(await screen.findByText("No active organization")).toBeVisible();
   window.history.replaceState(null, "", "/");
 });
 
 function companyAppClient(requestedUrls: string[]) {
+  const json = (body: unknown, status = 200) =>
+    Promise.resolve(new Response(JSON.stringify(body), { status }));
   const detail = {
     id: 5,
     name: "Planta Norte",
@@ -379,22 +383,11 @@ function companyAppClient(requestedUrls: string[]) {
     fetch: ((url: RequestInfo | URL) => {
       const path = String(url).split("?")[0];
       requestedUrls.push(path);
-      if (path.endsWith("/companies")) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({ companies: [{ id: 5, name: "Planta Norte", role: "owner" }] }),
-            { status: 200 },
-          ),
-        );
-      }
-      if (path.endsWith("/companies/5")) {
-        return Promise.resolve(new Response(JSON.stringify(detail), { status: 200 }));
-      }
-      if (/\/companies\/\d+$/.test(path)) {
-        return Promise.resolve(new Response(JSON.stringify({ code: "not_found" }), { status: 404 }));
-      }
-      const route = path.split("/").pop() ?? "";
-      return Promise.resolve(new Response(JSON.stringify(answers[route] ?? {}), { status: 200 }));
+      if (path.endsWith("/companies"))
+        return json({ companies: [{ id: 5, name: "Planta Norte", role: "owner" }] });
+      if (path.endsWith("/companies/5")) return json(detail);
+      if (/\/companies\/\d+$/.test(path)) return json({ code: "not_found" }, 404);
+      return json(answers[path.split("/").pop() ?? ""] ?? {});
     }) as typeof fetch,
   });
 }
@@ -442,19 +435,32 @@ test.each([
   ["/company/roles", "Roles"],
   ["/company/members", "Members"],
   ["/company/settings", "Settings"],
-] as const)("renders /company section directly at %s and responds to popstate", async (route, tab) => {
-  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+] as const)(
+  "renders /company section directly at %s and responds to popstate",
+  async (route, tab) => {
+    window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+    window.history.replaceState(null, "", route);
+    renderApp(companyAppClient([]));
+    expect(await screen.findByRole("heading", { level: 1, name: "Planta Norte" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+    const nextRoute = route === "/company/members" ? "/company/description" : "/company/members";
+    const nextTab = route === "/company/members" ? "Description" : "Members";
+    window.history.pushState(null, "", nextRoute);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("tab", { name: nextTab })).toHaveAttribute("aria-selected", "true");
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  },
+);
+
+test.each(["/companies/5", "/company/5"])("rejects detail by id at %s", async (route) => {
   window.history.replaceState(null, "", route);
-  renderApp(companyAppClient([]));
-  expect(await screen.findByRole("heading", { level: 1, name: "Planta Norte" })).toBeVisible();
-  expect(screen.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
-  const nextRoute = route === "/company/members" ? "/company/description" : "/company/members";
-  const nextTab = route === "/company/members" ? "Description" : "Members";
-  window.history.pushState(null, "", nextRoute);
-  act(() => {
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  });
-  expect(screen.getByRole("tab", { name: nextTab })).toHaveAttribute("aria-selected", "true");
-  window.localStorage.clear();
+  const urls: string[] = [];
+  renderApp(companyAppClient(urls));
+  expect(await screen.findByRole("heading", { level: 1, name: "Sessions" })).toBeVisible();
+  expect(screen.queryByRole("heading", { level: 1, name: "Planta Norte" })).not.toBeInTheDocument();
+  expect(urls.some((u) => u.endsWith("/companies/5"))).toBe(false);
   window.history.replaceState(null, "", "/");
 });

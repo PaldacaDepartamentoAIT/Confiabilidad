@@ -128,7 +128,7 @@ Estado: aprobado
   Causa: `OrganizationsUserMenu.test.tsx` nunca hace clic en «View active organization», nunca pulsa la organización ya activa desde otra página para verificar que navega sin reescribir `localStorage`, y no comprueba que «Create organization» esté visible cuando el usuario ya tiene organizaciones.
   Hecho cuando: `OrganizationsUserMenu.test.tsx` verifica las tres acciones con aserciones explícitas sobre `window.location.pathname` y `localStorage`, y la suite completa pasa en verde.
 
-- [ ] T-023 Corrección: añadir pruebas de ruta única de detalle sin rutas por identificador y actualización al cambiar activa
+- [x] T-023 Corrección: añadir pruebas de ruta única de detalle sin rutas por identificador y actualización al cambiar activa
   Tipo: corrección | Origen: validación de RF-015
   RF: RF-015 | Depende de: T-018 | Archivos: 2
   Archivos previstos: `frontend/src/App.test.tsx`, `frontend/src/companies/CompanyPage.test.tsx`

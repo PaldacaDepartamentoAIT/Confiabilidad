@@ -169,7 +169,9 @@ const TWO_COMPANIES: Record<string, unknown> = {
 };
 
 const makeTwoCompaniesClient = (): ApiClient => ({
-  get: vi.fn().mockImplementation(async (p: string) => ({ kind: "ok", status: 200, data: TWO_COMPANIES[p] })),
+  get: vi
+    .fn()
+    .mockImplementation(async (p: string) => ({ kind: "ok", status: 200, data: TWO_COMPANIES[p] })),
   post: vi.fn(),
   patch: vi.fn(),
 });
@@ -206,4 +208,18 @@ test("updates active section on browser back/forward (popstate)", async () => {
     expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel", { name: tabName })).toBeVisible();
   }
+});
+
+test("updates the single /company view when switching active organization", async () => {
+  const user = userEvent.setup();
+  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+  window.history.replaceState(null, "", "/company/description");
+  renderCompany(makeTwoCompaniesClient());
+  expect(await screen.findByRole("heading", { level: 1, name: "Norte" })).toBeVisible();
+  await user.click(screen.getByRole("combobox", { name: "Ana" }));
+  await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Planta Sur" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Planta Sur" })).toBeVisible();
+  expect(await screen.findByRole("heading", { level: 1, name: "Sur" })).toBeVisible();
+  expect(window.location.pathname).toBe("/company/description");
 });
