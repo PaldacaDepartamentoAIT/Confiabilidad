@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { navigate, registerNavigationGuard } from "../routing/router";
+import { clearBlockedNavigation, navigate, registerNavigationGuard } from "../routing/router";
 
 export function useUnsavedChangesGuard(dirty: boolean) {
   const allowOnceRef = useRef(false);
@@ -47,6 +47,7 @@ export function useUnsavedChangesGuard(dirty: boolean) {
   }, [pendingTo]);
 
   const cancelLeave = useCallback(() => {
+    clearBlockedNavigation();
     setPendingTo(null);
   }, []);
 

@@ -100,7 +100,7 @@ Estado: aprobado
   Hecho cuando: Al montar `App` directamente en `/profile`, `/company/description` o `/companies/new` con sesión válida, `CompaniesProvider` consulta `GET companies`, el submenú lista las organizaciones, un `activeCompanyId` válido se restaura y uno inválido se descarta sin error; los tests nuevos en `App.test.tsx` pasan y la suite completa sigue en verde.
   Decisiones: Validar que la respuesta `ok` de `getSession` incluya `user` y `terms_status` cadena antes de fijar `session` — Motivo: evita que respuestas no conformes (o stubs parciales) disparen redirecciones erróneas en `CompanyShell` — Confianza: [Cierto] — Cómo revertirla: usar `r.data` directo cuando `r.kind === "ok"` en `frontend/src/App.tsx`.
 
-- [ ] T-019 Corrección: limpiar la acción de navegación bloqueada al cancelar el diálogo de cambios sin guardar y probar el cambio de organización
+- [x] T-019 Corrección: limpiar la acción de navegación bloqueada al cancelar el diálogo de cambios sin guardar y probar el cambio de organización
   Tipo: corrección | Origen: validación de RF-016
   RF: RF-016 | Depende de: — | Archivos: 3
   Archivos previstos: `frontend/src/routing/router.ts`, `frontend/src/companies/useUnsavedChangesGuard.ts`, `frontend/src/companies/CreateCompanyPage.test.tsx`
