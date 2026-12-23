@@ -135,12 +135,10 @@ Estado: aprobado
   Causa: Ningún test comprueba que rutas con ID de organización (`/companies/5`, `/company/5`) no abren una página de detalle propia ni que cambiar de organización activa actualiza la única página `/company`.
   Hecho cuando: `App.test.tsx` verifica que `/companies/5` y `/company/5` no renderizan detalle por organización, `CompanyPage.test.tsx` verifica que al cambiar `activeId` la misma vista `/company` muestra la nueva organización activa, y la suite completa pasa en verde.
 
-- [x] T-024 Corrección: retirar controles sin acción en la pestaña de miembros (`CompanyMembersTab`)
+- [x] T-024 Corrección: retirar controles sin acción en la pestaña de miembros (`CompanyMembersTab`) — DESCARTADA
   Tipo: corrección | Origen: revisión de alcance en validación de RF-013
   RF: RF-013 | Depende de: — | Archivos: 2
-  Archivos previstos: `frontend/src/companies/CompanyMembersTab.tsx`, `frontend/src/companies/CompanyPage.test.tsx`
-  Causa: `CompanyMembersTab.tsx` expone el botón «Invite members» y menús de acción («View role», «Remove» y selección masiva con «Remove») sin implementación (`() => undefined`), fuera del alcance de esta feature.
-  Hecho cuando: La pestaña de miembros muestra el buscador y la tabla con nombre, correo y rol sin exponer botones ni menús sin acción; `CompanyPage.test.tsx` verifica nombre, correo, rol, búsqueda y ausencia de controles sin implementar, y la suite completa pasa en verde.
+  Estado: Descartada por decisión del usuario (2026-12-23): los controles de invitar miembros, selección de filas y menú de acciones se conservan como adelantos visuales sin acción según la actualización de `RF-013` en `spec.md`.
 
 ## Entregas
 
@@ -222,10 +220,10 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Resumen: specs/organizaciones/entregas/E-08b-guarda-salida/resumen.md
   Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: aparece `ConfirmDialog`; sin datos o tras crear no se pide.
 
-- E-09 Correcciones de recarga de sesión, confirmación de salida y pestaña de miembros
-  Tareas: T-018, T-019, T-021, T-022, T-023, T-024 | Líneas reales: 391 | Rama: feat/organizaciones-correcciones-navegacion
+- E-09 Correcciones de recarga de sesión, confirmación de salida y pruebas de navegación
+  Tareas: T-018, T-019, T-021, T-022, T-023 | Líneas reales: 303 | Rama: feat/organizaciones-correcciones-navegacion
   Resumen: specs/organizaciones/entregas/E-09-correcciones-navegacion/resumen.md
-  Cómo probarlo: recargar `/profile` o `/company/members` y abrir «Manage organization» (muestra las organizaciones del usuario y descarta un `activeCompanyId` inválido); en `/companies/new` con datos, intentar cambiar de organización, cancelar y crear una nueva comprobando que la nueva queda activa; en `/company/members` ver la tabla de miembros sin botones sin acción.
+  Cómo probarlo: recargar `/profile` o `/company/members` y abrir «Manage organization» (muestra las organizaciones del usuario y descarta un `activeCompanyId` inválido); en `/companies/new` con datos, intentar cambiar de organización, cancelar y crear una nueva comprobando que la nueva queda activa; recorrer las 4 rutas `/company/*` con recarga directa y atrás/adelante.
 
 - E-10 Corrección de botón de listas y pruebas de pegado `.md` en `MarkdownEditor`
   Tareas: T-020 | Líneas estimadas: 150 | Rama: feat/organizaciones-correcciones-editor
