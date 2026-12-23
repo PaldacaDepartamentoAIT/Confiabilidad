@@ -1,10 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 
 import { App, redirectFor } from "./App";
 import type { SessionInfo } from "./api/auth";
 import { createClient } from "./api/client";
+import { ACTIVE_COMPANY_STORAGE_KEY } from "./companies/activeCompanyStorage";
 import { createI18n } from "./i18n";
 import { LANGUAGE_STORAGE_KEY, type LanguageStorage } from "./i18n/language";
 import { navigate } from "./routing/router";
@@ -358,8 +359,108 @@ test("renders /companies/new and /company routes", async () => {
     </I18nextProvider>,
   );
 
-  expect(await screen.findByRole("heading", { level: 1, name: "Create organization" })).toBeVisible();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Create organization" }),
+  ).toBeVisible();
   act(() => navigate("/company"));
   expect(await screen.findByText("No active organization")).toBeVisible();
+  window.history.replaceState(null, "", "/");
+});
+
+function companyAppClient(requestedUrls: string[]) {
+  const json = (body: unknown, status = 200) =>
+    Promise.resolve(new Response(JSON.stringify(body), { status }));
+  const detail = {
+    id: 5,
+    name: "Planta Norte",
+    description: "# Resumen",
+    members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
+  };
+  return createClient({
+    kind: "browser",
+    appBaseUrl: "",
+    language: () => "en",
+    fetch: ((url: RequestInfo | URL) => {
+      const path = String(url).split("?")[0];
+      requestedUrls.push(path);
+      if (path.endsWith("/companies"))
+        return json({ companies: [{ id: 5, name: "Planta Norte", role: "owner" }] });
+      if (path.endsWith("/companies/5")) return json(detail);
+      if (/\/companies\/\d+$/.test(path)) return json({ code: "not_found" }, 404);
+      return json(answers[path.split("/").pop() ?? ""] ?? {});
+    }) as typeof fetch,
+  });
+}
+
+test.each([
+  ["/profile", "5", true],
+  ["/profile", "999", false],
+  ["/company/description", "5", true],
+  ["/companies/new", "999", false],
+] as const)(
+  "loads session and companies on direct reload of %s (active=%s)",
+  async (startPath, storedId, valid) => {
+    const user = userEvent.setup();
+    window.localStorage.clear();
+    window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, storedId);
+    window.history.replaceState(null, "", startPath);
+    const urls: string[] = [];
+
+    renderApp(companyAppClient(urls));
+
+    await waitFor(() => expect(urls.some((u) => u.endsWith("/companies"))).toBe(true));
+    if (valid) {
+      expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBe("5");
+    } else {
+      await waitFor(() =>
+        expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBeNull(),
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    }
+
+    await user.click(await screen.findByRole("combobox", { name: "Ana" }));
+    await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
+    expect(await screen.findByRole("menuitemradio", { name: "Planta Norte" })).toHaveAttribute(
+      "aria-checked",
+      valid ? "true" : "false",
+    );
+
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  },
+);
+
+test.each([
+  ["/company/description", "Description"],
+  ["/company/roles", "Roles"],
+  ["/company/members", "Members"],
+  ["/company/settings", "Settings"],
+] as const)(
+  "renders /company section directly at %s and responds to popstate",
+  async (route, tab) => {
+    window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+    window.history.replaceState(null, "", route);
+    renderApp(companyAppClient([]));
+    expect(await screen.findByRole("heading", { level: 1, name: "Planta Norte" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+    const nextRoute = route === "/company/members" ? "/company/description" : "/company/members";
+    const nextTab = route === "/company/members" ? "Description" : "Members";
+    window.history.pushState(null, "", nextRoute);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("tab", { name: nextTab })).toHaveAttribute("aria-selected", "true");
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  },
+);
+
+test.each(["/companies/5", "/company/5"])("rejects detail by id at %s", async (route) => {
+  window.history.replaceState(null, "", route);
+  const urls: string[] = [];
+  renderApp(companyAppClient(urls));
+  expect(await screen.findByRole("heading", { level: 1, name: "Sessions" })).toBeVisible();
+  expect(screen.queryByRole("heading", { level: 1, name: "Planta Norte" })).not.toBeInTheDocument();
+  expect(urls.some((u) => u.endsWith("/companies/5"))).toBe(false);
   window.history.replaceState(null, "", "/");
 });
