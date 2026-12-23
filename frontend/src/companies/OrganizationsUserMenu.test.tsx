@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { I18nextProvider } from "react-i18next";
@@ -83,12 +83,12 @@ test("lists organizations with active highlighted, switches active, and opens ac
   };
   renderWithClient(client);
 
-  await user.click(screen.getByRole("combobox", { name: "Ana Pérez" }));
-  await waitFor(() =>
-    expect(screen.getByRole("menuitem", { name: "Manage organization" })).toBeVisible(),
-  );
-  await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
+  const openSubmenu = async () => {
+    await user.click(screen.getByRole("combobox", { name: "Ana Pérez" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Manage organization" }));
+  };
 
+  await openSubmenu();
   expect(await screen.findByRole("menuitemradio", { name: "Planta Norte" })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -98,7 +98,29 @@ test("lists organizations with active highlighted, switches active, and opens ac
     "false",
   );
   expect(screen.getByRole("menuitem", { name: "View active organization" })).toBeVisible();
+  expect(screen.getByRole("menuitem", { name: "Create organization" })).toBeVisible();
 
+  await user.click(screen.getByRole("menuitem", { name: "View active organization" }));
+  expect(window.location.pathname).toBe("/company");
+  expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBe("1");
+
+  window.history.replaceState(null, "", "/profile");
+  const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+  await openSubmenu();
+  await user.click(screen.getByRole("menuitemradio", { name: "Planta Norte" }));
+  expect(window.location.pathname).toBe("/company");
+  expect(
+    setItemSpy.mock.calls.filter(([key]) => key === ACTIVE_COMPANY_STORAGE_KEY),
+  ).toHaveLength(0);
+  setItemSpy.mockRestore();
+
+  window.history.replaceState(null, "", "/profile");
+  await openSubmenu();
+  await user.click(screen.getByRole("menuitem", { name: "Create organization" }));
+  expect(window.location.pathname).toBe("/companies/new");
+  expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBe("1");
+
+  await openSubmenu();
   await user.click(screen.getByRole("menuitemradio", { name: "Planta Sur" }));
   expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBe("2");
   expect(window.location.pathname).toBe("/company");

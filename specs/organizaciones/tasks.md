@@ -121,7 +121,7 @@ Estado: aprobado
   Causa: No hay pruebas que verifiquen abrir/recargar directamente `/company/description`, `/company/roles`, `/company/members` y `/company/settings` ni cambiar de sección con `popstate` (atrás/adelante).
   Hecho cuando: `CompanyPage.test.tsx` y `App.test.tsx` verifican el renderizado inicial directo en las 4 rutas `/company/*` y el cambio de pestaña activa al disparar `popstate` (atrás/adelante), y la suite completa pasa en verde.
 
-- [ ] T-022 Corrección: completar pruebas del submenú de organizaciones para «View active organization», clic en la activa y «Create organization»
+- [x] T-022 Corrección: completar pruebas del submenú de organizaciones para «View active organization», clic en la activa y «Create organization»
   Tipo: corrección | Origen: validación de RF-002, RF-004 y RF-006
   RF: RF-002, RF-004, RF-006 | Depende de: — | Archivos: 1
   Archivos previstos: `frontend/src/companies/OrganizationsUserMenu.test.tsx`
