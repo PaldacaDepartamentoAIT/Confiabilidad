@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 
@@ -145,4 +145,65 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   await waitFor(() => expect(screen.getByText("No active organization")).toBeInTheDocument());
   expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBeNull();
   expect(window.localStorage.getItem(ACTIVE_COMPANY_NAME_STORAGE_KEY)).toBeNull();
+});
+
+const TWO_COMPANIES: Record<string, unknown> = {
+  companies: {
+    companies: [
+      { id: 5, name: "Planta Norte", role: "owner" },
+      { id: 6, name: "Planta Sur", role: "member" },
+    ],
+  },
+  "companies/5": {
+    id: 5,
+    name: "Planta Norte",
+    description: "# Norte",
+    members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
+  },
+  "companies/6": {
+    id: 6,
+    name: "Planta Sur",
+    description: "# Sur",
+    members: [{ name: "Luis", email: "luis@example.com", role: "member" }],
+  },
+};
+
+const makeTwoCompaniesClient = (): ApiClient => ({
+  get: vi.fn().mockImplementation(async (p: string) => ({ kind: "ok", status: 200, data: TWO_COMPANIES[p] })),
+  post: vi.fn(),
+  patch: vi.fn(),
+});
+
+test.each([
+  ["/company/description", "Description"],
+  ["/company/roles", "Roles"],
+  ["/company/members", "Members"],
+  ["/company/settings", "Settings"],
+] as const)("renders initial section directly at %s", async (route, tabName) => {
+  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+  window.history.replaceState(null, "", route);
+  renderCompany(makeTwoCompaniesClient());
+  await screen.findByRole("heading", { level: 1, name: "Planta Norte" });
+  expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tabpanel", { name: tabName })).toBeVisible();
+});
+
+test("updates active section on browser back/forward (popstate)", async () => {
+  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+  window.history.replaceState(null, "", "/company/description");
+  renderCompany(makeTwoCompaniesClient());
+  await screen.findByRole("heading", { level: 1, name: "Norte" });
+  for (const [route, tabName] of [
+    ["/company/members", "Members"],
+    ["/company/roles", "Roles"],
+    ["/company/settings", "Settings"],
+    ["/company/description", "Description"],
+  ] as const) {
+    window.history.pushState(null, "", route);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: tabName })).toBeVisible();
+  }
 });

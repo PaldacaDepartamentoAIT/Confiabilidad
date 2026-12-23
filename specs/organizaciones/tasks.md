@@ -114,7 +114,7 @@ Estado: aprobado
   Causa: `MarkdownEditor.tsx` omite el botón de listas en la barra de herramientas en modo Renderizado y `MarkdownEditor.test.tsx` no cubre el pegado de `.md` en modo Renderizado (`handlePaste`), el botón de listas, los niveles H1/H4 ni las etiquetas `M`/`R`.
   Hecho cuando: En modo Renderizado existe el botón «Bulleted list» (`companies.mdList`) que inserta/alterna una lista en vivo y desaparece en modo Markdown de solo lectura; `MarkdownEditor.test.tsx` verifica el botón de listas, el pegado de `.md` en modo Renderizado manteniendo encabezados/negritas/listas/vínculos (y descartando HTML crudo/enlaces inseguros), los 4 niveles H1–H4 y los botones `M`/`R`, y la suite completa pasa en verde.
 
-- [ ] T-021 Corrección: añadir pruebas de recarga directa y navegación atrás/adelante en las rutas de secciones de `/company`
+- [x] T-021 Corrección: añadir pruebas de recarga directa y navegación atrás/adelante en las rutas de secciones de `/company`
   Tipo: corrección | Origen: validación de RF-020
   RF: RF-020 | Depende de: T-018 | Archivos: 2
   Archivos previstos: `frontend/src/companies/CompanyPage.test.tsx`, `frontend/src/App.test.tsx`

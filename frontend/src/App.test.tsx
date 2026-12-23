@@ -436,3 +436,25 @@ test.each([
     window.history.replaceState(null, "", "/");
   },
 );
+
+test.each([
+  ["/company/description", "Description"],
+  ["/company/roles", "Roles"],
+  ["/company/members", "Members"],
+  ["/company/settings", "Settings"],
+] as const)("renders /company section directly at %s and responds to popstate", async (route, tab) => {
+  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+  window.history.replaceState(null, "", route);
+  renderApp(companyAppClient([]));
+  expect(await screen.findByRole("heading", { level: 1, name: "Planta Norte" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+  const nextRoute = route === "/company/members" ? "/company/description" : "/company/members";
+  const nextTab = route === "/company/members" ? "Description" : "Members";
+  window.history.pushState(null, "", nextRoute);
+  act(() => {
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(screen.getByRole("tab", { name: nextTab })).toHaveAttribute("aria-selected", "true");
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
