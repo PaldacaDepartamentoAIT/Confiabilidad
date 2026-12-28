@@ -175,7 +175,11 @@ function insertHtmlAtRange(
   const firstEl = fragment.firstElementChild;
   const last = fragment.lastChild;
 
-  if (range && root.contains(range.commonAncestorContainer)) {
+  const emptyBlock =
+    range && range.collapsed ? findAncestorTag(root, range.startContainer, ["p", "div"]) : null;
+  if (emptyBlock && emptyBlock.parentElement === root && !emptyBlock.textContent?.trim()) {
+    emptyBlock.replaceWith(fragment);
+  } else if (range && root.contains(range.commonAncestorContainer)) {
     range.deleteContents();
     range.insertNode(fragment);
   } else {
@@ -607,7 +611,7 @@ function detectRenderedFormat(root: HTMLDivElement): ActiveFormat {
         bold = true;
       } else if (tag === "em" || tag === "i") {
         italic = true;
-      } else if (tag === "li" || tag === "ul") {
+      } else if (tag === "li" || tag === "ul" || tag === "ol") {
         list = true;
       }
     }
@@ -1194,7 +1198,8 @@ export function MarkdownEditor({
     ) {
       const li = findAncestorTag(editorRef.current, sel.anchorNode, ["li"]);
       const list = li?.parentElement;
-      if (li && list && list.tagName.toLowerCase() === "ul") {
+      const listTag = list?.tagName.toLowerCase();
+      if (li && list && (listTag === "ul" || listTag === "ol")) {
         const range = sel.getRangeAt(0);
         const beforeRange = document.createRange();
         beforeRange.setStart(li, 0);
@@ -1215,7 +1220,7 @@ export function MarkdownEditor({
             list.after(p);
             li.remove();
           } else {
-            const afterList = document.createElement("ul");
+            const afterList = document.createElement(listTag);
             items.slice(idx + 1).forEach((item) => afterList.appendChild(item));
             li.remove();
             list.after(p, afterList);

@@ -269,8 +269,14 @@
 .md-surface h2,
 .md-surface h3,
 .md-surface h4,
+.md-surface h5,
+.md-surface h6,
 .md-surface p,
-.md-surface ul {
+.md-surface ul,
+.md-surface ol,
+.md-surface blockquote,
+.md-surface pre,
+.md-surface table {
   margin: 0 0 8px;
 }
 
@@ -289,16 +295,78 @@
   font-weight: 600;
 }
 
-.md-surface h4 {
+.md-surface h4,
+.md-surface h5,
+.md-surface h6 {
   font-size: 14px;
   font-weight: 600;
 }
 
-.md-surface ul {
+.md-surface ul,
+.md-surface ol {
   margin: 0 0 8px;
   padding-left: 22px;
-  list-style-type: disc;
   list-style-position: outside;
+}
+
+.md-surface ul {
+  list-style-type: disc;
+}
+
+.md-surface ol {
+  list-style-type: decimal;
+}
+
+.md-surface hr {
+  border: 0;
+  border-top: 1px solid var(--gray);
+  margin: 12px 0;
+}
+
+.md-surface blockquote {
+  padding: 4px 12px;
+  border-left: 3px solid var(--ctrl);
+  color: var(--text2);
+}
+
+.md-surface code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--secondary) 55%, var(--bg));
+}
+
+.md-surface pre {
+  padding: 10px 12px;
+  border: 1px solid var(--gray);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--secondary) 35%, var(--bg));
+  overflow-x: auto;
+}
+
+.md-surface pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.md-surface table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.md-surface th,
+.md-surface td {
+  padding: 8px 10px;
+  border: 1px solid var(--gray);
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-surface th {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--secondary) 45%, var(--bg));
 }
 
 .md-surface a {

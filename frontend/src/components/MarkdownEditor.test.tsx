@@ -446,3 +446,58 @@ test("removes the bullet when pressing Backspace at the start of a list item", (
   expect(editor.querySelectorAll("li")).toHaveLength(3);
   expect(screen.getByTestId("md-output").textContent).toBe("- uno\n- dos\n- tres");
 });
+
+test("renders pasted GFM tables, horizontal rules, ordered lists, blockquotes, code, and strikethrough and round-trips", () => {
+  render(<Harness />);
+  const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
+
+  const sample = [
+    "---",
+    "",
+    "### 3. Funcionalidades Principales",
+    "",
+    "| Módulo | Descripción |",
+    "| :-- | :-- |",
+    "| **Panel de Monitoreo** | Seguimiento en vivo con `alertas` y ~~ruido~~. |",
+    "",
+    "1. Primero",
+    "2. Segundo",
+    "",
+    "> Nota _importante_ de __operación__ con mi_variable",
+    "",
+    "```ts",
+    "const #notHeading = 1;",
+    "```",
+  ].join("\n");
+
+  fireEvent.paste(editor, {
+    clipboardData: {
+      getData: () => sample,
+    },
+  });
+
+  expect(editor.querySelector("hr")).toBeInTheDocument();
+  expect(editor.querySelector("h3")).toHaveTextContent("3. Funcionalidades Principales");
+  const table = editor.querySelector("table")!;
+  expect(table).toBeInTheDocument();
+  expect(table.querySelectorAll("th").length).toBe(2);
+  expect(table.querySelector("td strong")).toHaveTextContent("Panel de Monitoreo");
+  expect(table.querySelector("td code")).toHaveTextContent("alertas");
+  expect(table.querySelector("td del")).toHaveTextContent("ruido");
+  expect(editor.querySelectorAll("ol > li")).toHaveLength(2);
+  expect(editor.querySelector("blockquote em")).toHaveTextContent("importante");
+  expect(editor.querySelector("blockquote strong")).toHaveTextContent("operación");
+  expect(editor.querySelector("blockquote")).toHaveTextContent("mi_variable");
+  expect(editor.querySelector("pre code")).toHaveTextContent("const #notHeading = 1;");
+
+  const output = screen.getByTestId("md-output").textContent ?? "";
+  expect(output).toContain("---");
+  expect(output).toContain("| Módulo | Descripción |");
+  expect(output).toContain("| :--- | :--- |");
+  expect(output).toContain(
+    "| **Panel** **de** **Monitoreo** | Seguimiento en vivo con `alertas` y ~~ruido~~. |",
+  );
+  expect(output).toContain("1. Primero\n2. Segundo");
+  expect(output).toContain("> Nota *importante* de **operación** con mi_variable");
+  expect(output).toContain("```\nconst #notHeading = 1;\n```");
+});
