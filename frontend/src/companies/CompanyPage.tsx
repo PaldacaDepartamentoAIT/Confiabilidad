@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getCompany, type CompanyDetail } from "../api/companies";
 import { Button } from "../components/Button";
 import { FormMessage } from "../components/FormMessage";
+import { remarkGfmLite } from "../components/remarkGfmLite";
 import { Tabs } from "../layouts/Tabs";
 import { tabId, tabPanelId } from "../layouts/tabIds";
 import { navigate, useLocation } from "../routing/router";
@@ -43,8 +44,8 @@ export function CompanyPage(props: CompanyPageProps) {
   const { path } = useLocation();
   const { activeId, activeName, justCreated, activate, status } = useCompanies();
   const { goLogin, goTerms } = useSessionActions(props);
-  const [detail, setDetail] = useState<CompanyDetail | null>(
-    () => (justCreated && justCreated.id === activeId ? justCreated : null),
+  const [detail, setDetail] = useState<CompanyDetail | null>(() =>
+    justCreated && justCreated.id === activeId ? justCreated : null,
   );
   const activeTab = tabFromPath(path);
   const [loading, setLoading] = useState(false);
@@ -120,8 +121,7 @@ export function CompanyPage(props: CompanyPageProps) {
   );
 
   const freshDetail = shownId !== null && detail !== null && detail.id === shownId ? detail : null;
-  const activeDetail =
-    switchPhase === "out" ? lastDetailRef.current : freshDetail;
+  const activeDetail = switchPhase === "out" ? lastDetailRef.current : freshDetail;
   if (switchPhase !== "out" && freshDetail) {
     lastDetailRef.current = freshDetail;
   }
@@ -228,6 +228,7 @@ export function CompanyPage(props: CompanyPageProps) {
                   activeDetail.description ? (
                     <div className="company-markdown">
                       <Markdown
+                        remarkPlugins={[remarkGfmLite]}
                         components={{
                           a: ({ href, children }) =>
                             isSafeLink(href) ? (
