@@ -30,6 +30,10 @@ export function canNavigate(to: string): boolean {
   return true;
 }
 
+export function clearBlockedNavigation(): void {
+  blockedAction = null;
+}
+
 if (typeof window !== "undefined") {
   lastLocation = window.location.pathname + window.location.hash;
   window.addEventListener(CHANGE, (event) => {

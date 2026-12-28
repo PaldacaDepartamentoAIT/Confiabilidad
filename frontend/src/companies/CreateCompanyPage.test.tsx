@@ -146,3 +146,50 @@ test("confirms with custom dialog before leaving with unsaved changes and skips 
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(window.location.pathname).toBe("/profile");
 });
+
+const MULTI_ORG_LIST = [
+  { id: 1, name: "Planta Norte", role: "owner" },
+  { id: 2, name: "Planta Sur", role: "member" },
+];
+
+const makeMultiOrgClient = (): ApiClient => ({
+  ...makeClient(),
+  get: vi.fn().mockResolvedValue({ kind: "ok", status: 200, data: { companies: MULTI_ORG_LIST } }),
+});
+
+async function pickPlantaSur(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("combobox", { name: "Ana" }));
+  await user.click(screen.getByRole("menuitem", { name: "Manage organization" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Planta Sur" }));
+}
+
+test("clears blocked organization switch on cancel before creating a new organization", async () => {
+  const user = userEvent.setup();
+  window.localStorage.setItem("confiabilidad.activeCompanyId", "1");
+  renderCreate(makeMultiOrgClient());
+  fireEvent.change(screen.getByLabelText(/organization name/i), { target: { value: "Nueva" } });
+  await pickPlantaSur(user);
+  expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
+  expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("1");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "Create organization" }));
+  await waitFor(() => expect(window.location.pathname).toBe("/company"));
+  expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("7");
+});
+
+test("confirms organization switch when only description has unsaved changes", async () => {
+  const user = userEvent.setup();
+  window.localStorage.setItem("confiabilidad.activeCompanyId", "1");
+  renderCreate(makeMultiOrgClient());
+  const descInput = screen.getByRole("textbox", { name: /description/i });
+  descInput.innerHTML = "<p>Borrador sin guardar</p>";
+  fireEvent.input(descInput);
+  await pickPlantaSur(user);
+  expect(screen.getByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/companies/new");
+  expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("1");
+  await user.click(screen.getByRole("button", { name: "Leave" }));
+  await waitFor(() => expect(window.location.pathname).toBe("/company"));
+  expect(window.localStorage.getItem("confiabilidad.activeCompanyId")).toBe("2");
+});

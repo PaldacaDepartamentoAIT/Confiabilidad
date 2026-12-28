@@ -70,7 +70,9 @@ El sistema deberá mostrar en la página de detalle de la organización activa s
 con sus iniciales y secciones navegables en orden: Descripción, Roles (vacía por ahora), Miembros
 y Configuración (vacía por ahora). La descripción se renderizará desde Markdown (cuando exista) sin
 interpretar HTML crudo y admitiendo solo vínculos con esquema http, https o mailto. La sección de
-miembros mostrará la lista de miembros con nombre, correo y rol.
+miembros mostrará el buscador y la lista de miembros con nombre, correo y rol, y podrá mostrar
+como adelanto visual sin acción los controles de invitar miembros, selección de filas y menú de
+acciones (ver rol y remover).
 
 ### RF-014 Acceso a la página sin organización activa
 Si el usuario accede a la página de detalle sin tener una organización activa, entonces el sistema
@@ -121,8 +123,9 @@ controles de atrás/adelante del navegador deberá conservar o cambiar a la secc
 
 ## Fuera de alcance
 
-- Invitar usuarios y cualquier gestión de miembros (añadir, quitar, cambiar roles) más allá del
-  owner inicial.
+- Lógica y acciones reales de invitar usuarios o gestionar miembros (añadir, quitar, cambiar roles)
+  más allá del owner inicial (los controles visibles en la pestaña de miembros son solo adelantos
+  visuales sin acción).
 - Seguidores y cualquier métrica social.
 - Edición del nombre o de la descripción de una organización ya creada.
 - Eliminación de organizaciones (borrado lógico, suspensión y reactivación).
@@ -163,3 +166,6 @@ controles de atrás/adelante del navegador deberá conservar o cambiar a la secc
   `/company/roles`, `/company/members`, `/company/settings`) — RF: RF-013, RF-020 — Estado: aprobada
 - 2026-12-22 — El modo Markdown del editor pasa a ser de solo lectura y el pegado de `.md` aplica
   en modo Renderizado — RF: RF-018 — Estado: aprobada
+- 2026-12-23 — Se conservan como adelantos visuales sin acción los controles de la pestaña de
+  miembros (botón «Invitar miembros», selección de filas y menú de acciones) — RF: RF-013 —
+  Estado: aprobada
