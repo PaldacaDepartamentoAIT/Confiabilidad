@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 
@@ -64,8 +64,11 @@ test("renders Markdown description safely, switches tabs to members, and clears 
           id: 5,
           name: "Planta Norte",
           description:
-            "# Resumen\n\nTexto **importante**\n\n- [Sitio](https://planta.example.com)\n- [Mal](javascript:alert(1))\n\n<script>alert(1)</script>",
-          members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
+            "# Resumen\n\nTexto **importante**\n\n- [Sitio](https://planta.example.com)\n- [Portal](http://intranet.example.com)\n- [Correo](mailto:soporte@planta.example.com)\n- [Mal](javascript:alert(1))\n\n<script>alert(1)</script>",
+          members: [
+            { name: "Ana", email: "ana@example.com", role: "owner" },
+            { name: "Luis", email: "luis@example.com", role: "member" },
+          ],
         },
       };
     }),
@@ -85,6 +88,14 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   expect(screen.getByRole("link", { name: "Sitio" })).toHaveAttribute(
     "href",
     "https://planta.example.com",
+  );
+  expect(screen.getByRole("link", { name: "Portal" })).toHaveAttribute(
+    "href",
+    "http://intranet.example.com",
+  );
+  expect(screen.getByRole("link", { name: "Correo" })).toHaveAttribute(
+    "href",
+    "mailto:soporte@planta.example.com",
   );
   expect(screen.queryByRole("link", { name: "Mal" })).not.toBeInTheDocument();
   expect(document.querySelector("script")).toBeNull();
@@ -109,10 +120,14 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   expect(screen.getByRole("button", { name: "Invite members" })).toBeVisible();
   const table = screen.getByRole("table");
   expect(table).toBeVisible();
-  expect(screen.getByText("Owner")).toBeVisible();
-  expect(screen.getByText("ana@example.com")).toBeVisible();
+  expect(within(table).getByText("Ana")).toBeVisible();
+  expect(within(table).getByText("ana@example.com")).toBeVisible();
+  expect(within(table).getByText("Owner")).toBeVisible();
+  expect(within(table).getByText("Luis")).toBeVisible();
+  expect(within(table).getByText("luis@example.com")).toBeVisible();
+  expect(within(table).getByText("Member")).toBeVisible();
 
-  await user.click(screen.getByRole("combobox", { name: "Actions" }));
+  await user.click(screen.getAllByRole("combobox", { name: "Actions" })[0]);
   const actionsMenu = screen.getByRole("listbox", { name: "Actions" });
   expect(table.contains(actionsMenu)).toBe(false);
   expect(screen.getByRole("option", { name: "View role" })).toBeVisible();
@@ -126,6 +141,10 @@ test("renders Markdown description safely, switches tabs to members, and clears 
   expect(screen.getByRole("option", { name: "Remove" })).toBeVisible();
 
   const search = screen.getByLabelText("Search members");
+  await user.type(search, "Luis");
+  expect(within(table).getByText("Luis")).toBeVisible();
+  expect(within(table).queryByText("Ana")).not.toBeInTheDocument();
+  await user.clear(search);
   await user.type(search, "nadie");
   expect(screen.getByText("No members match your search.")).toBeVisible();
   unmount();
@@ -273,4 +292,33 @@ test("renders GFM tables, horizontal rules, ordered lists, and strikethrough in 
   expect(table.querySelector("td strong")).toHaveTextContent("Panel de Monitoreo");
   expect(table.querySelector("td del")).toHaveTextContent("manual");
   expect(descPanel.querySelectorAll("ol > li")).toHaveLength(2);
+});
+
+test("renders empty description state when description is empty", async () => {
+  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+  const client: ApiClient = {
+    get: vi.fn().mockImplementation(async (path: string) =>
+      path === "companies"
+        ? {
+            kind: "ok",
+            status: 200,
+            data: { companies: [{ id: 5, name: "Planta Norte", role: "owner" }] },
+          }
+        : {
+            kind: "ok",
+            status: 200,
+            data: {
+              id: 5,
+              name: "Planta Norte",
+              description: "",
+              members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
+            },
+          },
+    ),
+    post: vi.fn(),
+    patch: vi.fn(),
+  };
+
+  renderCompany(client);
+  expect(await screen.findByText("No description provided.")).toBeVisible();
 });

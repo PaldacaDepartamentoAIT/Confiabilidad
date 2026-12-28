@@ -468,22 +468,28 @@ function applyLiveMarkdown(root: HTMLDivElement): boolean {
       return true;
     }
 
+    const olMatch = /^(\d+)\.\s/.exec(full);
     const listMatch = /^[-*]\s/.exec(full);
-    if (listMatch && offset >= listMatch[0].length) {
-      const ul = document.createElement("ul");
+    const matchedList = olMatch ?? listMatch;
+    if (matchedList && offset >= matchedList[0].length) {
+      const list = document.createElement(olMatch ? "ol" : "ul");
+      if (olMatch) {
+        const startNum = Number(olMatch[1]) || 1;
+        if (startNum !== 1) list.setAttribute("start", String(startNum));
+      }
       const li = document.createElement("li");
-      const rest = full.slice(listMatch[0].length);
+      const rest = full.slice(matchedList[0].length);
       const nextText = document.createTextNode(rest);
       li.appendChild(rest ? nextText : document.createElement("br"));
-      ul.appendChild(li);
+      list.appendChild(li);
       if (isDirectText) {
-        textNode.replaceWith(ul);
+        textNode.replaceWith(list);
       } else if (blockEl) {
-        blockEl.replaceWith(ul);
+        blockEl.replaceWith(list);
       }
       const nextRange = document.createRange();
       if (rest) {
-        nextRange.setStart(nextText, Math.max(0, offset - listMatch[0].length));
+        nextRange.setStart(nextText, Math.max(0, offset - matchedList[0].length));
       } else {
         nextRange.setStart(li, 0);
       }

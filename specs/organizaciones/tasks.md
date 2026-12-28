@@ -138,14 +138,14 @@ Estado: aprobado
   RF: RF-013 | Depende de: — | Archivos: 2
   Estado: Descartada por decisión del usuario (2026-12-23): los controles de invitar miembros, selección de filas y menú de acciones se conservan como adelantos visuales sin acción según la actualización de `RF-013` en `spec.md`.
 
-- [ ] T-025 Corrección: soportar listas ordenadas (`1. `) al escribir en modo Renderizado y completar pruebas de `MarkdownEditor`
+- [x] T-025 Corrección: soportar listas ordenadas (`1. `) al escribir en modo Renderizado y completar pruebas de `MarkdownEditor`
   Tipo: corrección | Origen: validación de RF-018
   RF: RF-018 | Depende de: — | Archivos: 2
   Archivos previstos: `frontend/src/components/MarkdownEditor.tsx`, `frontend/src/components/MarkdownEditor.test.tsx`
   Causa: `applyLiveMarkdown` en `MarkdownEditor.tsx:475` solo detecta `- ` y `* `, no `1. `; además `MarkdownEditor.test.tsx` no verifica H1/H4, escritura en vivo de `- `, `* ` y `1. `, ni el texto visible `"M"`/`"R"`.
   Hecho cuando: escribir `1. ` en modo Renderizado crea `<ol><li>` (sin botón de listas en la barra), `MarkdownEditor.test.tsx` verifica H1–H4, escritura en vivo de `- `, `* ` y `1. `, y los botones visibles `"M"`/`"R"`, y la suite completa sigue en verde.
 
-- [ ] T-026 Corrección: completar pruebas de enlaces `http://`/`mailto:`, descripción vacía y miembros en `CompanyPage`
+- [x] T-026 Corrección: completar pruebas de enlaces `http://`/`mailto:`, descripción vacía y miembros en `CompanyPage`
   Tipo: corrección | Origen: validación de RF-013
   RF: RF-013 | Depende de: — | Archivos: 1
   Archivos previstos: `frontend/src/companies/CompanyPage.test.tsx`
@@ -239,6 +239,11 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
 
 - E-10 Corrección de botón de listas en `MarkdownEditor` — DESCARTADA
   Tareas: T-020 (descartada por el usuario el 2026-12-28; sustituida en lo relativo a pegado/renderizado `.md` por `fix/markdown-tablas-render` PR #232 y `fix/markdown-tablas-detalle` PR #233).
+
+- E-11 Correcciones finales de validación: listas ordenadas en vivo (`1. `) y cobertura en `MarkdownEditor` y `CompanyPage`
+  Tareas: T-025, T-026 | Líneas reales: 134 | Rama: feat/organizaciones-correcciones-validacion
+  Resumen: specs/organizaciones/entregas/E-11-correcciones-validacion/resumen.md
+  Cómo probarlo: en `/companies/new`, escribir `1. ` en modo Renderizado y verificar que se convierte en lista numerada sin botón de listas en la barra; comprobar enlaces `http://`/`mailto:`, descripción vacía y filtrado de miembros en `/company`.
 
 ## RF sin tarea
 
