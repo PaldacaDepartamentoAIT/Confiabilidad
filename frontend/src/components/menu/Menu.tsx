@@ -4,9 +4,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { IconChevronRight } from "../../icons";
 import "./Menu.css";
@@ -17,11 +19,14 @@ export type MenuOption = {
   lang?: string;
   icon?: ReactNode;
   disabled?: boolean;
+  selected?: boolean;
+  pinned?: boolean;
+  submenu?: readonly MenuOption[];
 };
 
 export type MenuTriggerProps = {
   role: "combobox";
-  "aria-haspopup": "listbox";
+  "aria-haspopup": "listbox" | "menu";
   "aria-expanded": boolean;
   "aria-controls": string | undefined;
   "aria-activedescendant": string | undefined;
@@ -39,6 +44,7 @@ type MenuProps = {
   align?: "left" | "right";
   placement?: "down" | "up";
   selectable?: boolean;
+  portal?: boolean;
 };
 
 const TYPE_AHEAD_MS = 700;
@@ -57,20 +63,33 @@ export function Menu({
   align = "left",
   placement = "down",
   selectable = true,
+  portal = false,
 }: MenuProps) {
   const id = useId();
   const listId = `${id}-list`;
   const optionId = (index: number) => `${id}-option-${index}`;
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const [active, setActive] = useState(-1);
-  const [layout, setLayout] = useState<{ openUp: boolean; maxHeight?: number }>({
+  const [openSubIndex, setOpenSubIndex] = useState<number | null>(null);
+  const [subActive, setSubActive] = useState(-1);
+  const [layout, setLayout] = useState<{
+    openUp: boolean;
+    maxHeight?: number;
+    style?: CSSProperties;
+  }>({
     openUp: placement === "up",
   });
   const typed = useRef({ text: "", timer: 0 });
   const selected = options.findIndex((option) => option.value === value);
   const last = options.length - 1;
+  const hasAnySubmenu = options.some((option) => Boolean(option.submenu));
+  const popupRole = hasAnySubmenu ? "menu" : "listbox";
+  const itemRole = hasAnySubmenu ? "menuitem" : "option";
+  const openSubOptions =
+    openSubIndex !== null ? (options[openSubIndex]?.submenu ?? null) : null;
 
   useLayoutEffect(() => {
     if (!open) {
@@ -94,10 +113,24 @@ export function Menu({
       const openUp =
         placement === "up" || (spaceBelow < FLIP_BELOW_THRESHOLD && spaceAbove > spaceBelow);
       const available = openUp ? spaceAbove : spaceBelow;
-      setLayout({
-        openUp,
-        maxHeight: Math.min(MAX_MENU_HEIGHT, Math.floor(available)),
-      });
+      const maxHeight = Math.min(MAX_MENU_HEIGHT, Math.floor(available));
+      const style: CSSProperties | undefined = portal
+        ? {
+            position: "fixed",
+            margin: 0,
+            minWidth: 0,
+            width: "max-content",
+            maxWidth: "calc(100vw - 16px)",
+            maxHeight,
+            ...(openUp
+              ? { top: "auto", bottom: Math.max(VIEWPORT_PAD, viewportH - rect.top + 4) }
+              : { top: rect.bottom + 4, bottom: "auto" }),
+            ...(align === "right"
+              ? { left: "auto", right: Math.max(VIEWPORT_PAD, window.innerWidth - rect.right) }
+              : { left: Math.max(VIEWPORT_PAD, rect.left), right: "auto" }),
+          }
+        : undefined;
+      setLayout({ openUp, maxHeight, style });
     }
     updateLayout();
     window.addEventListener("resize", updateLayout);
@@ -106,11 +139,13 @@ export function Menu({
       window.removeEventListener("resize", updateLayout);
       window.removeEventListener("scroll", updateLayout, true);
     };
-  }, [open, placement]);
+  }, [align, open, placement, portal]);
 
   useEffect(() => {
     if (!open) {
       setShown(false);
+      setOpenSubIndex(null);
+      setSubActive(-1);
       return;
     }
     const frame = requestAnimationFrame(() => setShown(true));
@@ -120,7 +155,10 @@ export function Menu({
   useEffect(() => {
     if (!open) return;
     function closeOutside(event: MouseEvent) {
-      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!wrapperRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+        setOpen(false);
+      }
     }
     document.addEventListener("mousedown", closeOutside);
     return () => document.removeEventListener("mousedown", closeOutside);
@@ -131,9 +169,36 @@ export function Menu({
     setOpen(true);
   }
 
+  function firstEnabledIndex(list: readonly MenuOption[]): number {
+    return list.findIndex((opt) => !opt.disabled);
+  }
+
+  function moveEnabled(list: readonly MenuOption[], from: number, step: 1 | -1): number {
+    if (list.length === 0) return -1;
+    let next = from;
+    for (let i = 0; i < list.length; i += 1) {
+      const candidate = next + step;
+      if (candidate < 0 || candidate >= list.length) return from;
+      next = candidate;
+      if (!list[next].disabled) return next;
+    }
+    return from;
+  }
+
   function choose(index: number) {
     if (index < 0 || options[index].disabled) return;
+    if (options[index].submenu) {
+      setOpenSubIndex(index);
+      setSubActive(firstEnabledIndex(options[index].submenu!));
+      return;
+    }
     onSelect(options[index].value);
+    setOpen(false);
+  }
+
+  function chooseSub(index: number) {
+    if (!openSubOptions || index < 0 || openSubOptions[index].disabled) return;
+    onSelect(openSubOptions[index].value);
     setOpen(false);
   }
 
@@ -176,6 +241,44 @@ export function Menu({
       }
       return;
     }
+    if (openSubOptions) {
+      switch (event.key) {
+        case "ArrowDown":
+          setSubActive(moveEnabled(openSubOptions, subActive, 1));
+          break;
+        case "ArrowUp":
+          setSubActive(
+            subActive < 0 ? openSubOptions.length - 1 : moveEnabled(openSubOptions, subActive, -1),
+          );
+          break;
+        case "Home":
+          setSubActive(firstEnabledIndex(openSubOptions));
+          break;
+        case "End":
+          for (let i = openSubOptions.length - 1; i >= 0; i -= 1) {
+            if (!openSubOptions[i].disabled) {
+              setSubActive(i);
+              break;
+            }
+          }
+          break;
+        case "ArrowLeft":
+          setOpenSubIndex(null);
+          setSubActive(-1);
+          break;
+        case "Enter":
+        case " ":
+          chooseSub(subActive);
+          break;
+        case "Escape":
+          setOpen(false);
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      return;
+    }
     switch (event.key) {
       case "ArrowDown":
         setActive(Math.min(last, active + 1));
@@ -183,6 +286,13 @@ export function Menu({
       case "ArrowUp":
         setActive(active < 0 ? last : Math.max(0, active - 1));
         break;
+      case "ArrowRight":
+        if (active >= 0 && options[active]?.submenu) {
+          setOpenSubIndex(active);
+          setSubActive(firstEnabledIndex(options[active].submenu!));
+          break;
+        }
+        return;
       case "Home":
         setActive(options.length === 0 ? -1 : 0);
         break;
@@ -207,12 +317,15 @@ export function Menu({
       ref={wrapperRef}
       className="select"
       onBlur={(event) => {
-        if (!wrapperRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+        const target = event.relatedTarget as Node | null;
+        if (!wrapperRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+          setOpen(false);
+        }
       }}
     >
       {renderTrigger({
         role: "combobox",
-        "aria-haspopup": "listbox",
+        "aria-haspopup": popupRole,
         "aria-expanded": open,
         "aria-controls": open ? listId : undefined,
         "aria-activedescendant": open && active >= 0 ? optionId(active) : undefined,
@@ -223,45 +336,139 @@ export function Menu({
           if (event.key === " ") event.preventDefault();
         },
       })}
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={label}
-          style={layout.maxHeight === undefined ? undefined : { maxHeight: layout.maxHeight }}
-          className={[
-            "menu",
-            shown && "open",
-            align === "right" && "menu-right",
-            layout.openUp && "menu-up",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          onMouseLeave={() => {
-            if (!selectable) setActive(-1);
-          }}
-        >
-          {options.map((option, index) => (
+      {open &&
+        (() => {
+          const menuNode = (
+            <ul
+              ref={menuRef}
+              id={listId}
+              role={popupRole}
+              aria-label={label}
+              style={
+                layout.style ??
+                (layout.maxHeight === undefined ? undefined : { maxHeight: layout.maxHeight })
+              }
+              className={[
+                "menu",
+                shown && "open",
+                align === "right" && "menu-right",
+                layout.openUp && "menu-up",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              onMouseLeave={() => {
+                if (!selectable) setActive(-1);
+              }}
+            >
+              {options.map((option, index) => {
+                const hasSubmenu = Boolean(option.submenu);
+                const subOpen = openSubIndex === index;
+                return (
+                  <li
+                    key={option.value}
+                    id={optionId(index)}
+                    role={itemRole}
+                    lang={option.lang}
+                    aria-selected={
+                      itemRole === "option"
+                        ? selectable
+                          ? index === selected
+                          : Boolean(option.selected)
+                        : undefined
+                    }
+                    aria-disabled={option.disabled || undefined}
+                    aria-haspopup={hasSubmenu ? "menu" : undefined}
+                    aria-expanded={hasSubmenu ? subOpen : undefined}
+                    className={["option", index === active && "highlight"].filter(Boolean).join(" ")}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => {
+                      if (option.disabled) return;
+                      setActive(index);
+                      if (hasSubmenu) {
+                        setOpenSubIndex(index);
+                        setSubActive(-1);
+                      } else {
+                        setOpenSubIndex(null);
+                        setSubActive(-1);
+                      }
+                    }}
+                    onClick={() => choose(index)}
+                  >
+                    {selectable ? <IconChevronRight className="option-check" /> : option.icon}
+                    <span className="option-label">{option.label}</span>
+                    {hasSubmenu ? <IconChevronRight className="submenu-chevron" /> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          );
+          const scrollableSubs = openSubOptions
+            ? openSubOptions
+                .map((sub, subIdx) => ({ sub, subIdx }))
+                .filter(({ sub }) => !sub.pinned)
+            : [];
+          const pinnedSubs = openSubOptions
+            ? openSubOptions
+                .map((sub, subIdx) => ({ sub, subIdx }))
+                .filter(({ sub }) => sub.pinned)
+            : [];
+          const renderSubOption = ({ sub, subIdx }: { sub: MenuOption; subIdx: number }) => (
             <li
-              key={option.value}
-              id={optionId(index)}
-              role="option"
-              lang={option.lang}
-              aria-selected={selectable ? index === selected : false}
-              aria-disabled={option.disabled || undefined}
-              className={["option", index === active && "highlight"].filter(Boolean).join(" ")}
+              key={sub.value}
+              id={`${id}-sub-option-${subIdx}`}
+              role={sub.selected !== undefined ? "menuitemradio" : "menuitem"}
+              aria-checked={sub.selected !== undefined ? Boolean(sub.selected) : undefined}
+              aria-disabled={sub.disabled || undefined}
+              className={["option", subIdx === subActive && "highlight"].filter(Boolean).join(" ")}
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => {
-                if (!option.disabled) setActive(index);
+                if (!sub.disabled) setSubActive(subIdx);
               }}
-              onClick={() => choose(index)}
+              onClick={() => chooseSub(subIdx)}
             >
-              {selectable ? <IconChevronRight className="option-check" /> : option.icon}
-              {option.label}
+              {sub.icon}
+              <span className="option-label">{sub.label}</span>
             </li>
-          ))}
-        </ul>
-      )}
+          );
+          const submenuNode =
+            openSubOptions && openSubIndex !== null ? (
+              <ul
+                role="menu"
+                aria-label={
+                  typeof options[openSubIndex].label === "string"
+                    ? options[openSubIndex].label
+                    : options[openSubIndex].value
+                }
+                className={["menu submenu", shown && "open", layout.openUp && "menu-up"]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                {scrollableSubs.length > 0 ? (
+                  <div role="presentation" className="submenu-scroll">
+                    {scrollableSubs.map(renderSubOption)}
+                  </div>
+                ) : null}
+                {pinnedSubs.length > 0 ? (
+                  <div
+                    role="presentation"
+                    className={
+                      scrollableSubs.length > 0
+                        ? "submenu-footer has-divider"
+                        : "submenu-footer"
+                    }
+                  >
+                    {pinnedSubs.map(renderSubOption)}
+                  </div>
+                ) : null}
+              </ul>
+            ) : null;
+          return (
+            <>
+              {portal ? createPortal(menuNode, document.body) : menuNode}
+              {submenuNode}
+            </>
+          );
+        })()}
     </div>
   );
 }

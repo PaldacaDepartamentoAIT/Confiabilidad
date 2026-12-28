@@ -145,7 +145,7 @@ test("selecciona todas las demás sesiones desde la cabecera y limpia cliente al
   expect(screen.queryByText("203.0.113.9")).not.toBeInTheDocument();
 
   await user.click(screen.getByRole("combobox", { name: "Ana García" }));
-  await user.click(screen.getByRole("option", { name: "Cerrar sesión" }));
+  await user.click(screen.getByRole("menuitem", { name: "Cerrar sesión" }));
   expect(storage.get()).toBeNull();
   expect(loggedOut).toBe(true);
   expect(window.location.pathname).toBe("/login");

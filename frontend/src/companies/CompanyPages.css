@@ -1,0 +1,296 @@
+.company-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.field.company-textarea {
+  height: auto;
+  min-height: 140px;
+  padding: 9px 11px;
+  resize: vertical;
+}
+
+.field.company-textarea:focus {
+  padding: 8px 10px;
+}
+
+.company-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.company-empty-text {
+  margin: 0 0 14px;
+  color: var(--text2);
+}
+
+.company-page-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--gray);
+  margin-bottom: 20px;
+}
+
+.company-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.company-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--gray);
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.company-content {
+  padding-top: 2px;
+}
+
+.company-fade {
+  animation: company-fade-in 0.2s ease;
+  transition: opacity 0.15s ease;
+}
+
+.company-fade.is-loading {
+  opacity: 0;
+}
+
+.company-switch {
+  transition: opacity 0.2s ease-out;
+}
+
+.company-switch.is-out {
+  opacity: 0;
+  transition: opacity 0.15s ease-in;
+}
+
+.company-switch.is-in {
+  opacity: 1;
+  transition: opacity 0.2s ease-out;
+}
+
+.company-title-slot {
+  flex: 1;
+  max-width: 320px;
+}
+
+.company-skel-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.company-skel-title {
+  height: 24px;
+  width: 220px;
+  align-self: center;
+}
+
+.company-skel-desc-lg {
+  width: min(560px, 90%);
+}
+
+.company-skel-desc-md {
+  width: min(440px, 75%);
+}
+
+.company-skel-desc-sm {
+  width: min(300px, 55%);
+}
+
+@keyframes company-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.company-markdown {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.company-markdown h1,
+.company-markdown h2,
+.company-markdown h3,
+.company-markdown h4,
+.company-markdown h5,
+.company-markdown h6 {
+  margin: 12px 0 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.company-markdown h1:first-child,
+.company-markdown h2:first-child,
+.company-markdown h3:first-child,
+.company-markdown h4:first-child,
+.company-markdown h5:first-child,
+.company-markdown h6:first-child {
+  margin-top: 0;
+}
+
+.company-markdown h1 {
+  font-size: 18px;
+}
+.company-markdown h2 {
+  font-size: 16px;
+}
+.company-markdown h3 {
+  font-size: 15px;
+}
+.company-markdown h4,
+.company-markdown h5,
+.company-markdown h6 {
+  font-size: 14px;
+}
+
+.company-markdown p,
+.company-markdown ul,
+.company-markdown ol,
+.company-markdown blockquote,
+.company-markdown pre,
+.company-markdown table {
+  margin: 0 0 10px;
+}
+
+.company-markdown ul,
+.company-markdown ol {
+  padding-left: 22px;
+}
+
+.company-markdown ul {
+  list-style-type: disc;
+}
+
+.company-markdown ol {
+  list-style-type: decimal;
+}
+
+.company-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--gray);
+  margin: 14px 0;
+}
+
+.company-markdown blockquote {
+  padding: 4px 12px;
+  border-left: 3px solid var(--ctrl);
+  color: var(--text2);
+}
+
+.company-markdown code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--secondary) 55%, var(--bg));
+}
+
+.company-markdown pre {
+  padding: 10px 12px;
+  border: 1px solid var(--gray);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--secondary) 35%, var(--bg));
+  overflow-x: auto;
+}
+
+.company-markdown pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.company-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.company-markdown th,
+.company-markdown td {
+  padding: 8px 12px;
+  border: 1px solid var(--gray);
+  text-align: left;
+  vertical-align: top;
+}
+
+.company-markdown th {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--secondary) 45%, var(--bg));
+}
+
+.company-markdown > *:last-child {
+  margin-bottom: 0;
+}
+
+.company-markdown a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.company-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.company-list-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gray);
+}
+
+.company-list-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.company-meta {
+  color: var(--text2);
+  font-size: 13px;
+}
+
+.company-members {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.company-members-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.company-search {
+  width: min(320px, 100%);
+}
+
+.company-member-menu .select,
+.company-member-menu .select > [role="combobox"] {
+  width: auto;
+}

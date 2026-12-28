@@ -457,3 +457,43 @@ test("clamps maxHeight to available space below and flips upward when space belo
     Object.defineProperty(window, "innerHeight", { value: prevHeight, configurable: true });
   }
 });
+
+test("supports optional submenu with ArrowRight, ArrowLeft, Enter, and Escape", async () => {
+  const user = userEvent.setup();
+  const { container, onSelect, trigger } = renderMenu({
+    selectable: false,
+    options: [
+      {
+        value: "org",
+        label: "Manage organization",
+        submenu: [
+          { value: "org-1", label: "Planta Norte" },
+          { value: "org-new", label: "Create organization" },
+        ],
+      },
+      { value: "logout", label: "Sign out" },
+    ],
+  });
+
+  trigger.focus();
+  await user.keyboard("{ArrowDown}");
+  const parent = screen.getByRole("menuitem", { name: "Manage organization" });
+  expect(parent).toHaveAttribute("aria-haspopup", "menu");
+  expect(parent).toHaveAttribute("aria-expanded", "false");
+
+  await user.keyboard("{ArrowRight}");
+  expect(parent).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("menu", { name: "Manage organization" })).toBeVisible();
+  expect(screen.getByRole("menuitem", { name: "Planta Norte" })).toHaveClass("highlight");
+  expect(
+    (await axe.run(container, { rules: { "color-contrast": { enabled: false } } })).violations,
+  ).toEqual([]);
+
+  await user.keyboard("{ArrowLeft}");
+  expect(parent).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("menu", { name: "Manage organization" })).not.toBeInTheDocument();
+
+  await user.keyboard("{ArrowRight}{ArrowDown}{Enter}");
+  expect(onSelect).toHaveBeenCalledWith("org-new");
+  expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+});

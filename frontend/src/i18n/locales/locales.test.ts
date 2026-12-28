@@ -66,6 +66,7 @@ test("every language covers the groups used by the components", () => {
     "showcase",
     "register",
     "auth",
+    "companies",
   ]);
 });
 

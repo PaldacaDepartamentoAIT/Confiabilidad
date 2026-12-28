@@ -20,6 +20,7 @@ que envuelve la app web. Todo dockerizado; secretos de producción cifrados con 
 ## Comandos
 Entorno reproducible con Docker (fuente de verdad):
 - Levantar todo: `docker compose -f docker/docker-compose.yml up`
+- Pruebas en el VPS: usar `docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml` (tanto para levantar servicios como en los comandos `exec` de los resúmenes y guías de prueba).
 - Backend (dentro del contenedor o venv): `python manage.py runserver` (HTTP) / servidor ASGI para WebSocket
 - Celery worker: `celery -A config worker -l info`
 - Celery beat: `celery -A config beat -l info`
@@ -109,6 +110,7 @@ Secretos:
 ## Reglas
 - Lee `specs/constitution.md` y la spec activa antes de tocar código.
 - Antes de diseñar o modificar cualquier interfaz (pantallas, componentes o estilos de `frontend/` o `desktop/`), lee `docs/identidad-visual.md` y síguelo. Si un caso no está cubierto o hace falta desviarse, pregunta al usuario y, con su decisión, actualiza el documento.
+- En todas las pantallas del frontend, la URL debe reflejar los estados navegables de la página (por ejemplo, pestañas o secciones como `/company/description`, `/company/roles`, `/company/members`, `/company/settings`), de modo que cada estado sea enlazable, recargable y navegable con el historial del navegador (adelante/atrás).
 - Al hablar con el usuario, cada identificador (`T-002`, `RF-005`, `D-03`, `S-06`, `C-01`,
   `M-02`, `CF-1`, `P-04`…) va acompañado de su título o de una descripción breve la primera vez
   que aparece en cada mensaje; por ejemplo: «T-002 (código, identificador público y huella)».
@@ -275,7 +277,8 @@ Secretos:
   dependencias o los servicios locales (Docker/Podman, PostgreSQL, Redis, entornos de Python o Node),
   no se bloquea el avance: se guarda el trabajo en su rama correspondiente, se sube a GitHub
   (`git push -u origin <rama>`) y se dejan listos los comandos de verificación para que el usuario
-  ejecute los tests, tipos y linters en su máquina virtual o VPS con todo instalado.
+  ejecute los tests, tipos y linters en su máquina virtual o VPS con todo instalado (usando
+  `docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml` en el VPS).
 
 ### Rutas
 - `HUMAN_TODO.md`: acciones que requieren intervención humana y no pertenecen a ninguna spec
