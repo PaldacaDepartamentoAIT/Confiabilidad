@@ -171,3 +171,10 @@ controles de atrás/adelante del navegador deberá conservar o cambiar a la secc
   Estado: aprobada
 - 2026-12-28 — Se confirma eliminar el botón de listas de la barra del editor Markdown y no añadirlo
   en `T-020` (las listas se conservan al escribir o pegar `.md`) — RF: RF-018 — Estado: aprobada
+- 2026-12-28 — Validación: cerrada con riesgo residual aceptado — Riesgos: en la suite paralela
+  completa `pnpm --filter frontend test`, el test monolítico `renders Markdown description safely,
+  switches tabs to members, and clears active on 404` (`frontend/src/companies/CompanyPage.test.tsx`)
+  superó el timeout de 5 000 ms (5 813 ms; 1 452 ms en ejecución aislada), dejando pendiente en
+  suite completa la cobertura de `RF-013`, `RF-020` y la limpieza ante `404` de `RF-005`, con
+  riesgo de falsos fallos intermitentes en CI aunque la funcionalidad cumple la spec (49/49 tests
+  de `apps/companies/` en verde en backend; 971/972 en frontend; CLI `manage.py company` verificado)
