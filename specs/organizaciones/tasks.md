@@ -107,12 +107,10 @@ Estado: aprobado
   Causa: `router.ts` conserva `blockedAction` tras cancelar en `useUnsavedChangesGuard.ts`, de modo que una navegación posterior a `/company` (p. ej. al terminar de crear la empresa) ejecuta el `activate(...)` cancelado; además faltan tests de cambio de organización con datos sin confirmar en nombre y en descripción.
   Hecho cuando: Cancelar un cambio de organización desde `/companies/new` descarta `blockedAction` (crear luego una empresa mantiene activa la recién creada), confirmar el cambio activa la elegida y navega a `/company`, y tener datos solo en descripción también solicita confirmación; `CreateCompanyPage.test.tsx` y la suite completa pasan en verde.
 
-- [ ] T-020 Corrección: añadir el botón de listas en la barra de `MarkdownEditor` y pruebas de listas, H1–H4 y pegado `.md`
+- [x] T-020 Corrección: añadir el botón de listas en la barra de `MarkdownEditor` y pruebas de listas, H1–H4 y pegado `.md` — DESCARTADA
   Tipo: corrección | Origen: validación de RF-018
   RF: RF-018 | Depende de: — | Archivos: 2
-  Archivos previstos: `frontend/src/components/MarkdownEditor.tsx`, `frontend/src/components/MarkdownEditor.test.tsx`
-  Causa: `MarkdownEditor.tsx` omite el botón de listas en la barra de herramientas en modo Renderizado y `MarkdownEditor.test.tsx` no cubre el pegado de `.md` en modo Renderizado (`handlePaste`), el botón de listas, los niveles H1/H4 ni las etiquetas `M`/`R`.
-  Hecho cuando: En modo Renderizado existe el botón «Bulleted list» (`companies.mdList`) que inserta/alterna una lista en vivo y desaparece en modo Markdown de solo lectura; `MarkdownEditor.test.tsx` verifica el botón de listas, el pegado de `.md` en modo Renderizado manteniendo encabezados/negritas/listas/vínculos (y descartando HTML crudo/enlaces inseguros), los 4 niveles H1–H4 y los botones `M`/`R`, y la suite completa pasa en verde.
+  Estado: Descartada por decisión del usuario (2026-12-28): no añadir botón de listas en la barra de herramientas; las listas y el pegado `.md` (incluidas tablas GFM, citas, código y separadores) quedan cubiertos en `MarkdownEditor` y `CompanyPage` mediante `fix/markdown-tablas-render` y `fix/markdown-tablas-detalle`.
 
 - [x] T-021 Corrección: añadir pruebas de recarga directa y navegación atrás/adelante en las rutas de secciones de `/company`
   Tipo: corrección | Origen: validación de RF-020
@@ -225,9 +223,8 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Resumen: specs/organizaciones/entregas/E-09-correcciones-navegacion/resumen.md
   Cómo probarlo: recargar `/profile` o `/company/members` y abrir «Manage organization» (muestra las organizaciones del usuario y descarta un `activeCompanyId` inválido); en `/companies/new` con datos, intentar cambiar de organización, cancelar y crear una nueva comprobando que la nueva queda activa; recorrer las 4 rutas `/company/*` con recarga directa y atrás/adelante.
 
-- E-10 Corrección de botón de listas y pruebas de pegado `.md` en `MarkdownEditor`
-  Tareas: T-020 | Líneas estimadas: 150 | Rama: feat/organizaciones-correcciones-editor
-  Cómo probarlo: abrir `/companies/new`, pulsar el botón de lista en modo Renderizado para insertar viñetas, pegar un bloque `.md` en modo Renderizado, alternar con `M` y `R` y comprobar que en modo Markdown el botón desaparece y el `.md` generado contiene la lista.
+- E-10 Corrección de botón de listas en `MarkdownEditor` — DESCARTADA
+  Tareas: T-020 (descartada por el usuario el 2026-12-28; sustituida en lo relativo a pegado/renderizado `.md` por `fix/markdown-tablas-render` PR #232 y `fix/markdown-tablas-detalle` PR #233).
 
 ## RF sin tarea
 

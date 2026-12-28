@@ -93,8 +93,8 @@ El sistema deberá permitir asociar a la organización una descripción opcional
 
 ### RF-018 Editor de descripción con modo renderizado y modo Markdown
 El formulario de creación deberá incluir un editor para la descripción con:
-- barra de herramientas con botones para insertar 4 tipos de título (H1 a H4), negritas, cursivas,
-  listas y vínculos;
+- barra de herramientas con botones para insertar 4 tipos de título (H1 a H4), negritas, cursivas y
+  vínculos (las listas siguen admitiéndose al escribir `- `, `* ` o `1. ` y al pegar `.md`);
 - modo **Renderizado** (activo inicialmente), donde lo que se escribe, se formatea o se pega se
   muestra en vivo con el estilo final, y un botón **M** para cambiar al modo Markdown;
 - modo **Markdown**, de solo lectura, donde todo el contenido se muestra como código `.md` en bruto
@@ -169,3 +169,5 @@ controles de atrás/adelante del navegador deberá conservar o cambiar a la secc
 - 2026-12-23 — Se conservan como adelantos visuales sin acción los controles de la pestaña de
   miembros (botón «Invitar miembros», selección de filas y menú de acciones) — RF: RF-013 —
   Estado: aprobada
+- 2026-12-28 — Se confirma eliminar el botón de listas de la barra del editor Markdown y no añadirlo
+  en `T-020` (las listas se conservan al escribir o pegar `.md`) — RF: RF-018 — Estado: aprobada
