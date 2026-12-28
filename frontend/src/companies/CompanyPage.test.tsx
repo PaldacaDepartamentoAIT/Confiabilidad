@@ -225,3 +225,52 @@ test("updates the single /company view when switching active organization", asyn
   expect(await screen.findByRole("heading", { level: 1, name: "Sur" })).toBeVisible();
   expect(window.location.pathname).toBe("/company/description");
 });
+
+test("renders GFM tables, horizontal rules, ordered lists, and strikethrough in company description", async () => {
+  window.localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, "5");
+  const client: ApiClient = {
+    get: vi.fn().mockImplementation(async (path: string) => {
+      if (path === "companies") {
+        return {
+          kind: "ok",
+          status: 200,
+          data: { companies: [{ id: 5, name: "Planta Norte", role: "owner" }] },
+        };
+      }
+      return {
+        kind: "ok",
+        status: 200,
+        data: {
+          id: 5,
+          name: "Planta Norte",
+          description: [
+            "---",
+            "",
+            "### 3. Funcionalidades Principales",
+            "",
+            "| Módulo | Descripción |",
+            "| :-- | --: |",
+            "| **Panel de Monitoreo** | Seguimiento ~~manual~~ automático |",
+            "",
+            "1. Paso uno",
+            "2. Paso dos",
+          ].join("\n"),
+          members: [{ name: "Ana", email: "ana@example.com", role: "owner" }],
+        },
+      };
+    }),
+    post: vi.fn(),
+    patch: vi.fn(),
+  };
+
+  renderCompany(client);
+  await screen.findByRole("heading", { level: 3, name: "3. Funcionalidades Principales" });
+  const descPanel = screen.getByRole("tabpanel", { name: "Description" });
+  expect(descPanel.querySelector("hr")).toBeInTheDocument();
+  const table = descPanel.querySelector("table")!;
+  expect(table).toBeInTheDocument();
+  expect(table.querySelectorAll("th").length).toBe(2);
+  expect(table.querySelector("td strong")).toHaveTextContent("Panel de Monitoreo");
+  expect(table.querySelector("td del")).toHaveTextContent("manual");
+  expect(descPanel.querySelectorAll("ol > li")).toHaveLength(2);
+});
