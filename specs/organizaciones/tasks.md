@@ -138,6 +138,20 @@ Estado: aprobado
   RF: RF-013 | Depende de: — | Archivos: 2
   Estado: Descartada por decisión del usuario (2026-12-23): los controles de invitar miembros, selección de filas y menú de acciones se conservan como adelantos visuales sin acción según la actualización de `RF-013` en `spec.md`.
 
+- [ ] T-025 Corrección: soportar listas ordenadas (`1. `) al escribir en modo Renderizado y completar pruebas de `MarkdownEditor`
+  Tipo: corrección | Origen: validación de RF-018
+  RF: RF-018 | Depende de: — | Archivos: 2
+  Archivos previstos: `frontend/src/components/MarkdownEditor.tsx`, `frontend/src/components/MarkdownEditor.test.tsx`
+  Causa: `applyLiveMarkdown` en `MarkdownEditor.tsx:475` solo detecta `- ` y `* `, no `1. `; además `MarkdownEditor.test.tsx` no verifica H1/H4, escritura en vivo de `- `, `* ` y `1. `, ni el texto visible `"M"`/`"R"`.
+  Hecho cuando: escribir `1. ` en modo Renderizado crea `<ol><li>` (sin botón de listas en la barra), `MarkdownEditor.test.tsx` verifica H1–H4, escritura en vivo de `- `, `* ` y `1. `, y los botones visibles `"M"`/`"R"`, y la suite completa sigue en verde.
+
+- [ ] T-026 Corrección: completar pruebas de enlaces `http://`/`mailto:`, descripción vacía y miembros en `CompanyPage`
+  Tipo: corrección | Origen: validación de RF-013
+  RF: RF-013 | Depende de: — | Archivos: 1
+  Archivos previstos: `frontend/src/companies/CompanyPage.test.tsx`
+  Causa: `CompanyPage.test.tsx` solo prueba enlaces `https://` y `javascript:`, no verifica una organización con `description: ""`, no aserta la celda del nombre en la tabla de miembros y solo prueba el buscador sin coincidencias.
+  Hecho cuando: `CompanyPage.test.tsx` verifica vínculos `http://` y `mailto:`, el estado vacío cuando `description` es `""`, el nombre/correo/rol visibles en la tabla de miembros y el filtrado con coincidencia y sin coincidencia, y la suite completa sigue en verde.
+
 ## Entregas
 
 Rama de integración: feat/organizaciones (los PR de las entregas van contra ella; ver `AGENTS.md`)
