@@ -76,12 +76,12 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test` pasa: submenú con las organizaciones y la activa destacada, «View active organization» oculta sin activa, estado vacío con «Create organization», seleccionar una organización navega a `/company` y la activa si es distinta, y las acciones navegan a `/companies/new` y `/company`; chequeo axe.
   Excepción: integración del submenú en el botón de usuario (componente nuevo, configuración compartida `privateNav` y renderizado en `Sidebar`); separarlos dejaría el menú desconectado.
 
-- [ ] T-015 Guardas de navegación en el router
+- [x] T-015 Guardas de navegación en el router
   RF: RF-016 | Depende de: — | Archivos: 2
   Archivos previstos: `frontend/src/routing/router.ts`, `frontend/src/routing/router.test.ts`
   Hecho cuando: `pnpm --filter frontend test` pasa: una guarda registrada puede bloquear `navigate` y `popstate` (pidiendo confirmación) y, al no haber guardas, la navegación sigue igual.
 
-- [ ] T-016 Confirmación al abandonar la creación con datos sin confirmar
+- [x] T-016 Confirmación al abandonar la creación con datos sin confirmar
   RF: RF-016 | Depende de: T-012, T-015 | Archivos: 3
   Archivos previstos: `frontend/src/companies/useUnsavedChangesGuard.ts`, `frontend/src/companies/CreateCompanyPage.tsx`, `frontend/src/companies/CreateCompanyPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test` pasa: con datos sin confirmar se pide confirmación al navegar, al cambiar de organización desde el menú (vía guarda de `navigate`) y en `beforeunload`; sin datos o tras crear con éxito no se pide.
@@ -91,6 +91,54 @@ Estado: aprobado
   Archivos previstos: `apps/companies/models.py`, `apps/companies/migrations/0004_company_description_remove_property.py`, `apps/companies/services.py`, `apps/companies/management/commands/company.py`, `apps/companies/api/messages.py`, `apps/companies/api/serializers.py`, `apps/companies/api/views.py`, `apps/companies/tests/test_companies_api.py`, `apps/companies/tests/test_company_cli.py`, `apps/companies/tests/test_models.py`
   Hecho cuando: `pytest apps/companies` pasa: `Company.description` opcional ≤ 5 000 caracteres, `CompanyProperty` eliminada, `company create --description` y `company show` funcionan, y `POST`/`GET /api/{browser,app}/v1/companies` aceptan y devuelven `description` rechazando > 5 000 con `description_too_long` y `properties` con `unknown_field`.
   Excepción: cambio transversal acotado a la app `companies` para retirar el modelo anterior y alinear servicio, CLI, API y tests en una sola entrega coherente (`E-04b`).
+
+- [x] T-018 Corrección: cargar sesión en rutas privadas de `App` para inicializar `CompaniesProvider` al recargar
+  Tipo: corrección | Origen: validación de RF-002 y RF-005
+  RF: RF-002, RF-005 | Depende de: — | Archivos: 2
+  Archivos previstos: `frontend/src/App.tsx`, `frontend/src/App.test.tsx`
+  Causa: Al recargar `/profile`, `/company/*` o `/companies/new`, `session` en `App.tsx` permanece `undefined` y `hasCompanySession` queda en `false`, impidiendo que `CompaniesProvider` cargue las organizaciones y valide/descarte `activeCompanyId` en `localStorage`.
+  Hecho cuando: Al montar `App` directamente en `/profile`, `/company/description` o `/companies/new` con sesión válida, `CompaniesProvider` consulta `GET companies`, el submenú lista las organizaciones, un `activeCompanyId` válido se restaura y uno inválido se descarta sin error; los tests nuevos en `App.test.tsx` pasan y la suite completa sigue en verde.
+  Decisiones: Validar que la respuesta `ok` de `getSession` incluya `user` y `terms_status` cadena antes de fijar `session` — Motivo: evita que respuestas no conformes (o stubs parciales) disparen redirecciones erróneas en `CompanyShell` — Confianza: [Cierto] — Cómo revertirla: usar `r.data` directo cuando `r.kind === "ok"` en `frontend/src/App.tsx`.
+
+- [x] T-019 Corrección: limpiar la acción de navegación bloqueada al cancelar el diálogo de cambios sin guardar y probar el cambio de organización
+  Tipo: corrección | Origen: validación de RF-016
+  RF: RF-016 | Depende de: — | Archivos: 3
+  Archivos previstos: `frontend/src/routing/router.ts`, `frontend/src/companies/useUnsavedChangesGuard.ts`, `frontend/src/companies/CreateCompanyPage.test.tsx`
+  Causa: `router.ts` conserva `blockedAction` tras cancelar en `useUnsavedChangesGuard.ts`, de modo que una navegación posterior a `/company` (p. ej. al terminar de crear la empresa) ejecuta el `activate(...)` cancelado; además faltan tests de cambio de organización con datos sin confirmar en nombre y en descripción.
+  Hecho cuando: Cancelar un cambio de organización desde `/companies/new` descarta `blockedAction` (crear luego una empresa mantiene activa la recién creada), confirmar el cambio activa la elegida y navega a `/company`, y tener datos solo en descripción también solicita confirmación; `CreateCompanyPage.test.tsx` y la suite completa pasan en verde.
+
+- [ ] T-020 Corrección: añadir el botón de listas en la barra de `MarkdownEditor` y pruebas de listas, H1–H4 y pegado `.md`
+  Tipo: corrección | Origen: validación de RF-018
+  RF: RF-018 | Depende de: — | Archivos: 2
+  Archivos previstos: `frontend/src/components/MarkdownEditor.tsx`, `frontend/src/components/MarkdownEditor.test.tsx`
+  Causa: `MarkdownEditor.tsx` omite el botón de listas en la barra de herramientas en modo Renderizado y `MarkdownEditor.test.tsx` no cubre el pegado de `.md` en modo Renderizado (`handlePaste`), el botón de listas, los niveles H1/H4 ni las etiquetas `M`/`R`.
+  Hecho cuando: En modo Renderizado existe el botón «Bulleted list» (`companies.mdList`) que inserta/alterna una lista en vivo y desaparece en modo Markdown de solo lectura; `MarkdownEditor.test.tsx` verifica el botón de listas, el pegado de `.md` en modo Renderizado manteniendo encabezados/negritas/listas/vínculos (y descartando HTML crudo/enlaces inseguros), los 4 niveles H1–H4 y los botones `M`/`R`, y la suite completa pasa en verde.
+
+- [x] T-021 Corrección: añadir pruebas de recarga directa y navegación atrás/adelante en las rutas de secciones de `/company`
+  Tipo: corrección | Origen: validación de RF-020
+  RF: RF-020 | Depende de: T-018 | Archivos: 2
+  Archivos previstos: `frontend/src/companies/CompanyPage.test.tsx`, `frontend/src/App.test.tsx`
+  Causa: No hay pruebas que verifiquen abrir/recargar directamente `/company/description`, `/company/roles`, `/company/members` y `/company/settings` ni cambiar de sección con `popstate` (atrás/adelante).
+  Hecho cuando: `CompanyPage.test.tsx` y `App.test.tsx` verifican el renderizado inicial directo en las 4 rutas `/company/*` y el cambio de pestaña activa al disparar `popstate` (atrás/adelante), y la suite completa pasa en verde.
+
+- [x] T-022 Corrección: completar pruebas del submenú de organizaciones para «View active organization», clic en la activa y «Create organization»
+  Tipo: corrección | Origen: validación de RF-002, RF-004 y RF-006
+  RF: RF-002, RF-004, RF-006 | Depende de: — | Archivos: 1
+  Archivos previstos: `frontend/src/companies/OrganizationsUserMenu.test.tsx`
+  Causa: `OrganizationsUserMenu.test.tsx` nunca hace clic en «View active organization», nunca pulsa la organización ya activa desde otra página para verificar que navega sin reescribir `localStorage`, y no comprueba que «Create organization» esté visible cuando el usuario ya tiene organizaciones.
+  Hecho cuando: `OrganizationsUserMenu.test.tsx` verifica las tres acciones con aserciones explícitas sobre `window.location.pathname` y `localStorage`, y la suite completa pasa en verde.
+
+- [x] T-023 Corrección: añadir pruebas de ruta única de detalle sin rutas por identificador y actualización al cambiar activa
+  Tipo: corrección | Origen: validación de RF-015
+  RF: RF-015 | Depende de: T-018 | Archivos: 2
+  Archivos previstos: `frontend/src/App.test.tsx`, `frontend/src/companies/CompanyPage.test.tsx`
+  Causa: Ningún test comprueba que rutas con ID de organización (`/companies/5`, `/company/5`) no abren una página de detalle propia ni que cambiar de organización activa actualiza la única página `/company`.
+  Hecho cuando: `App.test.tsx` verifica que `/companies/5` y `/company/5` no renderizan detalle por organización, `CompanyPage.test.tsx` verifica que al cambiar `activeId` la misma vista `/company` muestra la nueva organización activa, y la suite completa pasa en verde.
+
+- [x] T-024 Corrección: retirar controles sin acción en la pestaña de miembros (`CompanyMembersTab`) — DESCARTADA
+  Tipo: corrección | Origen: revisión de alcance en validación de RF-013
+  RF: RF-013 | Depende de: — | Archivos: 2
+  Estado: Descartada por decisión del usuario (2026-12-23): los controles de invitar miembros, selección de filas y menú de acciones se conservan como adelantos visuales sin acción según la actualización de `RF-013` en `spec.md`.
 
 ## Entregas
 
@@ -168,9 +216,18 @@ Rama de integración: feat/organizaciones (los PR de las entregas van contra ell
   Cómo probarlo: abrir `/showcase`, pulsar «Abrir confirmación» y comprobar la cortina semitransparente, la caja centrada y el fade-in / fade-out al abrir y cerrar.
 
 - E-08b Guardas de navegación y confirmación al abandonar `/companies/new` con datos sin confirmar
-  Tareas: T-015, T-016 (conexión) | Líneas estimadas: 224 | Rama: feat/organizaciones-guarda-salida
+  Tareas: T-015, T-016 (conexión) | Líneas reales: 226 | Rama: feat/organizaciones-guarda-salida
   Resumen: specs/organizaciones/entregas/E-08b-guarda-salida/resumen.md
   Cómo probarlo: escribir datos en `/companies/new` e intentar navegar, cambiar de organización o recargar: aparece `ConfirmDialog`; sin datos o tras crear no se pide.
+
+- E-09 Correcciones de recarga de sesión, confirmación de salida y pruebas de navegación
+  Tareas: T-018, T-019, T-021, T-022, T-023 | Líneas reales: 303 | Rama: feat/organizaciones-correcciones-navegacion
+  Resumen: specs/organizaciones/entregas/E-09-correcciones-navegacion/resumen.md
+  Cómo probarlo: recargar `/profile` o `/company/members` y abrir «Manage organization» (muestra las organizaciones del usuario y descarta un `activeCompanyId` inválido); en `/companies/new` con datos, intentar cambiar de organización, cancelar y crear una nueva comprobando que la nueva queda activa; recorrer las 4 rutas `/company/*` con recarga directa y atrás/adelante.
+
+- E-10 Corrección de botón de listas y pruebas de pegado `.md` en `MarkdownEditor`
+  Tareas: T-020 | Líneas estimadas: 150 | Rama: feat/organizaciones-correcciones-editor
+  Cómo probarlo: abrir `/companies/new`, pulsar el botón de lista en modo Renderizado para insertar viñetas, pegar un bloque `.md` en modo Renderizado, alternar con `M` y `R` y comprobar que en modo Markdown el botón desaparece y el `.md` generado contiene la lista.
 
 ## RF sin tarea
 

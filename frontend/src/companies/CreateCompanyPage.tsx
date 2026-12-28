@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { createCompany } from "../api/companies";
 import { Block } from "../components/Block";
 import { Button } from "../components/Button";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FormMessage } from "../components/FormMessage";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { TextField } from "../components/fields/TextField";
@@ -13,6 +14,7 @@ import { IconAlert } from "../icons";
 import { navigate } from "../routing/router";
 import { useCompanies } from "./CompaniesProvider";
 import { CompanyShell, useSessionActions, type CompanyPageProps } from "./CompanyShell";
+import { useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
 import "./CompanyPages.css";
 
 const NAME_MAX = 100;
@@ -40,6 +42,8 @@ export function CreateCompanyPage(props: CompanyPageProps) {
   const [descError, setDescError] = useState<string | undefined>(undefined);
   const [formError, setFormError] = useState<ParseKeys | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const hasUnsaved = name.trim().length > 0 || description.trim().length > 0;
+  const leaveGuard = useUnsavedChangesGuard(hasUnsaved);
 
   function checkName(value: string): boolean {
     const key = validateName(value);
@@ -68,6 +72,7 @@ export function CreateCompanyPage(props: CompanyPageProps) {
     setSubmitting(false);
 
     if (result.kind === "ok") {
+      leaveGuard.allowNextNavigation();
       created(result.data);
       navigate("/company");
       return;
@@ -143,6 +148,15 @@ export function CreateCompanyPage(props: CompanyPageProps) {
           </div>
         </form>
       </Block>
+      <ConfirmDialog
+        open={leaveGuard.open}
+        title={t("companies.unsavedLeaveTitle")}
+        message={t("companies.unsavedLeaveConfirm")}
+        confirmLabel={t("companies.unsavedLeaveAction")}
+        cancelLabel={t("companies.cancel")}
+        onConfirm={leaveGuard.confirmLeave}
+        onCancel={leaveGuard.cancelLeave}
+      />
     </CompanyShell>
   );
 }

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 
-import { matchRoute, navigate, useLocation } from "./router";
+import { matchRoute, navigate, registerNavigationGuard, useLocation } from "./router";
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
@@ -41,5 +41,26 @@ describe("enrutador", () => {
     expect(matchRoute("/register", routes, "/")).toBe("/register");
     expect(matchRoute("/otra", routes, "/")).toBe("/");
     expect(matchRoute("/register/", routes, "/")).toBe("/");
+  });
+
+  it("bloquea navigate y popstate cuando una guarda devuelve false", () => {
+    const guard = vi.fn().mockReturnValue(false);
+    const unregister = registerNavigationGuard(guard);
+    const { result } = renderHook(() => useLocation());
+
+    act(() => navigate("/otra"));
+    expect(guard).toHaveBeenCalledWith("/otra");
+    expect(window.location.pathname).toBe("/");
+
+    window.history.pushState(null, "", "/profile");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(window.location.pathname).toBe("/");
+    expect(result.current.path).toBe("/");
+
+    unregister();
+    act(() => navigate("/profile"));
+    expect(window.location.pathname).toBe("/profile");
   });
 });

@@ -53,6 +53,10 @@ const COMPANY_TAB_ROUTES = new Set<string>([
   "/company/settings",
 ]);
 
+const AUTH_REDIRECT_ROUTES = new Set<string>(["/login", "/register", "/password-reset", "/terms"]);
+
+const PRIVATE_SESSION_ROUTES = new Set<string>(["/profile", "/company", "/companies/new"]);
+
 function normalizeRoute<R extends string>(route: R): Exclude<R, `/company/${string}`> {
   return (COMPANY_TAB_ROUTES.has(route) ? "/company" : route) as Exclude<R, `/company/${string}`>;
 }
@@ -99,22 +103,25 @@ export function App({ storage, client }: AppProps) {
   }, [route, shownRoute]);
 
   useEffect(() => {
-    if (
-      route !== "/login" &&
-      route !== "/register" &&
-      route !== "/password-reset" &&
-      route !== "/terms"
-    ) {
+    const needsRedirect = AUTH_REDIRECT_ROUTES.has(route);
+    const needsPrivateSession = PRIVATE_SESSION_ROUTES.has(route);
+    if (!needsRedirect && !needsPrivateSession) {
       return;
     }
     const go = (info: SessionInfo | null) => {
+      if (!needsRedirect) return;
       const target = redirectFor(route, info);
       if (target) navigate(target);
     };
     if (session !== undefined) return go(session);
     let active = true;
     void getSession(api).then((r) => {
-      const next = r.kind === "ok" ? r.data : r.kind === "unauthenticated" ? null : undefined;
+      const next =
+        r.kind === "ok" && r.data?.user && typeof r.data.terms_status === "string"
+          ? r.data
+          : r.kind === "unauthenticated"
+            ? null
+            : undefined;
       if (!active || next === undefined) return;
       setSession(next);
       go(next);
@@ -175,11 +182,7 @@ export function App({ storage, client }: AppProps) {
         <UserProvider sessionUser={sessionUser}>
           <CompaniesProvider client={api} hasSession={hasCompanySession}>
             <TransitionPhaseContext.Provider value={phase}>
-              {isPrivate ? (
-                screen
-              ) : (
-                <PublicLayout storage={storage}>{screen}</PublicLayout>
-              )}
+              {isPrivate ? screen : <PublicLayout storage={storage}>{screen}</PublicLayout>}
             </TransitionPhaseContext.Provider>
           </CompaniesProvider>
         </UserProvider>
