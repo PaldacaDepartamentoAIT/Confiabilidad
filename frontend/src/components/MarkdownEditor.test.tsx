@@ -38,7 +38,9 @@ test("switches between rendered mode (M) and read-only markdown mode (R) preserv
   render(<Harness initial={"# Planta\n\nTexto **clave**\n\n- Bomba A\n- "} />);
 
   expect(screen.getByRole("heading", { level: 1, name: "Planta" })).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "View Markdown code" }));
+  const switchToMd = screen.getByRole("button", { name: "View Markdown code" });
+  expect(switchToMd).toHaveTextContent("M");
+  await user.click(switchToMd);
 
   const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
   expect(textarea.tagName).toBe("TEXTAREA");
@@ -70,7 +72,9 @@ test("switches between rendered mode (M) and read-only markdown mode (R) preserv
   await user.type(textarea, "extra");
   expect(textarea.value).toBe(before);
 
-  await user.click(screen.getByRole("button", { name: "View rendered text" }));
+  const switchToRendered = screen.getByRole("button", { name: "View rendered text" });
+  expect(switchToRendered).toHaveTextContent("R");
+  await user.click(switchToRendered);
   expect(screen.getByText("Bomba A").tagName).toBe("LI");
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
@@ -100,16 +104,32 @@ test("updates line style without selection, strips prior '#', carries heading on
 
   selectNodeRange(editor.querySelector("p")!.firstChild!, 2, 2);
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 1" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("# Hello world");
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H1");
+
+  selectNodeRange(editor.querySelector("h1")!.firstChild!, 2, 2);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
   await user.click(screen.getByRole("option", { name: "Heading 2" }));
   expect(screen.getByTestId("md-output").textContent).toBe("## Hello world");
   expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H2");
 
-  // Cambiar a H3 reemplaza el encabezado sin duplicar '#'
+  // Cambiar a H3 y H4 reemplaza el encabezado sin duplicar '#'
   selectNodeRange(editor.querySelector("h2")!.firstChild!, 1, 5);
   await user.click(screen.getByRole("combobox", { name: "Heading level" }));
   await user.click(screen.getByRole("option", { name: "Heading 3" }));
   expect(screen.getByTestId("md-output").textContent).toBe("### Hello world");
   expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H3");
+
+  selectNodeRange(editor.querySelector("h3")!.firstChild!, 1, 5);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 4" }));
+  expect(screen.getByTestId("md-output").textContent).toBe("#### Hello world");
+  expect(screen.getByRole("combobox", { name: "Heading level" })).toHaveTextContent("H4");
+
+  selectNodeRange(editor.querySelector("h4")!.firstChild!, 1, 5);
+  await user.click(screen.getByRole("combobox", { name: "Heading level" }));
+  await user.click(screen.getByRole("option", { name: "Heading 3" }));
 
   // Salto de línea dentro de un título conserva el mismo tipo en la nueva línea
   const h3Text = editor.querySelector("h3")!.firstChild!;
@@ -166,7 +186,9 @@ test("preserves empty heading prefix and trailing space across R and M mode togg
   const textarea = screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
   expect(textarea.value).toBe("# ");
 
-  await user.click(screen.getByRole("button", { name: "View rendered text" }));
+  const switchToRendered = screen.getByRole("button", { name: "View rendered text" });
+  expect(switchToRendered).toHaveTextContent("R");
+  await user.click(switchToRendered);
   const rerendered = screen.getByRole("textbox", { name: "Description" });
   expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   expect(rerendered.textContent).not.toContain("#");
@@ -500,4 +522,28 @@ test("renders pasted GFM tables, horizontal rules, ordered lists, blockquotes, c
   expect(output).toContain("1. Primero\n2. Segundo");
   expect(output).toContain("> Nota *importante* de **operación** con mi_variable");
   expect(output).toContain("```\nconst #notHeading = 1;\n```");
+});
+
+test("converts typed '- ', '* ', and '1. ' into live lists without a list toolbar button", () => {
+  render(<Harness />);
+  const editor = screen.getByRole("textbox", { name: "Description" }) as HTMLDivElement;
+  expect(screen.queryByRole("button", { name: "Bulleted list" })).not.toBeInTheDocument();
+
+  editor.innerHTML = "<p>- Bomba</p>";
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 2, 2);
+  fireEvent.input(editor);
+  expect(editor.querySelector("ul > li")).toHaveTextContent("Bomba");
+  expect(screen.getByTestId("md-output").textContent).toBe("- Bomba");
+
+  editor.innerHTML = "<p>* Válvula</p>";
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 2, 2);
+  fireEvent.input(editor);
+  expect(editor.querySelector("ul > li")).toHaveTextContent("Válvula");
+  expect(screen.getByTestId("md-output").textContent).toBe("- Válvula");
+
+  editor.innerHTML = "<p>1. Inspección</p>";
+  selectNodeRange(editor.querySelector("p")!.firstChild!, 3, 3);
+  fireEvent.input(editor);
+  expect(editor.querySelector("ol > li")).toHaveTextContent("Inspección");
+  expect(screen.getByTestId("md-output").textContent).toBe("1. Inspección");
 });
