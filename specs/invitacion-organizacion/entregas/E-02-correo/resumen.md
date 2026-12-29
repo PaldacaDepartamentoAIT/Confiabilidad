@@ -24,18 +24,23 @@ PR: pendiente
 
 ## Cómo ejecutarlo y probarlo
 
-Levanta los servicios incluido el worker de Celery (en el VPS añade
-`-f docker/docker-compose.remote.yml`):
+Levanta o reinicia los servicios incluido el worker de Celery (si ya estaba corriendo antes de
+cambiar de rama, reiniciar `worker` carga el nuevo módulo `apps.companies.tasks`; fuera del VPS
+omite `-f docker/docker-compose.remote.yml`):
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml up -d
+```
+
+```bash
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml restart worker
 ```
 
 Emite una invitación indicando el idioma deseado (`<COMPANY_ID>`, `<OWNER_EMAIL>` e
 `<INVITED_EMAIL>` corresponden a tus datos):
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend python manage.py company invite --company-id <COMPANY_ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL> --locale es
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec backend python manage.py company invite --company-id <COMPANY_ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL> --locale es
 ```
 
 Deberías ver `id=<INVITE_ID> company_id=<COMPANY_ID> email=<INVITED_EMAIL> token=<TOKEN>`.
@@ -43,7 +48,7 @@ Deberías ver `id=<INVITE_ID> company_id=<COMPANY_ID> email=<INVITED_EMAIL> toke
 Consulta los logs del worker (o la bandeja del proveedor de correo configurado en el entorno):
 
 ```bash
-docker compose -f docker/docker-compose.yml logs --tail 40 worker
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml logs --tail 40 worker
 ```
 
 Deberías ver la ejecución de `apps.companies.tasks.send_invitation_email` y el correo entregado
@@ -53,7 +58,7 @@ para `<INVITED_EMAIL>` con el nombre de la organización y el enlace `/companies
 Tests automatizados:
 
 ```bash
-docker compose -f docker/docker-compose.yml exec backend pytest apps/companies/tests/test_invitation_emails.py
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml exec backend pytest apps/companies/tests/test_invitation_emails.py
 ```
 
 ## Líneas
