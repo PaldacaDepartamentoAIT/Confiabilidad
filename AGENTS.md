@@ -19,8 +19,8 @@ que envuelve la app web. Todo dockerizado; secretos de producción cifrados con 
 
 ## Comandos
 Entorno reproducible con Docker (fuente de verdad):
-- Levantar todo: `docker compose -f docker/docker-compose.yml up`
-- Pruebas en el VPS: usar `docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml` (tanto para levantar servicios como en los comandos `exec` de los resúmenes y guías de prueba).
+- Levantar todo: `docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml up`
+- **Comandos de prueba (obligatorio):** todo comando `docker compose` de prueba (tanto para levantar servicios, reiniciar contenedores o leer logs como en los comandos `exec` de resúmenes, guías de prueba y mensajes al usuario) debe incluir siempre `-f docker/docker-compose.yml -f docker/docker-compose.remote.yml`.
 - Backend (dentro del contenedor o venv): `python manage.py runserver` (HTTP) / servidor ASGI para WebSocket
 - Celery worker: `celery -A config worker -l info`
 - Celery beat: `celery -A config beat -l info`
@@ -277,8 +277,8 @@ Secretos:
   dependencias o los servicios locales (Docker/Podman, PostgreSQL, Redis, entornos de Python o Node),
   no se bloquea el avance: se guarda el trabajo en su rama correspondiente, se sube a GitHub
   (`git push -u origin <rama>`) y se dejan listos los comandos de verificación para que el usuario
-  ejecute los tests, tipos y linters en su máquina virtual o VPS con todo instalado (usando
-  `docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml` en el VPS).
+  ejecute los tests, tipos y linters en su máquina virtual o VPS con todo instalado (siempre
+  con `docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml`).
 
 ### Rutas
 - `HUMAN_TODO.md`: acciones que requieren intervención humana y no pertenecen a ninguna spec
