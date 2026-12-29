@@ -43,10 +43,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitation_emails.py` y `pytest apps/companies` pasan: `create_invitation` programa el envío con `transaction.on_commit` (si la transacción falla no se encola) y `manage.py company invite --locale` dispara la entrega del correo.
   Decisiones: Invocar `invitation_emails.queue_invitation_email` mediante referencia al módulo dentro de `transaction.on_commit` — Motivo: garantiza que solo se encole tras confirmar la transacción y facilita el aislamiento en pruebas — Confianza: [Cierto] — Cómo revertirla: importar la función directamente en `backend/apps/companies/invitations.py`.
 
-- [ ] T-006 Configuración de vigencia/límite por IP y limitador deslizante en caché para invitaciones
+- [x] T-006 Configuración de vigencia/límite por IP y limitador deslizante en caché para invitaciones
   RF: RF-013 | Depende de: T-005 | Archivos: 3
   Archivos previstos: `backend/config/settings.py`, `backend/apps/companies/throttling.py`, `backend/apps/companies/tests/test_invitation_throttling.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_throttling.py` pasa: el límite por defecto de 60 intentos/hora por IP real (`COMPANY_INVITE_RATE_IP_PER_HOUR`) y la vigencia de 7 días (`COMPANY_INVITATION_EXPIRY_DAYS`) son configurables y devuelven `retry_after` en segundos al superarse.
+  Decisiones: Reutilizar `Verdict` de `apps.accounts.throttling` con una ventana deslizante dedicada en `apps/companies/throttling.py` (`company-invite-rate:ip:<ip>`) — Motivo: mantiene la misma semántica de `Verdict` y `retry_after` sin depender de funciones privadas de `accounts` — Confianza: [Cierto] — Cómo revertirla: mover o unificar la función en `apps/accounts/throttling.py` si se centralizan límites por IP.
 
 - [ ] T-007 Mensajes localizados (`es`, `pt-BR`, `en`) y serializador de emisión de invitaciones
   RF: RF-003, RF-004, RF-005, RF-013 | Depende de: T-006 | Archivos: 3
