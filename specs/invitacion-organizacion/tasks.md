@@ -1,10 +1,11 @@
 # Tareas: invitacion-organizacion
 Estado: aprobado
 
-- [ ] T-001 Modelo `CompanyInvitation`, migración y huella HMAC de token
+- [x] T-001 Modelo `CompanyInvitation`, migración y huella HMAC de token
   RF: RF-005, RF-006, RF-007, RF-011 | Depende de: — | Archivos: 3
   Archivos previstos: `backend/apps/companies/models.py`, `backend/apps/companies/migrations/0005_company_invitation.py`, `backend/apps/companies/tests/test_invitation_models.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_models.py` pasa (estados `pending`/`accepted`/`replaced`, restricción única condicional de pendiente por organización y correo en minúsculas, caducidad por defecto de 7 días y `token_hash` único sin almacenar token en claro).
+  Decisiones: Reutilizar `fingerprints.code_fingerprint("company_invitation", "token", raw_token)` para la huella HMAC-SHA256 de `CompanyInvitation.token_hash` — Motivo: aprovecha la clave HMAC y validación existentes en `apps/core` sin modificar otros módulos — Confianza: [Cierto] — Cómo revertirla: reemplazar `invitation_token_hash` en `backend/apps/companies/models.py` por un cálculo HMAC propio o un ayudante específico en `apps/core/fingerprints.py`.
 
 - [ ] T-002 Servicios de creación, reemplazo, comprobación y aceptación de invitaciones
   RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-001 | Archivos: 2
