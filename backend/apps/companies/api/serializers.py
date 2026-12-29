@@ -1,12 +1,17 @@
 from typing import Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+
 from apps.accounts.api.serializers import _forbidden_characters
+from apps.accounts.validators import canonical_registration_email, validate_registration_email
 from apps.companies.api import messages
 from apps.companies.models import DESCRIPTION_MAX_LENGTH
 from apps.companies.services import CompanyDetail, CompanyListItem
 
 _ALLOWED_BODY_KEYS = frozenset({"name", "description", "language"})
+_ALLOWED_INVITATION_KEYS = frozenset({"email", "language"})
 _COMPANY_NAME_MAX = 100
+_EMAIL_MAX = 254
 
 
 def _error(code: str, language: str, *, field: str = "") -> dict[str, str]:
@@ -27,7 +32,7 @@ def _add_error(
     code: str,
     language: str,
 ) -> None:
-    errors.setdefault(key, []).append(_error(code, language))
+    errors.setdefault(key, []).append(_error(code, language, field=key))
 
 
 def validate_company_create_payload(
@@ -79,6 +84,48 @@ def validate_company_create_payload(
     if errors or name is None:
         return errors
     return (name, description)
+
+
+def validate_invitation_create_payload(
+    body: Any, language: str
+) -> str | dict[str, list[dict[str, str]]]:
+    errors: dict[str, list[dict[str, str]]] = {}
+    if not isinstance(body, dict):
+        _add_error(errors, "non_field_errors", "invalid", language)
+        return errors
+
+    for key in body:
+        if key not in _ALLOWED_INVITATION_KEYS:
+            _add_error(errors, str(key), "unknown_field", language)
+
+    email_value: str | None = None
+    if "email" not in body:
+        _add_error(errors, "email", "required", language)
+    elif body["email"] is None:
+        _add_error(errors, "email", "null", language)
+    elif not isinstance(body["email"], str):
+        _add_error(errors, "email", "invalid", language)
+    elif (forbidden := _forbidden_characters(body["email"])) is not None:
+        _add_error(errors, "email", str(forbidden.code), language)
+    else:
+        cleaned = body["email"].strip()
+        if not cleaned:
+            _add_error(errors, "email", "blank", language)
+        elif len(cleaned) > _EMAIL_MAX:
+            _add_error(errors, "email", "max_length", language)
+        else:
+            canonical = canonical_registration_email(cleaned.lower())
+            try:
+                validate_registration_email(canonical)
+            except DjangoValidationError as exc:
+                for item in exc.error_list:
+                    _add_error(errors, "email", str(item.code or "invalid"), language)
+            else:
+                email_value = canonical
+
+    if errors or email_value is None:
+        return errors
+    return email_value
 
 
 def serialize_company_summary(item: CompanyListItem) -> dict[str, Any]:

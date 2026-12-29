@@ -49,10 +49,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitation_throttling.py` pasa: el límite por defecto de 60 intentos/hora por IP real (`COMPANY_INVITE_RATE_IP_PER_HOUR`) y la vigencia de 7 días (`COMPANY_INVITATION_EXPIRY_DAYS`) son configurables y devuelven `retry_after` en segundos al superarse.
   Decisiones: Reutilizar `Verdict` de `apps.accounts.throttling` con una ventana deslizante dedicada en `apps/companies/throttling.py` (`company-invite-rate:ip:<ip>`) — Motivo: mantiene la misma semántica de `Verdict` y `retry_after` sin depender de funciones privadas de `accounts` — Confianza: [Cierto] — Cómo revertirla: mover o unificar la función en `apps/accounts/throttling.py` si se centralizan límites por IP.
 
-- [ ] T-007 Mensajes localizados (`es`, `pt-BR`, `en`) y serializador de emisión de invitaciones
+- [x] T-007 Mensajes localizados (`es`, `pt-BR`, `en`) y serializador de emisión de invitaciones
   RF: RF-003, RF-004, RF-005, RF-013 | Depende de: T-006 | Archivos: 3
   Archivos previstos: `backend/apps/companies/api/messages.py`, `backend/apps/companies/api/serializers.py`, `backend/apps/companies/tests/test_invitation_serializers.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_serializers.py` pasa: valida formato de correo obligatorio, rechaza campos desconocidos/nulos y devuelve textos localizados en `es`, `pt-BR` y `en` para errores de validación, ya miembro, solo dueño, límite por IP y confirmación neutra.
+  Decisiones: Reutilizar `canonical_registration_email` y `validate_registration_email` de `apps.accounts.validators` y pasar `field=key` en `_add_error` — Motivo: garantiza que todo correo aceptado al invitar sea válido en el flujo de registro y reutiliza los mensajes `email:*` ya localizados — Confianza: [Cierto] — Cómo revertirla: reemplazar por `EmailValidator` estándar en `backend/apps/companies/api/serializers.py`.
 
 - [ ] T-008 API dual `POST /api/{browser,app}/v1/companies/<company_id>/invitations`
   RF: RF-001, RF-003, RF-004, RF-005, RF-013 | Depende de: T-007 | Archivos: 3
