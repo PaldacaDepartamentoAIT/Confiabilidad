@@ -1,0 +1,126 @@
+# Tareas: invitacion-organizacion
+Estado: aprobado
+
+- [ ] T-001 Modelo `CompanyInvitation`, migración y huella HMAC de token
+  RF: RF-005, RF-006, RF-007, RF-011 | Depende de: — | Archivos: 3
+  Archivos previstos: `backend/apps/companies/models.py`, `backend/apps/companies/migrations/0005_company_invitation.py`, `backend/apps/companies/tests/test_invitation_models.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_models.py` pasa (estados `pending`/`accepted`/`replaced`, restricción única condicional de pendiente por organización y correo en minúsculas, caducidad por defecto de 7 días y `token_hash` único sin almacenar token en claro).
+
+- [ ] T-002 Servicios de creación, reemplazo, comprobación y aceptación de invitaciones
+  RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-001 | Archivos: 2
+  Archivos previstos: `backend/apps/companies/invitations.py`, `backend/apps/companies/tests/test_invitations_service.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitations_service.py` pasa: solo `owner` puede crear, rechaza correos que ya son miembros (incluido el dueño), reemplaza invitación pendiente previa del mismo correo/organización, `check_invitation` valida vigencia sin filtrar correo, `accept_invitation` normaliza el correo, rechaza conflicto de correo, es idempotente al reabrir un enlace ya aceptado por el mismo miembro e incorpora como `member` al aceptar.
+
+- [ ] T-003 Subcomandos CLI `invite`, `check-invite` y `accept-invite` en `manage.py company`
+  RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-002 | Archivos: 2
+  Archivos previstos: `backend/apps/companies/management/commands/company.py`, `backend/apps/companies/tests/test_invitation_cli.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_cli.py` pasa y `python manage.py company invite`, `check-invite` y `accept-invite` permiten crear, validar y aceptar invitaciones desde consola verificando el nuevo miembro con `company show`.
+
+- [ ] T-004 Plantillas de correo localizadas (`es`, `pt-BR`, `en`) y tarea Celery de entrega
+  RF: RF-005, RF-006 | Depende de: T-002 | Archivos: 3
+  Archivos previstos: `backend/apps/companies/invitation_emails.py`, `backend/apps/companies/tasks.py`, `backend/apps/companies/tests/test_invitation_emails.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_emails.py` pasa: genera asunto y cuerpo en `es`, `pt-BR` y `en` con el nombre de la organización y el enlace `${FRONTEND_BASE_URL}/companies/invite#<token>`, y la tarea Celery reintenta fallos temporales sin registrar el token en claro ni enviar si la invitación dejó de estar `pending` o caducó.
+
+- [ ] T-005 Despacho asíncrono tras commit al emitir invitación y opción `--locale` en CLI
+  RF: RF-005, RF-006 | Depende de: T-003, T-004 | Archivos: 3
+  Archivos previstos: `backend/apps/companies/invitations.py`, `backend/apps/companies/management/commands/company.py`, `backend/apps/companies/tests/test_invitation_emails.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_emails.py` y `pytest apps/companies` pasan: `create_invitation` programa el envío con `transaction.on_commit` (si la transacción falla no se encola) y `manage.py company invite --locale` dispara la entrega del correo.
+
+- [ ] T-006 Configuración de vigencia/límite por IP y limitador deslizante en caché para invitaciones
+  RF: RF-013 | Depende de: T-005 | Archivos: 3
+  Archivos previstos: `backend/config/settings.py`, `backend/apps/companies/throttling.py`, `backend/apps/companies/tests/test_invitation_throttling.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_throttling.py` pasa: el límite por defecto de 60 intentos/hora por IP real (`COMPANY_INVITE_RATE_IP_PER_HOUR`) y la vigencia de 7 días (`COMPANY_INVITATION_EXPIRY_DAYS`) son configurables y devuelven `retry_after` en segundos al superarse.
+
+- [ ] T-007 Mensajes localizados (`es`, `pt-BR`, `en`) y serializador de emisión de invitaciones
+  RF: RF-003, RF-004, RF-005, RF-013 | Depende de: T-006 | Archivos: 3
+  Archivos previstos: `backend/apps/companies/api/messages.py`, `backend/apps/companies/api/serializers.py`, `backend/apps/companies/tests/test_invitation_serializers.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_serializers.py` pasa: valida formato de correo obligatorio, rechaza campos desconocidos/nulos y devuelve textos localizados en `es`, `pt-BR` y `en` para errores de validación, ya miembro, solo dueño, límite por IP y confirmación neutra.
+
+- [ ] T-008 API dual `POST /api/{browser,app}/v1/companies/<company_id>/invitations`
+  RF: RF-001, RF-003, RF-004, RF-005, RF-013 | Depende de: T-007 | Archivos: 3
+  Archivos previstos: `backend/apps/companies/api/views.py`, `backend/apps/companies/api/urls.py`, `backend/apps/companies/tests/test_invitations_api.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitations_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): responde `201` neutro tanto si el correo tiene cuenta como si no, `403` si no es dueño o faltan términos, `400` si el correo es inválido o ya es miembro, `429` con `Retry-After` al superar el límite por IP y `401` sin sesión.
+
+- [ ] T-009 Mensajes y serializadores de comprobación previa y aceptación de invitaciones
+  RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-008 | Archivos: 3
+  Archivos previstos: `backend/apps/companies/api/messages.py`, `backend/apps/companies/api/serializers.py`, `backend/apps/companies/tests/test_invitation_accept_serializers.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_accept_serializers.py` pasa: valida `token` obligatorio en el cuerpo JSON y aporta mensajes localizados (`es`, `pt-BR`, `en`) para enlace inválido/caducado y conflicto de correo.
+
+- [ ] T-010 API dual `POST /api/{browser,app}/v1/companies/invitations/{check,accept}`
+  RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-009 | Archivos: 3
+  Archivos previstos: `backend/apps/companies/api/views.py`, `backend/apps/companies/api/urls.py`, `backend/apps/companies/tests/test_invitations_accept_api.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitations_accept_api.py` y `pytest apps/companies` pasan: `check` público responde `200` sin filtrar correo cuando es válido y `404` cuando no existe/caducó/fue sustituido/consumido; `accept` exige sesión y términos (`401`/`403 terms_required`), responde `403 invitation_email_mismatch` con otro correo, `200` al aceptar o reabrir por el mismo miembro, y `404` si es inválido.
+
+- [ ] T-011 Cliente API de invitaciones y claves i18n del modal en `es`, `en` y `pt-BR`
+  RF: RF-005, RF-013 | Depende de: T-008 | Archivos: 4
+  Archivos previstos: `frontend/src/api/companies.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
+  Hecho cuando: `pnpm --filter frontend test src/i18n/keys.test.ts src/i18n/locales/locales.test.ts` y `pnpm --filter frontend typecheck` pasan con las funciones `inviteMember`, `checkInvitation`, `acceptInvitation` y todas las claves `companies.invite*` en los tres idiomas.
+  Excepción: los tres archivos de traducción (`es`, `en`, `pt-BR`) deben actualizarse en la misma tarea para mantener la paridad de claves verificada por `keys.test.ts` junto al cliente API tipado.
+
+- [ ] T-012 Modal «Invitar miembros», visibilidad exclusiva para dueño y conexión en `/company/members`
+  RF: RF-001, RF-002, RF-003, RF-004, RF-005, RF-013 | Depende de: T-011 | Archivos: 5
+  Archivos previstos: `frontend/src/companies/InviteMemberModal.tsx`, `frontend/src/companies/CompanyPages.css`, `frontend/src/companies/CompanyMembersTab.tsx`, `frontend/src/companies/CompanyPage.tsx`, `frontend/src/companies/CompanyMembersTab.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test src/companies/CompanyMembersTab.test.tsx` pasa (incluido chequeo axe): oculta el botón si el usuario no es `owner`, abre/cierra el modal para `owner`, valida correo vacío/inválido en cliente, muestra errores de servidor bajo el campo (incluido «ya miembro») y cuenta atrás ante `429`, cierra al enviar con éxito y muestra confirmación en pantalla.
+  Excepción: el modal visual, sus estilos y su conexión en `CompanyMembersTab`/`CompanyPage` deben ir juntos en la entrega para no dejar un componente visual sin ruta ni acción conectada.
+
+- [ ] T-013 Almacenamiento de invitación pendiente y claves i18n de resolución en `es`, `en` y `pt-BR`
+  RF: RF-009, RF-010, RF-011, RF-012 | Depende de: T-010, T-011 | Archivos: 4
+  Archivos previstos: `frontend/src/companies/pendingInvitationStorage.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
+  Hecho cuando: `pnpm --filter frontend test src/i18n/keys.test.ts src/i18n/locales/locales.test.ts` y `pnpm --filter frontend typecheck` pasan con `pendingInvitationStorage` (`sessionStorage` + respaldo en memoria) y las claves de resolución, conflicto de correo y enlace inválido en los tres idiomas.
+  Excepción: los tres archivos de traducción (`es`, `en`, `pt-BR`) deben actualizarse juntos para cumplir la simetría de claves en `keys.test.ts` junto con el helper de almacenamiento.
+
+- [ ] T-014 Pantalla `InvitationPage` conectada en `/companies/invite`
+  RF: RF-007, RF-008, RF-009, RF-010, RF-011, RF-012 | Depende de: T-013 | Archivos: 3
+  Archivos previstos: `frontend/src/companies/InvitationPage.tsx`, `frontend/src/App.tsx`, `frontend/src/companies/InvitationPage.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test src/companies/InvitationPage.test.tsx` pasa (incluido axe): acepta y activa la organización redirigiendo a `/company/description` si el correo coincide (incluida reapertura por quien ya es miembro), muestra conflicto con botón «Cerrar sesión» que conserva el token y va a `/login`, redirige a `/terms` o `/login` conservando el token si faltan términos o sesión (previo `check`), y muestra aviso público con enlace a `/` si falta el token o `check`/`accept` devuelven inválido/caducado.
+
+- [ ] T-015 Reanudación automática de invitación tras login y en redirección de rutas públicas
+  RF: RF-009, RF-010 | Depende de: T-014 | Archivos: 3
+  Archivos previstos: `frontend/src/auth/LoginPage.tsx`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test src/App.test.tsx` pasa: al iniciar sesión con una invitación pendiente en `pendingInvitationStorage` (directamente, tras cerrar sesión por conflicto o tras completar el registro y pulsar ir a login) redirige a `/companies/invite#<token>` si los términos están aceptados, y `redirectFor` redirige igual si ya hay sesión activa.
+
+- [ ] T-016 Reanudación tras aceptar términos y pruebas de flujo en `LoginPage` y `TermsPage`
+  RF: RF-010, RF-012 | Depende de: T-015 | Archivos: 3
+  Archivos previstos: `frontend/src/auth/TermsPage.tsx`, `frontend/src/auth/LoginPage.test.tsx`, `frontend/src/auth/TermsPage.test.tsx`
+  Hecho cuando: `pnpm --filter frontend test src/auth/LoginPage.test.tsx src/auth/TermsPage.test.tsx` y la suite completa `pnpm --filter frontend test`, `typecheck` y `lint` pasan: aceptar términos con invitación pendiente reanuda `/companies/invite#<token>`, y el flujo desde `/companies/invite#<token>` sin sesión → `/login` (y registro) → aceptación termina en `/company/description`.
+
+## Entregas
+Rama de integración: feat/invitacion-organizacion (los PR de las entregas van contra ella; ver `AGENTS.md`)
+
+- E-01 Invitar, comprobar y aceptar invitaciones desde dominio y CLI
+  Tareas: T-001, T-002, T-003 | Líneas estimadas: 370 | Rama: feat/invitacion-organizacion-dominio-cli
+  Resumen: specs/invitacion-organizacion/entregas/E-01-dominio-cli/resumen.md
+  Cómo probarlo: ejecutar `python manage.py company invite --company-id <ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL>`, comprobar el token con `python manage.py company check-invite --token <TOKEN>`, aceptarlo con `python manage.py company accept-invite --token <TOKEN> --email <INVITED_EMAIL>` y verificar con `python manage.py company show --id <ID>` que figura como `member`.
+
+- E-02 Envío asíncrono de correo de invitación localizado (`es`, `pt-BR`, `en`)
+  Tareas: T-004, T-005 | Líneas estimadas: 280 | Rama: feat/invitacion-organizacion-correo
+  Resumen: specs/invitacion-organizacion/entregas/E-02-correo/resumen.md
+  Cómo probarlo: ejecutar `python manage.py company invite --company-id <ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL> --locale es` con el servicio/consola de correo activo y verificar el correo emitido con el nombre de la organización y el enlace `${FRONTEND_BASE_URL}/companies/invite#<TOKEN>`.
+
+- E-03 API dual (`browser/v1` y `app/v1`) de envío de invitaciones y límite por IP
+  Tareas: T-006, T-007, T-008 | Líneas estimadas: 350 | Rama: feat/invitacion-organizacion-api-envio
+  Resumen: specs/invitacion-organizacion/entregas/E-03-api-envio/resumen.md
+  Cómo probarlo: autenticado como dueño, enviar `POST /api/browser/v1/companies/<ID>/invitations` con `{"email": "<EMAIL>"}` (devuelve `201` neutro); probar con miembro no dueño (`403`), con correo ya miembro (`400`) y superar el límite configurado (`429` con `Retry-After`).
+
+- E-04 API dual de comprobación previa y aceptación de invitaciones
+  Tareas: T-009, T-010 | Líneas estimadas: 320 | Rama: feat/invitacion-organizacion-api-aceptar
+  Resumen: specs/invitacion-organizacion/entregas/E-04-api-aceptar/resumen.md
+  Cómo probarlo: enviar `POST /api/browser/v1/companies/invitations/check` con `{"token": "<TOKEN>"}` sin sesión (`200` si vigente, `404` si inválido/caducado) y `POST /api/browser/v1/companies/invitations/accept` autenticado con el correo invitado (`200` e incorporación como `member`; `403` con otro correo).
+
+- E-05 Modal «Invitar miembros» para el dueño en `/company/members`
+  Tareas: T-011, T-012 | Líneas estimadas: 370 | Rama: feat/invitacion-organizacion-modal-ui
+  Resumen: specs/invitacion-organizacion/entregas/E-05-modal-ui/resumen.md
+  Cómo probarlo: iniciar sesión en la web como dueño de una organización, abrir `/company/members`, pulsar «Invitar miembros», verificar validación de correo en el modal, error ante miembro existente y confirmación al enviar; iniciar sesión como miembro no dueño y verificar que el botón no aparece.
+
+- E-06 Pantalla de resolución de enlaces `/companies/invite`
+  Tareas: T-013, T-014 | Líneas estimadas: 360 | Rama: feat/invitacion-organizacion-aceptar-ui
+  Resumen: specs/invitacion-organizacion/entregas/E-06-aceptar-ui/resumen.md
+  Cómo probarlo: abrir `/companies/invite#<TOKEN>` en el navegador autenticado con el correo invitado (aterriza en `/company/description` con la organización activa), autenticado con otro correo (aviso de conflicto y botón de cerrar sesión), sin sesión con token válido (redirige a `/login`) y con token inválido (aviso con enlace a `/`).
+
+- E-07 Reanudación automática tras login, registro y términos
+  Tareas: T-015, T-016 | Líneas estimadas: 220 | Rama: feat/invitacion-organizacion-reanudacion-ui
+  Resumen: specs/invitacion-organizacion/entregas/E-07-reanudacion-ui/resumen.md
+  Cómo probarlo: abrir `/companies/invite#<TOKEN>` sin sesión, pulsar «Crear cuenta» desde `/login`, completar el registro habitual e iniciar sesión con la nueva cuenta (aceptando términos si aplica) y verificar que aterriza automáticamente en `/company/description` con la organización activa.
+
+## RF sin tarea
+ninguno
