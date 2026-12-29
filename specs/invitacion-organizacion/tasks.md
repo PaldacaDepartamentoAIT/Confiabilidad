@@ -13,10 +13,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitations_service.py` pasa: solo `owner` puede crear, rechaza correos que ya son miembros (incluido el dueño), reemplaza invitación pendiente previa del mismo correo/organización, `check_invitation` valida vigencia sin filtrar correo, `accept_invitation` normaliza el correo, rechaza conflicto de correo, es idempotente al reabrir un enlace ya aceptado por el mismo miembro e incorpora como `member` al aceptar.
   Decisiones: Lanzar `CompanyNotFoundError` cuando el actor no es miembro de la organización y `NotCompanyOwnerError` cuando es miembro sin rol `owner`; al comprobar un token `REPLACED` en `accept_invitation`, rechazar siempre con `InvitationInvalidError` aunque el usuario haya aceptado una invitación más reciente — Motivo: mantiene el comportamiento uniforme de privacidad de `companies` (no miembros no ven existencia de la empresa) y cumple `RF-011` para enlaces sustituidos — Confianza: [Cierto] — Cómo revertirla: ajustar las condiciones en `create_invitation` y `accept_invitation` en `backend/apps/companies/invitations.py`.
 
-- [ ] T-003 Subcomandos CLI `invite`, `check-invite` y `accept-invite` en `manage.py company`
+- [x] T-003 Subcomandos CLI `invite`, `check-invite` y `accept-invite` en `manage.py company`
   RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-002 | Archivos: 2
   Archivos previstos: `backend/apps/companies/management/commands/company.py`, `backend/apps/companies/tests/test_invitation_cli.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_cli.py` pasa y `python manage.py company invite`, `check-invite` y `accept-invite` permiten crear, validar y aceptar invitaciones desde consola verificando el nuevo miembro con `company show`.
+  Decisiones: Imprimir en `company invite` los pares clave-valor `id=`, `company_id=`, `email=` y `token=` en una línea y usar `--owner` y `--email` para identificar al dueño e invitado sin depender de sesión web — Motivo: sigue el formato de salida de `create` y permite verificar de extremo a extremo la emisión, comprobación y aceptación desde consola (P-03) — Confianza: [Cierto] — Cómo revertirla: ajustar la salida o argumentos en `backend/apps/companies/management/commands/company.py` y `backend/apps/companies/tests/test_invitation_cli.py`.
 
 - [ ] T-004 Plantillas de correo localizadas (`es`, `pt-BR`, `en`) y tarea Celery de entrega
   RF: RF-005, RF-006 | Depende de: T-002 | Archivos: 3
