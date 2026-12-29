@@ -9,20 +9,14 @@ from apps.companies.models import CompanyInvitation, CompanyMembership
 from apps.companies.services import create_company
 
 
-def _invite(company_id: int, owner: str, email: str) -> str:
+def _run(*args: str) -> str:
     out = StringIO()
-    call_command(
-        "company",
-        "invite",
-        "--company-id",
-        str(company_id),
-        "--owner",
-        owner,
-        "--email",
-        email,
-        stdout=out,
-    )
+    call_command("company", *args, stdout=out)
     return out.getvalue()
+
+
+def _invite(company_id: int, owner: str, email: str) -> str:
+    return _run("invite", "--company-id", str(company_id), "--owner", owner, "--email", email)
 
 
 @pytest.mark.django_db
@@ -54,3 +48,31 @@ def test_cli_invite_rejects_non_owner_existing_member_and_unknown_owner() -> Non
     ]:
         with pytest.raises(CommandError):
             _invite(company.pk, actor, target)
+
+
+@pytest.mark.django_db
+def test_cli_check_and_accept_invite_roundtrip_and_errors() -> None:
+    owner = make_user(email="owner@example.com")
+    invited = make_user(email="invitado@example.com")
+    other = make_user(email="otro@example.com")
+    company = create_company(owner, name="Planta Centro")
+    invite_out = _invite(company.pk, owner.email, invited.email)
+    token = [p.split("=", 1)[1] for p in invite_out.split() if p.startswith("token=")][0]
+
+    assert f"valid=true company_id={company.pk}" in _run("check-invite", "--token", token)
+
+    accept_out = _run("accept-invite", "--token", token, "--email", invited.email)
+    assert f"company_id={company.pk}" in accept_out
+    assert "role=member" in accept_out and "already_member=false" in accept_out
+    assert f"{invited.email} role=member" in _run("show", "--id", str(company.pk))
+
+    reopen_out = _run("accept-invite", "--token", token, "--email", invited.email)
+    assert "already_member=true" in reopen_out
+
+    for args in [
+        ("check-invite", "--token", "unknown-token"),
+        ("accept-invite", "--token", token, "--email", other.email),
+        ("accept-invite", "--token", token, "--email", "nobody@example.com"),
+    ]:
+        with pytest.raises(CommandError):
+            _run(*args)
