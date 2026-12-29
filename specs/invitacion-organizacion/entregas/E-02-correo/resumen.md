@@ -63,4 +63,4 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.remote.yml 
 
 ## Líneas
 
-265 (código y tests, sin `specs/` ni `.md`).
+266 (código y tests, sin `specs/` ni `.md`).

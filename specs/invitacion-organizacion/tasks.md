@@ -117,7 +117,7 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: tras `company invite`, comprobar el token con `python manage.py company check-invite --token <TOKEN>`, aceptarlo con `python manage.py company accept-invite --token <TOKEN> --email <INVITED_EMAIL>` y verificar con `python manage.py company show --id <ID>` que figura como `member`.
 
 - E-02 Envío asíncrono de correo de invitación localizado (`es`, `pt-BR`, `en`)
-  Tareas: T-004, T-005 | Líneas reales: 265 | Rama: feat/invitacion-organizacion-correo
+  Tareas: T-004, T-005 | Líneas reales: 266 | Rama: feat/invitacion-organizacion-correo
   Resumen: specs/invitacion-organizacion/entregas/E-02-correo/resumen.md
   Cómo probarlo: ejecutar `python manage.py company invite --company-id <ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL> --locale es` con el servicio/consola de correo activo y verificar el correo emitido con el nombre de la organización y el enlace `${FRONTEND_BASE_URL}/companies/invite#<TOKEN>`.
 

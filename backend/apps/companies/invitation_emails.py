@@ -1,4 +1,3 @@
-import hmac
 import logging
 
 from celery import current_app
@@ -9,8 +8,8 @@ from django.utils import timezone
 from apps.companies.models import (
     DEFAULT_INVITATION_EXPIRY_DAYS,
     CompanyInvitation,
-    invitation_token_hash,
 )
+from apps.core import fingerprints
 from apps.emails import locales
 
 logger = logging.getLogger(__name__)
@@ -77,7 +76,9 @@ def deliver_invitation_email(invitation_id: int, raw_token: str) -> bool:
         invitation is None
         or invitation.status != CompanyInvitation.Status.PENDING
         or invitation.expires_at <= timezone.now()
-        or not hmac.compare_digest(invitation.token_hash, invitation_token_hash(raw_token))
+        or not fingerprints.code_matches(
+            "company_invitation", "token", raw_token, invitation.token_hash
+        )
     ):
         return False
 
