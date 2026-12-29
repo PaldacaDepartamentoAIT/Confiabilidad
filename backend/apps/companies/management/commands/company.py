@@ -6,6 +6,7 @@ from django.utils.translation import gettext as _
 
 from apps.accounts.management.console import format_validation_error
 from apps.accounts.models import User
+from apps.companies.invitations import InvitationError, create_invitation
 from apps.companies.models import Company
 from apps.companies.services import create_company, get_company_detail, list_companies
 
@@ -29,6 +30,11 @@ class Command(BaseCommand):
 
         delete_parser = actions.add_parser("delete", help="Delete a company.")
         delete_parser.add_argument("--id", type=int, required=True)
+
+        invite_parser = actions.add_parser("invite", help="Create a company invitation.")
+        invite_parser.add_argument("--company-id", type=int, required=True)
+        invite_parser.add_argument("--owner", required=True)
+        invite_parser.add_argument("--email", required=True)
 
     def handle(self, *args: Any, **options: Any) -> None:
         action = str(options["action"])
@@ -83,3 +89,23 @@ class Command(BaseCommand):
         if not deleted:
             raise CommandError(_("Unknown company id: %(id)s") % {"id": company_id})
         self.stdout.write(f"deleted={company_id}")
+
+    def _invite(self, options: dict[str, Any]) -> None:
+        owner_email = str(options["owner"]).strip()
+        owner = User.active.filter(email__iexact=owner_email).first()
+        if owner is None:
+            raise CommandError(_("Unknown or inactive account: %(email)s") % {"email": owner_email})
+        try:
+            created = create_invitation(
+                owner,
+                int(options["company_id"]),
+                email=str(options["email"]),
+            )
+        except ValidationError as error:
+            raise CommandError(format_validation_error(error)) from error
+        except InvitationError as error:
+            raise CommandError(str(error)) from error
+        self.stdout.write(
+            f"id={created.invitation.pk} company_id={created.invitation.company_id} "
+            f"email={created.invitation.email} token={created.raw_token}"
+        )

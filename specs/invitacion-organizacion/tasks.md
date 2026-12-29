@@ -1,28 +1,41 @@
 # Tareas: invitacion-organizacion
 Estado: aprobado
 
-- [ ] T-001 Modelo `CompanyInvitation`, migración y huella HMAC de token
+- [x] T-001 Modelo `CompanyInvitation`, migración y huella HMAC de token
   RF: RF-005, RF-006, RF-007, RF-011 | Depende de: — | Archivos: 3
   Archivos previstos: `backend/apps/companies/models.py`, `backend/apps/companies/migrations/0005_company_invitation.py`, `backend/apps/companies/tests/test_invitation_models.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_models.py` pasa (estados `pending`/`accepted`/`replaced`, restricción única condicional de pendiente por organización y correo en minúsculas, caducidad por defecto de 7 días y `token_hash` único sin almacenar token en claro).
+  Decisiones: Reutilizar `fingerprints.code_fingerprint("company_invitation", "token", raw_token)` para la huella HMAC-SHA256 de `CompanyInvitation.token_hash` — Motivo: aprovecha la clave HMAC y validación existentes en `apps/core` sin modificar otros módulos — Confianza: [Cierto] — Cómo revertirla: reemplazar `invitation_token_hash` en `backend/apps/companies/models.py` por un cálculo HMAC propio o un ayudante específico en `apps/core/fingerprints.py`.
 
-- [ ] T-002 Servicios de creación, reemplazo, comprobación y aceptación de invitaciones
+- [x] T-002 Servicios de creación, reemplazo, comprobación y aceptación de invitaciones (`create_invitation` en E-01; `check_invitation` y `accept_invitation` en E-01b)
   RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-001 | Archivos: 2
   Archivos previstos: `backend/apps/companies/invitations.py`, `backend/apps/companies/tests/test_invitations_service.py`
-  Hecho cuando: `pytest apps/companies/tests/test_invitations_service.py` pasa: solo `owner` puede crear, rechaza correos que ya son miembros (incluido el dueño), reemplaza invitación pendiente previa del mismo correo/organización, `check_invitation` valida vigencia sin filtrar correo, `accept_invitation` normaliza el correo, rechaza conflicto de correo, es idempotente al reabrir un enlace ya aceptado por el mismo miembro e incorpora como `member` al aceptar.
+  Hecho cuando: `pytest apps/companies/tests/test_invitations_service.py` pasa: solo `owner` puede crear, rechaza correos que ya son miembros (incluido el dueño), reemplaza invitación pendiente previa del mismo correo/organización (`E-01`); `check_invitation` valida vigencia sin filtrar correo, `accept_invitation` normaliza el correo, rechaza conflicto de correo, es idempotente al reabrir un enlace ya aceptado por el mismo miembro e incorpora como `member` al aceptar (`E-01b`).
+  Decisiones: Lanzar `CompanyNotFoundError` cuando el actor no es miembro de la organización y `NotCompanyOwnerError` cuando es miembro sin rol `owner` — Motivo: mantiene el comportamiento uniforme de privacidad de `companies` — Confianza: [Cierto] — Cómo revertirla: ajustar las condiciones en `create_invitation` en `backend/apps/companies/invitations.py`.
 
-- [ ] T-003 Subcomandos CLI `invite`, `check-invite` y `accept-invite` en `manage.py company`
+- [x] T-003 Subcomandos CLI `invite`, `check-invite` y `accept-invite` en `manage.py company` (`invite` en E-01; `check-invite` y `accept-invite` en E-01b)
   RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-002 | Archivos: 2
   Archivos previstos: `backend/apps/companies/management/commands/company.py`, `backend/apps/companies/tests/test_invitation_cli.py`
-  Hecho cuando: `pytest apps/companies/tests/test_invitation_cli.py` pasa y `python manage.py company invite`, `check-invite` y `accept-invite` permiten crear, validar y aceptar invitaciones desde consola verificando el nuevo miembro con `company show`.
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_cli.py` pasa y `python manage.py company invite` (`E-01`), `check-invite` y `accept-invite` (`E-01b`) permiten crear, validar y aceptar invitaciones desde consola verificando el nuevo miembro con `company show`.
+  Decisiones: Imprimir en `company invite` los pares clave-valor `id=`, `company_id=`, `email=` y `token=` en una línea y usar `--owner` y `--email` para identificar al dueño e invitado sin depender de sesión web — Motivo: sigue el formato de salida de `create` y permite verificar la emisión desde consola (P-03) — Confianza: [Cierto] — Cómo revertirla: ajustar la salida o argumentos en `backend/apps/companies/management/commands/company.py` y `backend/apps/companies/tests/test_invitation_cli.py`.
+
+- [ ] T-002b Servicios de comprobación (`check_invitation`) y aceptación (`accept_invitation`) de invitaciones
+  RF: RF-007, RF-008, RF-009, RF-011 | Depende de: T-002 | Archivos: 2
+  Archivos previstos: `backend/apps/companies/invitations.py`, `backend/apps/companies/tests/test_invitations_service.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitations_service.py` pasa: `check_invitation` valida vigencia sin filtrar correo, `accept_invitation` normaliza el correo, rechaza conflicto de correo, rechaza enlaces caducados o sustituidos, es idempotente al reabrir un enlace ya aceptado por el mismo miembro e incorpora como `member` al aceptar.
+
+- [ ] T-003b Subcomandos CLI `check-invite` y `accept-invite` en `manage.py company`
+  RF: RF-007, RF-008, RF-009, RF-011 | Depende de: T-002b, T-003 | Archivos: 2
+  Archivos previstos: `backend/apps/companies/management/commands/company.py`, `backend/apps/companies/tests/test_invitation_cli.py`
+  Hecho cuando: `pytest apps/companies/tests/test_invitation_cli.py` pasa y `python manage.py company check-invite` y `accept-invite` permiten validar y aceptar invitaciones desde consola verificando el nuevo miembro con `company show`.
 
 - [ ] T-004 Plantillas de correo localizadas (`es`, `pt-BR`, `en`) y tarea Celery de entrega
-  RF: RF-005, RF-006 | Depende de: T-002 | Archivos: 3
+  RF: RF-005, RF-006 | Depende de: T-002b | Archivos: 3
   Archivos previstos: `backend/apps/companies/invitation_emails.py`, `backend/apps/companies/tasks.py`, `backend/apps/companies/tests/test_invitation_emails.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_emails.py` pasa: genera asunto y cuerpo en `es`, `pt-BR` y `en` con el nombre de la organización y el enlace `${FRONTEND_BASE_URL}/companies/invite#<token>`, y la tarea Celery reintenta fallos temporales sin registrar el token en claro ni enviar si la invitación dejó de estar `pending` o caducó.
 
 - [ ] T-005 Despacho asíncrono tras commit al emitir invitación y opción `--locale` en CLI
-  RF: RF-005, RF-006 | Depende de: T-003, T-004 | Archivos: 3
+  RF: RF-005, RF-006 | Depende de: T-003b, T-004 | Archivos: 3
   Archivos previstos: `backend/apps/companies/invitations.py`, `backend/apps/companies/management/commands/company.py`, `backend/apps/companies/tests/test_invitation_emails.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_emails.py` y `pytest apps/companies` pasan: `create_invitation` programa el envío con `transaction.on_commit` (si la transacción falla no se encola) y `manage.py company invite --locale` dispara la entrega del correo.
 
@@ -87,10 +100,17 @@ Estado: aprobado
 ## Entregas
 Rama de integración: feat/invitacion-organizacion (los PR de las entregas van contra ella; ver `AGENTS.md`)
 
-- E-01 Invitar, comprobar y aceptar invitaciones desde dominio y CLI
-  Tareas: T-001, T-002, T-003 | Líneas estimadas: 370 | Rama: feat/invitacion-organizacion-dominio-cli
+- E-01 Emisión y reemplazo de invitaciones desde dominio y CLI (`company invite`)
+  Tareas: T-001, T-002 (`create_invitation`), T-003 (`invite`) | Líneas reales: 478 | Rama: feat/invitacion-organizacion-dominio-cli
+  División: al implementarse completa sumaba 823 líneas (> 500); se divide en `E-01` (modelo, migración, creación y CLI `invite`) y `E-01b` (comprobación/aceptación en servicio y CLI `check-invite`/`accept-invite`).
+  Excepción: mide 478 líneas (≤ 500) porque la migración autogenerada `0005_company_invitation.py` aporta 100 líneas junto al modelo, el servicio de creación y el subcomando CLI `invite` necesarios para tener corte vertical verificable.
   Resumen: specs/invitacion-organizacion/entregas/E-01-dominio-cli/resumen.md
-  Cómo probarlo: ejecutar `python manage.py company invite --company-id <ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL>`, comprobar el token con `python manage.py company check-invite --token <TOKEN>`, aceptarlo con `python manage.py company accept-invite --token <TOKEN> --email <INVITED_EMAIL>` y verificar con `python manage.py company show --id <ID>` que figura como `member`.
+  Cómo probarlo: ejecutar `python manage.py company invite --company-id <ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL>` y comprobar el alta y reemplazo de invitaciones pendientes.
+
+- E-01b Comprobación y aceptación de invitaciones desde dominio y CLI (`check-invite` y `accept-invite`)
+  Tareas: T-002b, T-003b | Líneas estimadas: 330 | Rama: feat/invitacion-organizacion-aceptar-cli
+  Resumen: specs/invitacion-organizacion/entregas/E-01b-aceptar-cli/resumen.md
+  Cómo probarlo: tras `company invite`, comprobar el token con `python manage.py company check-invite --token <TOKEN>`, aceptarlo con `python manage.py company accept-invite --token <TOKEN> --email <INVITED_EMAIL>` y verificar con `python manage.py company show --id <ID>` que figura como `member`.
 
 - E-02 Envío asíncrono de correo de invitación localizado (`es`, `pt-BR`, `en`)
   Tareas: T-004, T-005 | Líneas estimadas: 280 | Rama: feat/invitacion-organizacion-correo
