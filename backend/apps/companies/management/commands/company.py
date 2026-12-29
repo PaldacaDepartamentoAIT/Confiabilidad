@@ -40,6 +40,7 @@ class Command(BaseCommand):
         invite_parser.add_argument("--company-id", type=int, required=True)
         invite_parser.add_argument("--owner", required=True)
         invite_parser.add_argument("--email", required=True)
+        invite_parser.add_argument("--locale", default="es")
 
         check_parser = actions.add_parser("check-invite", help="Validate an invitation token.")
         check_parser.add_argument("--token", required=True)
@@ -112,6 +113,7 @@ class Command(BaseCommand):
                 owner,
                 int(options["company_id"]),
                 email=str(options["email"]),
+                locale=str(options["locale"]),
             )
         except ValidationError as error:
             raise CommandError(format_validation_error(error)) from error

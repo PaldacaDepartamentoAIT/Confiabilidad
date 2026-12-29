@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.companies import invitation_emails
 from apps.companies.models import (
     Company,
     CompanyInvitation,
@@ -104,6 +105,9 @@ def create_invitation(
         token_hash=invitation_token_hash(raw_token),
         locale=locales.normalize(locale),
         expires_at=default_invitation_expiry(),
+    )
+    transaction.on_commit(
+        lambda: invitation_emails.queue_invitation_email(invitation.pk, raw_token)
     )
     return CreatedInvitation(invitation=invitation, raw_token=raw_token)
 

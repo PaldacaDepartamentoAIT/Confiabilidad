@@ -31,15 +31,17 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitation_cli.py` pasa y `python manage.py company check-invite` y `accept-invite` permiten validar y aceptar invitaciones desde consola verificando el nuevo miembro con `company show`.
   Decisiones: En `company accept-invite`, imprimir `company_id=`, `role=` y `already_member=` y requerir una cuenta activa identificada por `--email` — Motivo: permite verificar tanto la incorporación inicial como la idempotencia al reabrir el enlace desde consola (P-03) — Confianza: [Cierto] — Cómo revertirla: ajustar `_accept_invite` en `backend/apps/companies/management/commands/company.py`.
 
-- [ ] T-004 Plantillas de correo localizadas (`es`, `pt-BR`, `en`) y tarea Celery de entrega
+- [x] T-004 Plantillas de correo localizadas (`es`, `pt-BR`, `en`) y tarea Celery de entrega
   RF: RF-005, RF-006 | Depende de: T-002b | Archivos: 3
   Archivos previstos: `backend/apps/companies/invitation_emails.py`, `backend/apps/companies/tasks.py`, `backend/apps/companies/tests/test_invitation_emails.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_emails.py` pasa: genera asunto y cuerpo en `es`, `pt-BR` y `en` con el nombre de la organización y el enlace `${FRONTEND_BASE_URL}/companies/invite#<token>`, y la tarea Celery reintenta fallos temporales sin registrar el token en claro ni enviar si la invitación dejó de estar `pending` o caducó.
+  Decisiones: Implementar las plantillas y el despacho dentro de `apps/companies` reutilizando `classify`/`Failure` de `apps.emails.errors` y `locales.normalize` de `apps.emails.locales`, pasando `raw_token` a la tarea Celery tras commit en lugar de guardarlo en BD — Motivo: evita un `sdd-cambio` sobre `correo-asincrono-plantillas` y no persiste tokens en claro en base de datos — Confianza: [Cierto] — Cómo revertirla: migrar el tipo de correo a `apps/emails` si en el futuro se requiere edición de plantillas desde el panel de administración.
 
-- [ ] T-005 Despacho asíncrono tras commit al emitir invitación y opción `--locale` en CLI
+- [x] T-005 Despacho asíncrono tras commit al emitir invitación y opción `--locale` en CLI
   RF: RF-005, RF-006 | Depende de: T-003b, T-004 | Archivos: 3
   Archivos previstos: `backend/apps/companies/invitations.py`, `backend/apps/companies/management/commands/company.py`, `backend/apps/companies/tests/test_invitation_emails.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_emails.py` y `pytest apps/companies` pasan: `create_invitation` programa el envío con `transaction.on_commit` (si la transacción falla no se encola) y `manage.py company invite --locale` dispara la entrega del correo.
+  Decisiones: Invocar `invitation_emails.queue_invitation_email` mediante referencia al módulo dentro de `transaction.on_commit` — Motivo: garantiza que solo se encole tras confirmar la transacción y facilita el aislamiento en pruebas — Confianza: [Cierto] — Cómo revertirla: importar la función directamente en `backend/apps/companies/invitations.py`.
 
 - [ ] T-006 Configuración de vigencia/límite por IP y limitador deslizante en caché para invitaciones
   RF: RF-013 | Depende de: T-005 | Archivos: 3
@@ -115,7 +117,7 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: tras `company invite`, comprobar el token con `python manage.py company check-invite --token <TOKEN>`, aceptarlo con `python manage.py company accept-invite --token <TOKEN> --email <INVITED_EMAIL>` y verificar con `python manage.py company show --id <ID>` que figura como `member`.
 
 - E-02 Envío asíncrono de correo de invitación localizado (`es`, `pt-BR`, `en`)
-  Tareas: T-004, T-005 | Líneas estimadas: 280 | Rama: feat/invitacion-organizacion-correo
+  Tareas: T-004, T-005 | Líneas reales: 265 | Rama: feat/invitacion-organizacion-correo
   Resumen: specs/invitacion-organizacion/entregas/E-02-correo/resumen.md
   Cómo probarlo: ejecutar `python manage.py company invite --company-id <ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL> --locale es` con el servicio/consola de correo activo y verificar el correo emitido con el nombre de la organización y el enlace `${FRONTEND_BASE_URL}/companies/invite#<TOKEN>`.
 

@@ -1,10 +1,13 @@
 import logging
 import smtplib
 from datetime import timedelta
+from io import StringIO
 from unittest.mock import patch
 
 import pytest
 from django.core import mail
+from django.core.management import call_command
+from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.tests.factories import make_user
@@ -97,3 +100,41 @@ def test_celery_task_retries_temporary_error_and_drops_permanent_without_logging
         assert send_invitation_email.run(created.invitation.pk, created.raw_token) is False
     assert created.raw_token not in caplog.text
     assert CompanyInvitation.objects.filter(pk=created.invitation.pk).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_create_invitation_queues_email_only_after_commit_and_cli_passes_locale(
+    settings: object,
+) -> None:
+    settings.FRONTEND_BASE_URL = "https://app.ejemplo.com"  # type: ignore[attr-defined]
+    owner = make_user(email="owner@example.com")
+    company = create_company(owner, name="Planta Sur")
+
+    with patch("apps.companies.invitation_emails.queue_invitation_email") as queue_mock:
+        try:
+            with transaction.atomic():
+                create_invitation(owner, company.pk, email="falla@example.com", locale="en")
+                raise RuntimeError("abort")
+        except RuntimeError:
+            pass
+        queue_mock.assert_not_called()
+
+    with patch("apps.companies.invitation_emails.queue_invitation_email") as queue_mock:
+        out = StringIO()
+        call_command(
+            "company",
+            "invite",
+            "--company-id",
+            str(company.pk),
+            "--owner",
+            owner.email,
+            "--email",
+            "ana@example.com",
+            "--locale",
+            "pt-BR",
+            stdout=out,
+        )
+        queue_mock.assert_called_once()
+        inv_id, token = queue_mock.call_args.args
+        assert deliver_invitation_email(inv_id, token) is True
+        assert mail.outbox[0].subject == "Convite para Planta Sur"
