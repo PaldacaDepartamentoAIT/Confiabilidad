@@ -55,10 +55,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitation_serializers.py` pasa: valida formato de correo obligatorio, rechaza campos desconocidos/nulos y devuelve textos localizados en `es`, `pt-BR` y `en` para errores de validación, ya miembro, solo dueño, límite por IP y confirmación neutra.
   Decisiones: Reutilizar `canonical_registration_email` y `validate_registration_email` de `apps.accounts.validators` y pasar `field=key` en `_add_error` — Motivo: garantiza que todo correo aceptado al invitar sea válido en el flujo de registro y reutiliza los mensajes `email:*` ya localizados — Confianza: [Cierto] — Cómo revertirla: reemplazar por `EmailValidator` estándar en `backend/apps/companies/api/serializers.py`.
 
-- [ ] T-008 API dual `POST /api/{browser,app}/v1/companies/<company_id>/invitations`
+- [x] T-008 API dual `POST /api/{browser,app}/v1/companies/<company_id>/invitations`
   RF: RF-001, RF-003, RF-004, RF-005, RF-013 | Depende de: T-007 | Archivos: 3
   Archivos previstos: `backend/apps/companies/api/views.py`, `backend/apps/companies/api/urls.py`, `backend/apps/companies/tests/test_invitations_api.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitations_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): responde `201` neutro tanto si el correo tiene cuenta como si no, `403` si no es dueño o faltan términos, `400` si el correo es inválido o ya es miembro, `429` con `Retry-After` al superar el límite por IP y `401` sin sesión.
+  Decisiones: Aplicar el límite por IP tras comprobar sesión y términos y antes de validar el cuerpo, devolviendo `201` neutro solo con `{"message": ...}` — Motivo: evita que peticiones sin autenticar consuman el cupo de la IP y garantiza la neutralidad de `RF-005` — Confianza: [Cierto] — Cómo revertirla: mover `check_invite_ip` antes de `_require_auth` o tras validar el dueño en `backend/apps/companies/api/views.py`.
 
 - [ ] T-009 Mensajes y serializadores de comprobación previa y aceptación de invitaciones
   RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-008 | Archivos: 3
