@@ -7,10 +7,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitation_models.py` pasa (estados `pending`/`accepted`/`replaced`, restricción única condicional de pendiente por organización y correo en minúsculas, caducidad por defecto de 7 días y `token_hash` único sin almacenar token en claro).
   Decisiones: Reutilizar `fingerprints.code_fingerprint("company_invitation", "token", raw_token)` para la huella HMAC-SHA256 de `CompanyInvitation.token_hash` — Motivo: aprovecha la clave HMAC y validación existentes en `apps/core` sin modificar otros módulos — Confianza: [Cierto] — Cómo revertirla: reemplazar `invitation_token_hash` en `backend/apps/companies/models.py` por un cálculo HMAC propio o un ayudante específico en `apps/core/fingerprints.py`.
 
-- [ ] T-002 Servicios de creación, reemplazo, comprobación y aceptación de invitaciones
+- [x] T-002 Servicios de creación, reemplazo, comprobación y aceptación de invitaciones
   RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-001 | Archivos: 2
   Archivos previstos: `backend/apps/companies/invitations.py`, `backend/apps/companies/tests/test_invitations_service.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitations_service.py` pasa: solo `owner` puede crear, rechaza correos que ya son miembros (incluido el dueño), reemplaza invitación pendiente previa del mismo correo/organización, `check_invitation` valida vigencia sin filtrar correo, `accept_invitation` normaliza el correo, rechaza conflicto de correo, es idempotente al reabrir un enlace ya aceptado por el mismo miembro e incorpora como `member` al aceptar.
+  Decisiones: Lanzar `CompanyNotFoundError` cuando el actor no es miembro de la organización y `NotCompanyOwnerError` cuando es miembro sin rol `owner`; al comprobar un token `REPLACED` en `accept_invitation`, rechazar siempre con `InvitationInvalidError` aunque el usuario haya aceptado una invitación más reciente — Motivo: mantiene el comportamiento uniforme de privacidad de `companies` (no miembros no ven existencia de la empresa) y cumple `RF-011` para enlaces sustituidos — Confianza: [Cierto] — Cómo revertirla: ajustar las condiciones en `create_invitation` y `accept_invitation` en `backend/apps/companies/invitations.py`.
 
 - [ ] T-003 Subcomandos CLI `invite`, `check-invite` y `accept-invite` en `manage.py company`
   RF: RF-001, RF-004, RF-005, RF-006, RF-007, RF-008, RF-009, RF-011 | Depende de: T-002 | Archivos: 2
