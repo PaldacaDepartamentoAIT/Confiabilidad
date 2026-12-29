@@ -125,7 +125,8 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: ejecutar `python manage.py company invite --company-id <ID> --owner <OWNER_EMAIL> --email <INVITED_EMAIL> --locale es` con el servicio/consola de correo activo y verificar el correo emitido con el nombre de la organización y el enlace `${FRONTEND_BASE_URL}/companies/invite#<TOKEN>`.
 
 - E-03 API dual (`browser/v1` y `app/v1`) de envío de invitaciones y límite por IP
-  Tareas: T-006, T-007, T-008 | Líneas estimadas: 350 | Rama: feat/invitacion-organizacion-api-envio
+  Tareas: T-006, T-007, T-008 | Líneas reales: 412 | Rama: feat/invitacion-organizacion-api-envio
+  Excepción: mide 412 líneas (≤ 500) porque incluye el limitador configurable por IP, los mensajes localizados en 3 idiomas, el serializador y las vistas duales `browser/v1` y `app/v1` con sus pruebas de integración completas.
   Resumen: specs/invitacion-organizacion/entregas/E-03-api-envio/resumen.md
   Cómo probarlo: autenticado como dueño, enviar `POST /api/browser/v1/companies/<ID>/invitations` con `{"email": "<EMAIL>"}` (devuelve `201` neutro); probar con miembro no dueño (`403`), con correo ya miembro (`400`) y superar el límite configurado (`429` con `Retry-After`).
 
