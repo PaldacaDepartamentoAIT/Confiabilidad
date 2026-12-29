@@ -6,12 +6,7 @@ from django.utils.translation import gettext as _
 
 from apps.accounts.management.console import format_validation_error
 from apps.accounts.models import User
-from apps.companies.invitations import (
-    InvitationError,
-    accept_invitation,
-    check_invitation,
-    create_invitation,
-)
+from apps.companies.invitations import InvitationError, create_invitation
 from apps.companies.models import Company
 from apps.companies.services import create_company, get_company_detail, list_companies
 
@@ -41,15 +36,8 @@ class Command(BaseCommand):
         invite_parser.add_argument("--owner", required=True)
         invite_parser.add_argument("--email", required=True)
 
-        check_parser = actions.add_parser("check-invite", help="Validate an invitation token.")
-        check_parser.add_argument("--token", required=True)
-
-        accept_parser = actions.add_parser("accept-invite", help="Accept a company invitation.")
-        accept_parser.add_argument("--token", required=True)
-        accept_parser.add_argument("--email", required=True)
-
     def handle(self, *args: Any, **options: Any) -> None:
-        action = str(options["action"]).replace("-", "_")
+        action = str(options["action"])
         getattr(self, f"_{action}")(options)
 
     def _create(self, options: dict[str, Any]) -> None:
@@ -120,26 +108,4 @@ class Command(BaseCommand):
         self.stdout.write(
             f"id={created.invitation.pk} company_id={created.invitation.company_id} "
             f"email={created.invitation.email} token={created.raw_token}"
-        )
-
-    def _check_invite(self, options: dict[str, Any]) -> None:
-        try:
-            checked = check_invitation(str(options["token"]))
-        except InvitationError as error:
-            raise CommandError(str(error)) from error
-        self.stdout.write(f"valid=true company_id={checked.company_id}")
-
-    def _accept_invite(self, options: dict[str, Any]) -> None:
-        email = str(options["email"]).strip()
-        user = User.active.filter(email__iexact=email).first()
-        if user is None:
-            raise CommandError(_("Unknown or inactive account: %(email)s") % {"email": email})
-        try:
-            accepted = accept_invitation(user, str(options["token"]))
-        except InvitationError as error:
-            raise CommandError(str(error)) from error
-        already = "true" if accepted.already_member else "false"
-        self.stdout.write(
-            f"company_id={accepted.company.pk} role={accepted.membership.role} "
-            f"already_member={already}"
         )
