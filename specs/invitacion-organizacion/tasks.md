@@ -67,10 +67,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitation_accept_serializers.py` pasa: valida `token` obligatorio en el cuerpo JSON y aporta mensajes localizados (`es`, `pt-BR`, `en`) para enlace inválido/caducado y conflicto de correo.
   Decisiones: Extraer `_extract_string_field` en `serializers.py` para compartir la validación de objeto JSON, claves permitidas, requerido/nulo/texto/blanco/longitud máxima entre emisión y aceptación — Motivo: elimina duplicación y mantiene respuestas de error uniformes en `email` y `token` — Confianza: [Cierto] — Cómo revertirla: separar la función de `validate_invitation_token_payload` en `backend/apps/companies/api/serializers.py`.
 
-- [ ] T-010 API dual `POST /api/{browser,app}/v1/companies/invitations/{check,accept}`
+- [x] T-010 API dual `POST /api/{browser,app}/v1/companies/invitations/{check,accept}`
   RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-009 | Archivos: 3
   Archivos previstos: `backend/apps/companies/api/views.py`, `backend/apps/companies/api/urls.py`, `backend/apps/companies/tests/test_invitations_accept_api.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitations_accept_api.py` y `pytest apps/companies` pasan: `check` público responde `200` sin filtrar correo cuando es válido y `404` cuando no existe/caducó/fue sustituido/consumido; `accept` exige sesión y términos (`401`/`403 terms_required`), responde `403 invitation_email_mismatch` con otro correo, `200` al aceptar o reabrir por el mismo miembro, y `404` si es inválido.
+  Decisiones: Devolver únicamente `{"valid": true}` en `check` (sin nombre de empresa ni correo) y en `accept` devolver `company_id`, `company_name`, `role` y `already_member` — Motivo: impide filtrar datos de organización o usuario antes de autenticarse y entrega al cliente lo necesario para activar la empresa y navegar a su descripción — Confianza: [Cierto] — Cómo revertirla: ajustar el diccionario de respuesta en `AppCompanyInvitationCheckView` y `AppCompanyInvitationAcceptView` en `backend/apps/companies/api/views.py`.
 
 - [ ] T-011 Cliente API de invitaciones y claves i18n del modal en `es`, `en` y `pt-BR`
   RF: RF-005, RF-013 | Depende de: T-008 | Archivos: 4

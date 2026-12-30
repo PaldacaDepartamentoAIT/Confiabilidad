@@ -18,11 +18,16 @@ from apps.companies.api.serializers import (
     serialize_company_summary,
     validate_company_create_payload,
     validate_invitation_create_payload,
+    validate_invitation_token_payload,
 )
 from apps.companies.invitations import (
     AlreadyMemberError,
     CompanyNotFoundError,
+    InvitationEmailMismatchError,
+    InvitationInvalidError,
     NotCompanyOwnerError,
+    accept_invitation,
+    check_invitation,
     create_invitation,
 )
 from apps.companies.services import create_company, get_company_detail, list_companies
@@ -153,4 +158,84 @@ class AppCompanyInvitationsView(APIView):
 
 
 class BrowserCompanyInvitationsView(_BrowserCsrfMixin, AppCompanyInvitationsView):
+    pass
+
+
+def _parse_token_request(request: Request) -> tuple[str, str] | Response:
+    body, readable = _read_body(request)
+    language = _body_language(request, body, readable)
+    if not readable:
+        return _unreadable(language)
+    validated = validate_invitation_token_payload(body, language)
+    if isinstance(validated, dict):
+        return Response({"errors": validated}, status=status.HTTP_400_BAD_REQUEST)
+    return validated, language
+
+
+class AppCompanyInvitationCheckView(APIView):
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+    parser_classes = [JSONParser]
+
+    def post(self, request: Request) -> Response:
+        parsed = _parse_token_request(request)
+        if isinstance(parsed, Response):
+            return parsed
+        token, language = parsed
+        try:
+            check_invitation(token)
+        except InvitationInvalidError as error:
+            return Response(
+                {"code": error.code, "message": messages.error_text(error.code, language)},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response({"valid": True}, status=status.HTTP_200_OK)
+
+
+class BrowserCompanyInvitationCheckView(_BrowserCsrfMixin, AppCompanyInvitationCheckView):
+    pass
+
+
+class AppCompanyInvitationAcceptView(APIView):
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+    parser_classes = [JSONParser]
+    client_kind: ClassVar[str] = "app"
+
+    def post(self, request: Request) -> Response:
+        body, readable = _read_body(request)
+        language = _body_language(request, body, readable)
+        auth = _require_auth(request, self.client_kind, language, require_terms=True)
+        if isinstance(auth, Response):
+            return auth
+        if not readable:
+            return _unreadable(language)
+        validated = validate_invitation_token_payload(body, language)
+        if isinstance(validated, dict):
+            return Response({"errors": validated}, status=status.HTTP_400_BAD_REQUEST)
+        user, _ = auth
+        try:
+            accepted = accept_invitation(user, validated)
+        except InvitationInvalidError as error:
+            return Response(
+                {"code": error.code, "message": messages.error_text(error.code, language)},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except InvitationEmailMismatchError as error:
+            return Response(
+                {"code": error.code, "message": messages.error_text(error.code, language)},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(
+            {
+                "company_id": accepted.company.pk,
+                "company_name": accepted.company.name,
+                "role": accepted.membership.role,
+                "already_member": accepted.already_member,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class BrowserCompanyInvitationAcceptView(_BrowserCsrfMixin, AppCompanyInvitationAcceptView):
     pass
