@@ -12,6 +12,7 @@ import { CompaniesProvider } from "./companies/CompaniesProvider";
 import { CompanyPage } from "./companies/CompanyPage";
 import { CreateCompanyPage } from "./companies/CreateCompanyPage";
 import { InvitationPage } from "./companies/InvitationPage";
+import { readPendingInvitation } from "./companies/pendingInvitationStorage";
 import { LiveAnnouncer } from "./components/LiveAnnouncer";
 import { ToastProvider } from "./components/toast/ToastProvider";
 import type { LanguageStorage } from "./i18n/language";
@@ -71,11 +72,16 @@ type AppProps = {
 // eslint-disable-next-line react-refresh/only-export-components -- exportado para su prueba directa
 export const redirectFor = (route: string, info: SessionInfo | null): string | null => {
   if (!info) return route === "/terms" ? "/login" : null;
-  const privateHome = info.user.is_superuser ? "/" : "/profile";
+  const pendingToken = readPendingInvitation();
+  const acceptedTarget = pendingToken
+    ? `/companies/invite#${pendingToken}`
+    : info.user.is_superuser
+      ? "/"
+      : "/profile";
   if (route === "/login" || route === "/register" || route === "/password-reset") {
-    return info.terms_status === "accepted" ? privateHome : "/terms";
+    return info.terms_status === "accepted" ? acceptedTarget : "/terms";
   }
-  return route === "/terms" && info.terms_status === "accepted" ? privateHome : null;
+  return route === "/terms" && info.terms_status === "accepted" ? acceptedTarget : null;
 };
 
 export function App({ storage, client }: AppProps) {
