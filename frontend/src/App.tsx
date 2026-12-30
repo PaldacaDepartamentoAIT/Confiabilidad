@@ -11,6 +11,7 @@ import { UserProvider } from "./auth/UserProvider";
 import { CompaniesProvider } from "./companies/CompaniesProvider";
 import { CompanyPage } from "./companies/CompanyPage";
 import { CreateCompanyPage } from "./companies/CreateCompanyPage";
+import { InvitationPage } from "./companies/InvitationPage";
 import { LiveAnnouncer } from "./components/LiveAnnouncer";
 import { ToastProvider } from "./components/toast/ToastProvider";
 import type { LanguageStorage } from "./i18n/language";
@@ -35,6 +36,7 @@ const ROUTES = [
   "/company/members",
   "/company/settings",
   "/companies/new",
+  "/companies/invite",
   "/login",
   "/terms",
   "/showcase",
@@ -155,6 +157,9 @@ export function App({ storage, client }: AppProps) {
     ),
     "/company": <CompanyPage {...withSession} onTermsRequired={setTerms} />,
     "/companies/new": <CreateCompanyPage {...withSession} onTermsRequired={setTerms} />,
+    "/companies/invite": (
+      <InvitationPage {...withSession} onTermsRequired={setTerms} onSessionLoaded={setSession} />
+    ),
     "/login": <LoginPage {...shared} onAuthenticated={setSession} />,
     "/terms": <TermsPage {...withSession} onAccepted={() => setTerms("accepted")} />,
     "/showcase": <ShowcasePage storage={storage} />,

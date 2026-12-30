@@ -300,5 +300,15 @@ export const es: Messages = {
     inviteAlreadyMember: "Esta persona ya pertenece a la organización.",
     inviteOwnerRequired: "Solo el dueño de la organización puede invitar miembros.",
     inviteSendError: "No pudimos enviar la invitación.",
+    inviteResolvingTitle: "Procesando invitación",
+    inviteResolvingText: "Comprobando la invitación...",
+    inviteInvalidTitle: "Invitación no válida",
+    inviteInvalidText: "Este enlace de invitación no es válido, ha caducado o fue sustituido.",
+    inviteMismatchTitle: "Otra cuenta iniciada",
+    inviteMismatchText:
+      "Esta invitación corresponde a otro correo electrónico. Cierra sesión para entrar o crear una cuenta con el correo invitado.",
+    inviteSignOutAction: "Cerrar sesión",
+    inviteGoHomeAction: "Ir al inicio",
+    inviteAcceptError: "No pudimos completar la invitación. Inténtalo de nuevo.",
   },
 };
