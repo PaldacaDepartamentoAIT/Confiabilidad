@@ -42,7 +42,7 @@ function tabFromPath(path: string): CompanyTabId {
 export function CompanyPage(props: CompanyPageProps) {
   const { t } = useTranslation();
   const { path } = useLocation();
-  const { activeId, activeName, justCreated, activate, status } = useCompanies();
+  const { activeId, activeName, companies, justCreated, activate, status } = useCompanies();
   const { goLogin, goTerms } = useSessionActions(props);
   const [detail, setDetail] = useState<CompanyDetail | null>(() =>
     justCreated && justCreated.id === activeId ? justCreated : null,
@@ -125,6 +125,12 @@ export function CompanyPage(props: CompanyPageProps) {
   if (switchPhase !== "out" && freshDetail) {
     lastDetailRef.current = freshDetail;
   }
+  const activeRole = activeDetail
+    ? (companies.find((c) => c.id === activeDetail.id)?.role ??
+      activeDetail.members.find(
+        (m) => m.email.toLowerCase() === props.session?.user.email.toLowerCase(),
+      )?.role)
+    : undefined;
   const hasDetail = activeDetail !== null;
   const shownCompanyName =
     shownId === null
@@ -276,7 +282,17 @@ export function CompanyPage(props: CompanyPageProps) {
               aria-busy={isDetailLoading || undefined}
             >
               <div className="skel-content">
-                {hasDetail ? <CompanyMembersTab members={activeDetail.members} /> : null}
+                {hasDetail ? (
+                  <CompanyMembersTab
+                    key={activeDetail.id}
+                    members={activeDetail.members}
+                    companyId={activeDetail.id}
+                    isOwner={activeRole === "owner"}
+                    client={props.client}
+                    onUnauthenticated={goLogin}
+                    onTermsRequired={goTerms}
+                  />
+                ) : null}
               </div>
               <div className="skel-mask skel-rows" aria-hidden="true">
                 <span className="skeleton skel-row" />

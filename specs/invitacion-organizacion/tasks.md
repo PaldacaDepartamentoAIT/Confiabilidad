@@ -80,11 +80,12 @@ Estado: aprobado
   Excepción: los tres archivos de traducción (`es`, `en`, `pt-BR`) deben actualizarse en la misma tarea para mantener la paridad de claves verificada por `keys.test.ts` junto al cliente API tipado.
   Decisiones: Reutilizar el tipo `CompanyRole` en `InvitationAcceptResponse` y mantener todas las claves del modal bajo `companies.invite*` — Motivo: conserva la tipificación estricta con `companies.ts` y evita añadir claves al grupo `validation` antes de conectar el modal — Confianza: [Cierto] — Cómo revertirla: mover las claves de error a `validation` y `serverErrors.ts` si se reutilizan fuera de `companies`.
 
-- [ ] T-012 Modal «Invitar miembros», visibilidad exclusiva para dueño y conexión en `/company/members`
+- [x] T-012 Modal «Invitar miembros», visibilidad exclusiva para dueño y conexión en `/company/members`
   RF: RF-001, RF-002, RF-003, RF-004, RF-005, RF-013 | Depende de: T-011 | Archivos: 5
   Archivos previstos: `frontend/src/companies/InviteMemberModal.tsx`, `frontend/src/companies/CompanyPages.css`, `frontend/src/companies/CompanyMembersTab.tsx`, `frontend/src/companies/CompanyPage.tsx`, `frontend/src/companies/CompanyMembersTab.test.tsx`
   Hecho cuando: `pnpm --filter frontend test src/companies/CompanyMembersTab.test.tsx` pasa (incluido chequeo axe): oculta el botón si el usuario no es `owner`, abre/cierra el modal para `owner`, valida correo vacío/inválido en cliente, muestra errores de servidor bajo el campo (incluido «ya miembro») y cuenta atrás ante `429`, cierra al enviar con éxito y muestra confirmación en pantalla.
   Excepción: el modal visual, sus estilos y su conexión en `CompanyMembersTab`/`CompanyPage` deben ir juntos en la entrega para no dejar un componente visual sin ruta ni acción conectada.
+  Decisiones: Reutilizar las clases de caja/cortina de `ConfirmDialog.css` en `InviteMemberModal` y determinar `isOwner` desde `companies` con respaldo en `activeDetail.members` — Motivo: respeta `docs/identidad-visual.md` sin duplicar estilos de diálogo y funciona tanto en navegación normal como en carga directa — Confianza: [Cierto] — Cómo revertirla: extraer CSS propio para el modal o leer `isOwner` únicamente de un campo dedicado del detalle.
 
 - [ ] T-013 Almacenamiento de invitación pendiente y claves i18n de resolución en `es`, `en` y `pt-BR`
   RF: RF-009, RF-010, RF-011, RF-012 | Depende de: T-010, T-011 | Archivos: 4
