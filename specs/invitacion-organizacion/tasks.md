@@ -73,11 +73,12 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitations_accept_api.py` y `pytest apps/companies` pasan: `check` público responde `200` sin filtrar correo cuando es válido y `404` cuando no existe/caducó/fue sustituido/consumido; `accept` exige sesión y términos (`401`/`403 terms_required`), responde `403 invitation_email_mismatch` con otro correo, `200` al aceptar o reabrir por el mismo miembro, y `404` si es inválido.
   Decisiones: Devolver únicamente `{"valid": true}` en `check` (sin nombre de empresa ni correo) y en `accept` devolver `company_id`, `company_name`, `role` y `already_member` — Motivo: impide filtrar datos de organización o usuario antes de autenticarse y entrega al cliente lo necesario para activar la empresa y navegar a su descripción — Confianza: [Cierto] — Cómo revertirla: ajustar el diccionario de respuesta en `AppCompanyInvitationCheckView` y `AppCompanyInvitationAcceptView` en `backend/apps/companies/api/views.py`.
 
-- [ ] T-011 Cliente API de invitaciones y claves i18n del modal en `es`, `en` y `pt-BR`
+- [x] T-011 Cliente API de invitaciones y claves i18n del modal en `es`, `en` y `pt-BR`
   RF: RF-005, RF-013 | Depende de: T-008 | Archivos: 4
   Archivos previstos: `frontend/src/api/companies.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
   Hecho cuando: `pnpm --filter frontend test src/i18n/keys.test.ts src/i18n/locales/locales.test.ts` y `pnpm --filter frontend typecheck` pasan con las funciones `inviteMember`, `checkInvitation`, `acceptInvitation` y todas las claves `companies.invite*` en los tres idiomas.
   Excepción: los tres archivos de traducción (`es`, `en`, `pt-BR`) deben actualizarse en la misma tarea para mantener la paridad de claves verificada por `keys.test.ts` junto al cliente API tipado.
+  Decisiones: Reutilizar el tipo `CompanyRole` en `InvitationAcceptResponse` y mantener todas las claves del modal bajo `companies.invite*` — Motivo: conserva la tipificación estricta con `companies.ts` y evita añadir claves al grupo `validation` antes de conectar el modal — Confianza: [Cierto] — Cómo revertirla: mover las claves de error a `validation` y `serverErrors.ts` si se reutilizan fuera de `companies`.
 
 - [ ] T-012 Modal «Invitar miembros», visibilidad exclusiva para dueño y conexión en `/company/members`
   RF: RF-001, RF-002, RF-003, RF-004, RF-005, RF-013 | Depende de: T-011 | Archivos: 5

@@ -283,6 +283,15 @@ export const en = {
     unsavedLeaveTitle: "Leave without saving?",
     unsavedLeaveConfirm: "You have unsaved changes. Are you sure you want to leave?",
     unsavedLeaveAction: "Leave",
+    inviteModalTitle: "Invite member",
+    inviteModalHint: "We will send a personal link by email to join the organization.",
+    inviteEmailLabel: "Email",
+    inviteEmailPlaceholder: "person@company.com",
+    inviteSubmit: "Send invitation",
+    inviteSent: "The invitation has been sent.",
+    inviteAlreadyMember: "This person is already a member of the organization.",
+    inviteOwnerRequired: "Only the organization owner can invite members.",
+    inviteSendError: "We could not send the invitation.",
   },
 };
 
