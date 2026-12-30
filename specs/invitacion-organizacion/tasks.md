@@ -133,7 +133,7 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: autenticado como dueño, enviar `POST /api/browser/v1/companies/<ID>/invitations` con `{"email": "<EMAIL>"}` (devuelve `201` neutro); probar con miembro no dueño (`403`), con correo ya miembro (`400`) y superar el límite configurado (`429` con `Retry-After`).
 
 - E-04 API dual de comprobación previa y aceptación de invitaciones
-  Tareas: T-009, T-010 | Líneas estimadas: 320 | Rama: feat/invitacion-organizacion-api-aceptar
+  Tareas: T-009, T-010 | Líneas reales: 383 | Rama: feat/invitacion-organizacion-api-aceptar
   Resumen: specs/invitacion-organizacion/entregas/E-04-api-aceptar/resumen.md
   Cómo probarlo: enviar `POST /api/browser/v1/companies/invitations/check` con `{"token": "<TOKEN>"}` sin sesión (`200` si vigente, `404` si inválido/caducado) y `POST /api/browser/v1/companies/invitations/accept` autenticado con el correo invitado (`200` e incorporación como `member`; `403` con otro correo).
 
