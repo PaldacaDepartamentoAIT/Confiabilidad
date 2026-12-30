@@ -297,5 +297,15 @@ export const ptBR: Messages = {
     inviteAlreadyMember: "Esta pessoa já pertence à organização.",
     inviteOwnerRequired: "Somente o proprietário da organização pode convidar membros.",
     inviteSendError: "Não foi possível enviar o convite.",
+    inviteResolvingTitle: "Processando convite",
+    inviteResolvingText: "Verificando o convite...",
+    inviteInvalidTitle: "Convite inválido",
+    inviteInvalidText: "Este link de convite é inválido, expirou ou foi substituído.",
+    inviteMismatchTitle: "Outra conta conectada",
+    inviteMismatchText:
+      "Este convite pertence a outro endereço de e-mail. Encerre a sessão para entrar ou criar uma conta com o e-mail convidado.",
+    inviteSignOutAction: "Sair",
+    inviteGoHomeAction: "Ir para o início",
+    inviteAcceptError: "Não foi possível concluir o convite. Tente novamente.",
   },
 };

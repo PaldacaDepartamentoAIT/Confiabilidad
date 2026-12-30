@@ -87,11 +87,12 @@ Estado: aprobado
   Excepción: el modal visual, sus estilos y su conexión en `CompanyMembersTab`/`CompanyPage` deben ir juntos en la entrega para no dejar un componente visual sin ruta ni acción conectada.
   Decisiones: Reutilizar las clases de caja/cortina de `ConfirmDialog.css` en `InviteMemberModal` y determinar `isOwner` desde `companies` con respaldo en `activeDetail.members` — Motivo: respeta `docs/identidad-visual.md` sin duplicar estilos de diálogo y funciona tanto en navegación normal como en carga directa — Confianza: [Cierto] — Cómo revertirla: extraer CSS propio para el modal o leer `isOwner` únicamente de un campo dedicado del detalle.
 
-- [ ] T-013 Almacenamiento de invitación pendiente y claves i18n de resolución en `es`, `en` y `pt-BR`
+- [x] T-013 Almacenamiento de invitación pendiente y claves i18n de resolución en `es`, `en` y `pt-BR`
   RF: RF-009, RF-010, RF-011, RF-012 | Depende de: T-010, T-011 | Archivos: 4
   Archivos previstos: `frontend/src/companies/pendingInvitationStorage.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
   Hecho cuando: `pnpm --filter frontend test src/i18n/keys.test.ts src/i18n/locales/locales.test.ts` y `pnpm --filter frontend typecheck` pasan con `pendingInvitationStorage` (`sessionStorage` + respaldo en memoria) y las claves de resolución, conflicto de correo y enlace inválido en los tres idiomas.
   Excepción: los tres archivos de traducción (`es`, `en`, `pt-BR`) deben actualizarse juntos para cumplir la simetría de claves en `keys.test.ts` junto con el helper de almacenamiento.
+  Decisiones: Usar `sessionStorage` con respaldo en memoria en `pendingInvitationStorage` para conservar el token pendiente por pestaña — Motivo: sobrevive al flujo de login, registro y términos sin contaminar otras pestañas ni las URLs — Confianza: [Cierto] — Cómo revertirla: cambiar `window.sessionStorage` por `window.localStorage` en `frontend/src/companies/pendingInvitationStorage.ts`.
 
 - [ ] T-014 Pantalla `InvitationPage` conectada en `/companies/invite`
   RF: RF-007, RF-008, RF-009, RF-010, RF-011, RF-012 | Depende de: T-013 | Archivos: 3

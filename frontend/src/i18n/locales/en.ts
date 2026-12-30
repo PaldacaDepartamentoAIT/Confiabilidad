@@ -292,6 +292,16 @@ export const en = {
     inviteAlreadyMember: "This person is already a member of the organization.",
     inviteOwnerRequired: "Only the organization owner can invite members.",
     inviteSendError: "We could not send the invitation.",
+    inviteResolvingTitle: "Processing invitation",
+    inviteResolvingText: "Checking the invitation...",
+    inviteInvalidTitle: "Invalid invitation",
+    inviteInvalidText: "This invitation link is invalid, has expired, or was replaced.",
+    inviteMismatchTitle: "Signed in with another account",
+    inviteMismatchText:
+      "This invitation belongs to a different email address. Sign out to sign in or create an account with the invited email.",
+    inviteSignOutAction: "Sign out",
+    inviteGoHomeAction: "Go to home",
+    inviteAcceptError: "We could not complete the invitation. Please try again.",
   },
 };
 
