@@ -61,15 +61,17 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitations_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): responde `201` neutro tanto si el correo tiene cuenta como si no, `403` si no es dueño o faltan términos, `400` si el correo es inválido o ya es miembro, `429` con `Retry-After` al superar el límite por IP y `401` sin sesión.
   Decisiones: Aplicar el límite por IP tras comprobar sesión y términos y antes de validar el cuerpo, devolviendo `201` neutro solo con `{"message": ...}` — Motivo: evita que peticiones sin autenticar consuman el cupo de la IP y garantiza la neutralidad de `RF-005` — Confianza: [Cierto] — Cómo revertirla: mover `check_invite_ip` antes de `_require_auth` o tras validar el dueño en `backend/apps/companies/api/views.py`.
 
-- [ ] T-009 Mensajes y serializadores de comprobación previa y aceptación de invitaciones
+- [x] T-009 Mensajes y serializadores de comprobación previa y aceptación de invitaciones
   RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-008 | Archivos: 3
   Archivos previstos: `backend/apps/companies/api/messages.py`, `backend/apps/companies/api/serializers.py`, `backend/apps/companies/tests/test_invitation_accept_serializers.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_accept_serializers.py` pasa: valida `token` obligatorio en el cuerpo JSON y aporta mensajes localizados (`es`, `pt-BR`, `en`) para enlace inválido/caducado y conflicto de correo.
+  Decisiones: Extraer `_extract_string_field` en `serializers.py` para compartir la validación de objeto JSON, claves permitidas, requerido/nulo/texto/blanco/longitud máxima entre emisión y aceptación — Motivo: elimina duplicación y mantiene respuestas de error uniformes en `email` y `token` — Confianza: [Cierto] — Cómo revertirla: separar la función de `validate_invitation_token_payload` en `backend/apps/companies/api/serializers.py`.
 
-- [ ] T-010 API dual `POST /api/{browser,app}/v1/companies/invitations/{check,accept}`
+- [x] T-010 API dual `POST /api/{browser,app}/v1/companies/invitations/{check,accept}`
   RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-009 | Archivos: 3
   Archivos previstos: `backend/apps/companies/api/views.py`, `backend/apps/companies/api/urls.py`, `backend/apps/companies/tests/test_invitations_accept_api.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitations_accept_api.py` y `pytest apps/companies` pasan: `check` público responde `200` sin filtrar correo cuando es válido y `404` cuando no existe/caducó/fue sustituido/consumido; `accept` exige sesión y términos (`401`/`403 terms_required`), responde `403 invitation_email_mismatch` con otro correo, `200` al aceptar o reabrir por el mismo miembro, y `404` si es inválido.
+  Decisiones: Devolver únicamente `{"valid": true}` en `check` (sin nombre de empresa ni correo) y en `accept` devolver `company_id`, `company_name`, `role` y `already_member` — Motivo: impide filtrar datos de organización o usuario antes de autenticarse y entrega al cliente lo necesario para activar la empresa y navegar a su descripción — Confianza: [Cierto] — Cómo revertirla: ajustar el diccionario de respuesta en `AppCompanyInvitationCheckView` y `AppCompanyInvitationAcceptView` en `backend/apps/companies/api/views.py`.
 
 - [ ] T-011 Cliente API de invitaciones y claves i18n del modal en `es`, `en` y `pt-BR`
   RF: RF-005, RF-013 | Depende de: T-008 | Archivos: 4
@@ -131,7 +133,7 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: autenticado como dueño, enviar `POST /api/browser/v1/companies/<ID>/invitations` con `{"email": "<EMAIL>"}` (devuelve `201` neutro); probar con miembro no dueño (`403`), con correo ya miembro (`400`) y superar el límite configurado (`429` con `Retry-After`).
 
 - E-04 API dual de comprobación previa y aceptación de invitaciones
-  Tareas: T-009, T-010 | Líneas estimadas: 320 | Rama: feat/invitacion-organizacion-api-aceptar
+  Tareas: T-009, T-010 | Líneas reales: 383 | Rama: feat/invitacion-organizacion-api-aceptar
   Resumen: specs/invitacion-organizacion/entregas/E-04-api-aceptar/resumen.md
   Cómo probarlo: enviar `POST /api/browser/v1/companies/invitations/check` con `{"token": "<TOKEN>"}` sin sesión (`200` si vigente, `404` si inválido/caducado) y `POST /api/browser/v1/companies/invitations/accept` autenticado con el correo invitado (`200` e incorporación como `member`; `403` con otro correo).
 
