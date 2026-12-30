@@ -73,17 +73,19 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitations_accept_api.py` y `pytest apps/companies` pasan: `check` público responde `200` sin filtrar correo cuando es válido y `404` cuando no existe/caducó/fue sustituido/consumido; `accept` exige sesión y términos (`401`/`403 terms_required`), responde `403 invitation_email_mismatch` con otro correo, `200` al aceptar o reabrir por el mismo miembro, y `404` si es inválido.
   Decisiones: Devolver únicamente `{"valid": true}` en `check` (sin nombre de empresa ni correo) y en `accept` devolver `company_id`, `company_name`, `role` y `already_member` — Motivo: impide filtrar datos de organización o usuario antes de autenticarse y entrega al cliente lo necesario para activar la empresa y navegar a su descripción — Confianza: [Cierto] — Cómo revertirla: ajustar el diccionario de respuesta en `AppCompanyInvitationCheckView` y `AppCompanyInvitationAcceptView` en `backend/apps/companies/api/views.py`.
 
-- [ ] T-011 Cliente API de invitaciones y claves i18n del modal en `es`, `en` y `pt-BR`
+- [x] T-011 Cliente API de invitaciones y claves i18n del modal en `es`, `en` y `pt-BR`
   RF: RF-005, RF-013 | Depende de: T-008 | Archivos: 4
   Archivos previstos: `frontend/src/api/companies.ts`, `frontend/src/i18n/locales/es.ts`, `frontend/src/i18n/locales/en.ts`, `frontend/src/i18n/locales/pt-BR.ts`
   Hecho cuando: `pnpm --filter frontend test src/i18n/keys.test.ts src/i18n/locales/locales.test.ts` y `pnpm --filter frontend typecheck` pasan con las funciones `inviteMember`, `checkInvitation`, `acceptInvitation` y todas las claves `companies.invite*` en los tres idiomas.
   Excepción: los tres archivos de traducción (`es`, `en`, `pt-BR`) deben actualizarse en la misma tarea para mantener la paridad de claves verificada por `keys.test.ts` junto al cliente API tipado.
+  Decisiones: Reutilizar el tipo `CompanyRole` en `InvitationAcceptResponse` y mantener todas las claves del modal bajo `companies.invite*` — Motivo: conserva la tipificación estricta con `companies.ts` y evita añadir claves al grupo `validation` antes de conectar el modal — Confianza: [Cierto] — Cómo revertirla: mover las claves de error a `validation` y `serverErrors.ts` si se reutilizan fuera de `companies`.
 
-- [ ] T-012 Modal «Invitar miembros», visibilidad exclusiva para dueño y conexión en `/company/members`
+- [x] T-012 Modal «Invitar miembros», visibilidad exclusiva para dueño y conexión en `/company/members`
   RF: RF-001, RF-002, RF-003, RF-004, RF-005, RF-013 | Depende de: T-011 | Archivos: 5
   Archivos previstos: `frontend/src/companies/InviteMemberModal.tsx`, `frontend/src/companies/CompanyPages.css`, `frontend/src/companies/CompanyMembersTab.tsx`, `frontend/src/companies/CompanyPage.tsx`, `frontend/src/companies/CompanyMembersTab.test.tsx`
   Hecho cuando: `pnpm --filter frontend test src/companies/CompanyMembersTab.test.tsx` pasa (incluido chequeo axe): oculta el botón si el usuario no es `owner`, abre/cierra el modal para `owner`, valida correo vacío/inválido en cliente, muestra errores de servidor bajo el campo (incluido «ya miembro») y cuenta atrás ante `429`, cierra al enviar con éxito y muestra confirmación en pantalla.
   Excepción: el modal visual, sus estilos y su conexión en `CompanyMembersTab`/`CompanyPage` deben ir juntos en la entrega para no dejar un componente visual sin ruta ni acción conectada.
+  Decisiones: Reutilizar las clases de caja/cortina de `ConfirmDialog.css` en `InviteMemberModal` y determinar `isOwner` desde `companies` con respaldo en `activeDetail.members` — Motivo: respeta `docs/identidad-visual.md` sin duplicar estilos de diálogo y funciona tanto en navegación normal como en carga directa — Confianza: [Cierto] — Cómo revertirla: extraer CSS propio para el modal o leer `isOwner` únicamente de un campo dedicado del detalle.
 
 - [ ] T-013 Almacenamiento de invitación pendiente y claves i18n de resolución en `es`, `en` y `pt-BR`
   RF: RF-009, RF-010, RF-011, RF-012 | Depende de: T-010, T-011 | Archivos: 4
@@ -138,7 +140,8 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: enviar `POST /api/browser/v1/companies/invitations/check` con `{"token": "<TOKEN>"}` sin sesión (`200` si vigente, `404` si inválido/caducado) y `POST /api/browser/v1/companies/invitations/accept` autenticado con el correo invitado (`200` e incorporación como `member`; `403` con otro correo).
 
 - E-05 Modal «Invitar miembros» para el dueño en `/company/members`
-  Tareas: T-011, T-012 | Líneas estimadas: 370 | Rama: feat/invitacion-organizacion-modal-ui
+  Tareas: T-011, T-012 | Líneas reales: 487 | Rama: feat/invitacion-organizacion-modal-ui
+  Excepción: mide 487 líneas (≤ 500) porque agrupa el cliente API, las traducciones en los 3 idiomas, el modal visual `InviteMemberModal`, su conexión en `/company/members` y sus pruebas con axe para entregar un componente visual expuesto en ruta y verificable en navegador.
   Resumen: specs/invitacion-organizacion/entregas/E-05-modal-ui/resumen.md
   Cómo probarlo: iniciar sesión en la web como dueño de una organización, abrir `/company/members`, pulsar «Invitar miembros», verificar validación de correo en el modal, error ante miembro existente y confirmación al enviar; iniciar sesión como miembro no dueño y verificar que el botón no aparece.
 

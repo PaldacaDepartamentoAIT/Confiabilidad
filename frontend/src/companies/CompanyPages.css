@@ -294,3 +294,9 @@
 .company-member-menu .select > [role="combobox"] {
   width: auto;
 }
+
+.company-invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

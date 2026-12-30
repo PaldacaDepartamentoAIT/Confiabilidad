@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { ApiClient, TermsStatus } from "../api/client";
 import type { CompanyMember, CompanyRole } from "../api/companies";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
+import { Notice } from "../components/Notice";
 import { Table, type TableColumn, type TableRow } from "../components/data/Table";
 import "../components/fields/field.css";
 import { Menu } from "../components/menu/Menu";
 import { IconEye, IconMoreVertical, IconTrash } from "../icons";
+import { InviteMemberModal } from "./InviteMemberModal";
 
 const ROLE_KEY: Record<
   CompanyRole,
@@ -18,10 +21,28 @@ const ROLE_KEY: Record<
   member: "companies.roleMember",
 };
 
-export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
+export type CompanyMembersTabProps = {
+  members: CompanyMember[];
+  companyId: number;
+  isOwner: boolean;
+  client: ApiClient;
+  onUnauthenticated: () => void;
+  onTermsRequired: (status: TermsStatus) => void;
+};
+
+export function CompanyMembersTab({
+  members,
+  companyId,
+  isOwner,
+  client,
+  onUnauthenticated,
+  onTermsRequired,
+}: CompanyMembersTabProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteSent, setInviteSent] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -88,10 +109,32 @@ export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Button type="button" variant="primary" onClick={() => undefined}>
-          {t("companies.inviteMembers")}
-        </Button>
+        {isOwner ? (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => {
+              setInviteSent(false);
+              setInviteOpen(true);
+            }}
+          >
+            {t("companies.inviteMembers")}
+          </Button>
+        ) : null}
       </div>
+      {inviteSent ? <Notice kind="success">{t("companies.inviteSent")}</Notice> : null}
+      <InviteMemberModal
+        open={inviteOpen}
+        companyId={companyId}
+        client={client}
+        onClose={() => setInviteOpen(false)}
+        onSuccess={() => {
+          setInviteOpen(false);
+          setInviteSent(true);
+        }}
+        onUnauthenticated={onUnauthenticated}
+        onTermsRequired={onTermsRequired}
+      />
       <Table
         label={t("companies.membersTitle")}
         columns={columns}
@@ -101,7 +144,8 @@ export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
           selectedIds,
           onChange: setSelectedIds,
           selectAllLabel: t("companies.selectAllMembers"),
-          rowLabel: (row) => t("companies.selectMember", { name: String(row.cells.name ?? row.id) }),
+          rowLabel: (row) =>
+            t("companies.selectMember", { name: String(row.cells.name ?? row.id) }),
           selectedLabel: (count) =>
             count === 1 ? t("companies.selectedOne") : t("companies.selectedMany", { count }),
           actions: (
@@ -110,7 +154,9 @@ export function CompanyMembersTab({ members }: { members: CompanyMember[] }) {
               align="right"
               selectable={false}
               portal
-              options={[{ value: "remove", label: t("companies.removeMember"), icon: <IconTrash /> }]}
+              options={[
+                { value: "remove", label: t("companies.removeMember"), icon: <IconTrash /> },
+              ]}
               onSelect={() => undefined}
               renderTrigger={(triggerProps) => (
                 <IconButton
