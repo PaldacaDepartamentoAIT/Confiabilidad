@@ -100,15 +100,17 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test src/companies/InvitationPage.test.tsx` pasa (incluido axe): acepta y activa la organización redirigiendo a `/company/description` si el correo coincide (incluida reapertura por quien ya es miembro), muestra conflicto con botón «Cerrar sesión» que conserva el token y va a `/login`, redirige a `/terms` o `/login` conservando el token si faltan términos o sesión (previo `check`), y muestra aviso público con enlace a `/` si falta el token o `check`/`accept` devuelven inválido/caducado.
   Decisiones: Proteger el efecto de resolución de `InvitationPage` con `path === "/companies/invite"` y no re-evaluarlo en navegaciones salientes — Motivo: evita que limpiar el fragmento `#<token>` al navegar a `/login` o `/terms` dispare la limpieza de `pendingInvitationStorage` antes de completar el flujo — Confianza: [Cierto] — Cómo revertirla: eliminar la guarda `if (path !== "/companies/invite") return;` en `frontend/src/companies/InvitationPage.tsx`.
 
-- [ ] T-015 Reanudación automática de invitación tras login y en redirección de rutas públicas
+- [x] T-015 Reanudación automática de invitación tras login y en redirección de rutas públicas
   RF: RF-009, RF-010 | Depende de: T-014 | Archivos: 3
   Archivos previstos: `frontend/src/auth/LoginPage.tsx`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`
   Hecho cuando: `pnpm --filter frontend test src/App.test.tsx` pasa: al iniciar sesión con una invitación pendiente en `pendingInvitationStorage` (directamente, tras cerrar sesión por conflicto o tras completar el registro y pulsar ir a login) redirige a `/companies/invite#<token>` si los términos están aceptados, y `redirectFor` redirige igual si ya hay sesión activa.
+  Decisiones: Resolver el destino post-autenticación consultando `readPendingInvitation()` tanto en `LoginPage` como en `redirectFor` de `App` antes del destino habitual — Motivo: cubre de forma uniforme el login directo tras venir de una invitación o tras completar el registro sin añadir parámetros en la URL — Confianza: [Cierto] — Cómo revertirla: eliminar las consultas a `readPendingInvitation()` en `frontend/src/auth/LoginPage.tsx` y `frontend/src/App.tsx`.
 
-- [ ] T-016 Reanudación tras aceptar términos y pruebas de flujo en `LoginPage` y `TermsPage`
+- [x] T-016 Reanudación tras aceptar términos y pruebas de flujo en `LoginPage` y `TermsPage`
   RF: RF-010, RF-012 | Depende de: T-015 | Archivos: 3
   Archivos previstos: `frontend/src/auth/TermsPage.tsx`, `frontend/src/auth/LoginPage.test.tsx`, `frontend/src/auth/TermsPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test src/auth/LoginPage.test.tsx src/auth/TermsPage.test.tsx` y la suite completa `pnpm --filter frontend test`, `typecheck` y `lint` pasan: aceptar términos con invitación pendiente reanuda `/companies/invite#<token>`, y el flujo desde `/companies/invite#<token>` sin sesión → `/login` (y registro) → aceptación termina en `/company/description`.
+  Decisiones: Reanudar `/companies/invite#<token>` desde `TermsPage.send()` antes del destino por defecto (`/profile` o `/`) cuando `readPendingInvitation()` devuelve un token — Motivo: permite que cuentas recién creadas o con términos pendientes completen la aceptación legal y entren automáticamente en la organización invitada — Confianza: [Cierto] — Cómo revertirla: restaurar el `navigate(...)` directo en `frontend/src/auth/TermsPage.tsx`.
 
 ## Entregas
 Rama de integración: feat/invitacion-organizacion (los PR de las entregas van contra ella; ver `AGENTS.md`)
@@ -153,7 +155,7 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: abrir `/companies/invite#<TOKEN>` en el navegador autenticado con el correo invitado (aterriza en `/company/description` con la organización activa), autenticado con otro correo (aviso de conflicto y botón de cerrar sesión), sin sesión con token válido (redirige a `/login`) y con token inválido (aviso con enlace a `/`).
 
 - E-07 Reanudación automática tras login, registro y términos
-  Tareas: T-015, T-016 | Líneas estimadas: 220 | Rama: feat/invitacion-organizacion-reanudacion-ui
+  Tareas: T-015, T-016 | Líneas estimadas: 220 | Líneas reales: 184 | Rama: feat/invitacion-organizacion-reanudacion-ui
   Resumen: specs/invitacion-organizacion/entregas/E-07-reanudacion-ui/resumen.md
   Cómo probarlo: abrir `/companies/invite#<TOKEN>` sin sesión, pulsar «Crear cuenta» desde `/login`, completar el registro habitual e iniciar sesión con la nueva cuenta (aceptando términos si aplica) y verificar que aterriza automáticamente en `/company/description` con la organización activa.
 

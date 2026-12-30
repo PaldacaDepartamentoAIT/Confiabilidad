@@ -4,6 +4,10 @@ import { I18nextProvider } from "react-i18next";
 
 import type { SessionInfo } from "../api/auth";
 import { createClient } from "../api/client";
+import {
+  clearPendingInvitation,
+  writePendingInvitation,
+} from "../companies/pendingInvitationStorage";
 import { LiveAnnouncer } from "../components/LiveAnnouncer";
 import { ToastProvider } from "../components/toast/ToastProvider";
 import { createI18n } from "../i18n";
@@ -108,9 +112,8 @@ test("muestra el documento en Markdown, exige marcar la casilla y navega a / al 
 });
 
 test("lleva a /profile al aceptar una cuenta sin permiso de superadministradora", async () => {
-  renderTerms(
-    PENDING_PLAIN_SESSION,
-    () => Promise.resolve(json(200, { terms_status: "accepted" })),
+  renderTerms(PENDING_PLAIN_SESSION, () =>
+    Promise.resolve(json(200, { terms_status: "accepted" })),
   );
 
   await userEvent.click(
@@ -172,4 +175,24 @@ test("oculta el formulario y permite cerrar sesión cuando no hay versión vigen
   expect(storage.get()).toBeNull();
   expect(loggedOut).toBe(true);
   expect(window.location.pathname).toBe("/login");
+});
+
+test("reanuda /companies/invite#<token> al aceptar términos cuando hay una invitación pendiente", async () => {
+  writePendingInvitation("tok-terms-invite");
+  let accepted = false;
+  renderTerms(
+    PENDING_PLAIN_SESSION,
+    () => Promise.resolve(json(200, { terms_status: "accepted" })),
+    { onAccepted: () => (accepted = true) },
+  );
+
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: "Acepto los términos y condiciones" }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Aceptar y continuar" }));
+
+  expect(accepted).toBe(true);
+  expect(window.location.pathname).toBe("/companies/invite");
+  expect(window.location.hash).toBe("#tok-terms-invite");
+  clearPendingInvitation();
 });

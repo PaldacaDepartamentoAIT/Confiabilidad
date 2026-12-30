@@ -15,6 +15,7 @@ import { PublicPage } from "../layouts/PublicPage";
 import { translateCode } from "../registration/serverErrors";
 import { navigate } from "../routing/router";
 import type { TokenStorage } from "./tokenStorage";
+import { readPendingInvitation } from "../companies/pendingInvitationStorage";
 
 const mustAccept: Validator = (value) => (value ? null : { key: "termsNotAccepted" });
 const FIELDS = { terms: [mustAccept] };
@@ -78,7 +79,14 @@ export function TermsPage({
     setProcessing(false);
     if (result.kind === "ok") {
       onAccepted?.();
-      navigate(loadedSession?.user.is_superuser === true ? "/" : "/profile");
+      const pendingToken = readPendingInvitation();
+      navigate(
+        pendingToken
+          ? `/companies/invite#${pendingToken}`
+          : loadedSession?.user.is_superuser === true
+            ? "/"
+            : "/profile",
+      );
     } else if (result.kind === "unauthenticated") {
       onLoggedOut?.();
       navigate("/login");

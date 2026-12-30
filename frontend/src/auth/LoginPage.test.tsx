@@ -5,6 +5,11 @@ import { I18nextProvider } from "react-i18next";
 import type { SessionInfo } from "../api/auth";
 import { createClient } from "../api/client";
 import { markAccountDisabledNotice } from "../api/profile";
+import {
+  clearPendingInvitation,
+  readPendingInvitation,
+  writePendingInvitation,
+} from "../companies/pendingInvitationStorage";
 import { LiveAnnouncer } from "../components/LiveAnnouncer";
 import { ToastProvider } from "../components/toast/ToastProvider";
 import { createI18n } from "../i18n";
@@ -233,4 +238,39 @@ test("ofrece el enlace a restablecimiento de contraseña y navega al pulsarlo", 
 
   await userEvent.click(link);
   expect(window.location.pathname).toBe("/password-reset");
+});
+
+test("reanuda /companies/invite#<token> tras login con términos aceptados y conserva el token si faltan términos o se va a registro", async () => {
+  let termsStatus: "accepted" | "not_accepted" = "accepted";
+  renderLogin(() =>
+    Promise.resolve(
+      json(200, {
+        user: { email: "ana@empresa.com", name: "Ana", is_superuser: false },
+        terms_status: termsStatus,
+        terms: null,
+      }),
+    ),
+  );
+
+  writePendingInvitation("tok-login");
+  await userEvent.click(screen.getByRole("link", { name: "Crear una cuenta" }));
+  expect(window.location.pathname).toBe("/register");
+  expect(readPendingInvitation()).toBe("tok-login");
+
+  window.history.pushState(null, "", "/login");
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "Correo electrónico" }),
+    "ana@empresa.com",
+  );
+  await userEvent.type(screen.getByLabelText(/^Contraseña/), "secreto123");
+  await userEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+  expect(window.location.pathname).toBe("/companies/invite");
+  expect(window.location.hash).toBe("#tok-login");
+
+  termsStatus = "not_accepted";
+  window.history.pushState(null, "", "/login");
+  await userEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+  expect(window.location.pathname).toBe("/terms");
+  expect(readPendingInvitation()).toBe("tok-login");
+  clearPendingInvitation();
 });

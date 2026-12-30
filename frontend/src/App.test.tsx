@@ -6,6 +6,11 @@ import { App, redirectFor } from "./App";
 import type { SessionInfo } from "./api/auth";
 import { createClient } from "./api/client";
 import { ACTIVE_COMPANY_STORAGE_KEY } from "./companies/activeCompanyStorage";
+import {
+  clearPendingInvitation,
+  readPendingInvitation,
+  writePendingInvitation,
+} from "./companies/pendingInvitationStorage";
 import { createI18n } from "./i18n";
 import { LANGUAGE_STORAGE_KEY, type LanguageStorage } from "./i18n/language";
 import { navigate } from "./routing/router";
@@ -462,5 +467,83 @@ test.each(["/companies/5", "/company/5"])("rejects detail by id at %s", async (r
   expect(await screen.findByRole("heading", { level: 1, name: "Sessions" })).toBeVisible();
   expect(screen.queryByRole("heading", { level: 1, name: "Planta Norte" })).not.toBeInTheDocument();
   expect(urls.some((u) => u.endsWith("/companies/5"))).toBe(false);
+  window.history.replaceState(null, "", "/");
+});
+
+test("redirectFor sends authenticated users with accepted terms and a pending invitation back to /companies/invite#<token>", () => {
+  const accepted = PLAIN.body as SessionInfo;
+  const pendingTerms = PENDING_TERMS_PLAIN.body as SessionInfo;
+
+  writePendingInvitation("tok-pend");
+  expect(redirectFor("/login", accepted)).toBe("/companies/invite#tok-pend");
+  expect(redirectFor("/register", accepted)).toBe("/companies/invite#tok-pend");
+  expect(redirectFor("/password-reset", accepted)).toBe("/companies/invite#tok-pend");
+  expect(redirectFor("/terms", accepted)).toBe("/companies/invite#tok-pend");
+  expect(redirectFor("/login", pendingTerms)).toBe("/terms");
+  clearPendingInvitation();
+});
+
+test("resumes pending invitation after signing in and lands on /company/description", async () => {
+  const user = userEvent.setup();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  let loggedIn = false;
+  let companies: Array<{ id: number; name: string; role: string }> = [];
+
+  const client = createClient({
+    kind: "browser",
+    appBaseUrl: "",
+    language: () => "en",
+    fetch: ((url: RequestInfo | URL) => {
+      const path = String(url).split("?")[0];
+      const ok = (body: unknown, status = 200) =>
+        Promise.resolve(new Response(JSON.stringify(body), { status }));
+      if (path.endsWith("/auth/session")) {
+        return loggedIn ? ok(PLAIN.body) : ok({ code: "unauthenticated", message: "x" }, 401);
+      }
+      if (path.endsWith("/auth/login")) {
+        loggedIn = true;
+        return ok(PLAIN.body);
+      }
+      if (path.endsWith("/companies/invitations/check")) return ok({ valid: true });
+      if (path.endsWith("/companies/invitations/accept")) {
+        companies = [{ id: 7, name: "Planta Invitada", role: "member" }];
+        return ok({
+          company_id: 7,
+          company_name: "Planta Invitada",
+          role: "member",
+          already_member: false,
+        });
+      }
+      if (path.endsWith("/companies")) return ok({ companies });
+      if (path.endsWith("/companies/7")) {
+        return ok({
+          id: 7,
+          name: "Planta Invitada",
+          description: "# Planta\nLista",
+          members: [{ name: "Luis", email: "luis@example.com", role: "member" }],
+        });
+      }
+      return ok({});
+    }) as typeof fetch,
+  });
+
+  window.history.replaceState(null, "", "/companies/invite#tok-flow");
+  renderApp(client);
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  expect(readPendingInvitation()).toBe("tok-flow");
+
+  await user.type(screen.getByRole("textbox", { name: "Email" }), "luis@example.com");
+  await user.type(screen.getByLabelText(/^Password/), "secreto123");
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Planta Invitada" })).toBeVisible();
+  expect(window.location.pathname).toBe("/company/description");
+  expect(window.localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY)).toBe("7");
+  expect(readPendingInvitation()).toBeNull();
+
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   window.history.replaceState(null, "", "/");
 });
