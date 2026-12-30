@@ -94,10 +94,11 @@ Estado: aprobado
   Excepción: los tres archivos de traducción (`es`, `en`, `pt-BR`) deben actualizarse juntos para cumplir la simetría de claves en `keys.test.ts` junto con el helper de almacenamiento.
   Decisiones: Usar `sessionStorage` con respaldo en memoria en `pendingInvitationStorage` para conservar el token pendiente por pestaña — Motivo: sobrevive al flujo de login, registro y términos sin contaminar otras pestañas ni las URLs — Confianza: [Cierto] — Cómo revertirla: cambiar `window.sessionStorage` por `window.localStorage` en `frontend/src/companies/pendingInvitationStorage.ts`.
 
-- [ ] T-014 Pantalla `InvitationPage` conectada en `/companies/invite`
+- [x] T-014 Pantalla `InvitationPage` conectada en `/companies/invite`
   RF: RF-007, RF-008, RF-009, RF-010, RF-011, RF-012 | Depende de: T-013 | Archivos: 3
   Archivos previstos: `frontend/src/companies/InvitationPage.tsx`, `frontend/src/App.tsx`, `frontend/src/companies/InvitationPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test src/companies/InvitationPage.test.tsx` pasa (incluido axe): acepta y activa la organización redirigiendo a `/company/description` si el correo coincide (incluida reapertura por quien ya es miembro), muestra conflicto con botón «Cerrar sesión» que conserva el token y va a `/login`, redirige a `/terms` o `/login` conservando el token si faltan términos o sesión (previo `check`), y muestra aviso público con enlace a `/` si falta el token o `check`/`accept` devuelven inválido/caducado.
+  Decisiones: Proteger el efecto de resolución de `InvitationPage` con `path === "/companies/invite"` y no re-evaluarlo en navegaciones salientes — Motivo: evita que limpiar el fragmento `#<token>` al navegar a `/login` o `/terms` dispare la limpieza de `pendingInvitationStorage` antes de completar el flujo — Confianza: [Cierto] — Cómo revertirla: eliminar la guarda `if (path !== "/companies/invite") return;` en `frontend/src/companies/InvitationPage.tsx`.
 
 - [ ] T-015 Reanudación automática de invitación tras login y en redirección de rutas públicas
   RF: RF-009, RF-010 | Depende de: T-014 | Archivos: 3
