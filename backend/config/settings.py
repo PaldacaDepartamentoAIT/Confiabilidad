@@ -254,6 +254,9 @@ PASSWORD_RESET_RATE_EMAIL_IP_PER_HOUR = env.int("PASSWORD_RESET_RATE_EMAIL_IP_PE
 PASSWORD_RESET_RATE_IP_PER_HOUR = env.int("PASSWORD_RESET_RATE_IP_PER_HOUR", default=20)
 PASSWORD_RESET_RATE_FLOW_IP_PER_HOUR = env.int("PASSWORD_RESET_RATE_FLOW_IP_PER_HOUR", default=60)
 PWNED_PASSWORDS_ENABLED = env.bool("PWNED_PASSWORDS_ENABLED", default=True)
+# Invitaciones de organización (invitacion-organizacion).
+COMPANY_INVITATION_EXPIRY_DAYS = env.int("COMPANY_INVITATION_EXPIRY_DAYS", default=7)
+COMPANY_INVITE_RATE_IP_PER_HOUR = env.int("COMPANY_INVITE_RATE_IP_PER_HOUR", default=60)
 
 # Correos: proveedor de envío por entorno (D-02). Sin EMAIL_BACKEND, el correo completo sale
 # por la consola del worker. En producción: SMTP contra MXroute, con las credenciales en SOPS.

@@ -5,6 +5,7 @@ import { login, type SessionInfo } from "../api/auth";
 import type { ApiClient } from "../api/client";
 import { consumeAccountDisabledNotice } from "../api/profile";
 import type { TokenStorage } from "./tokenStorage";
+import { readPendingInvitation } from "../companies/pendingInvitationStorage";
 import { Button } from "../components/Button";
 import { FormMessage } from "../components/FormMessage";
 import { PasswordField } from "../components/fields/PasswordField";
@@ -59,7 +60,14 @@ export function LoginPage({ client, storage, tokenStorage, onAuthenticated }: Lo
     setProcessing(false);
     if (result.kind === "ok") {
       onAuthenticated?.(result.data);
-      navigate(result.data.terms_status === "accepted" ? "/" : "/terms");
+      const pendingToken = readPendingInvitation();
+      navigate(
+        result.data.terms_status === "accepted"
+          ? pendingToken
+            ? `/companies/invite#${pendingToken}`
+            : "/"
+          : "/terms",
+      );
     } else if (result.kind === "fieldErrors") {
       showResult(fieldResult(result.errors));
     } else if (result.kind === "rateLimited") {
