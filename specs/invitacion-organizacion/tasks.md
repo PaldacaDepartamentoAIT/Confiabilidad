@@ -106,10 +106,11 @@ Estado: aprobado
   Hecho cuando: `pnpm --filter frontend test src/App.test.tsx` pasa: al iniciar sesión con una invitación pendiente en `pendingInvitationStorage` (directamente, tras cerrar sesión por conflicto o tras completar el registro y pulsar ir a login) redirige a `/companies/invite#<token>` si los términos están aceptados, y `redirectFor` redirige igual si ya hay sesión activa.
   Decisiones: Resolver el destino post-autenticación consultando `readPendingInvitation()` tanto en `LoginPage` como en `redirectFor` de `App` antes del destino habitual — Motivo: cubre de forma uniforme el login directo tras venir de una invitación o tras completar el registro sin añadir parámetros en la URL — Confianza: [Cierto] — Cómo revertirla: eliminar las consultas a `readPendingInvitation()` en `frontend/src/auth/LoginPage.tsx` y `frontend/src/App.tsx`.
 
-- [ ] T-016 Reanudación tras aceptar términos y pruebas de flujo en `LoginPage` y `TermsPage`
+- [x] T-016 Reanudación tras aceptar términos y pruebas de flujo en `LoginPage` y `TermsPage`
   RF: RF-010, RF-012 | Depende de: T-015 | Archivos: 3
   Archivos previstos: `frontend/src/auth/TermsPage.tsx`, `frontend/src/auth/LoginPage.test.tsx`, `frontend/src/auth/TermsPage.test.tsx`
   Hecho cuando: `pnpm --filter frontend test src/auth/LoginPage.test.tsx src/auth/TermsPage.test.tsx` y la suite completa `pnpm --filter frontend test`, `typecheck` y `lint` pasan: aceptar términos con invitación pendiente reanuda `/companies/invite#<token>`, y el flujo desde `/companies/invite#<token>` sin sesión → `/login` (y registro) → aceptación termina en `/company/description`.
+  Decisiones: Reanudar `/companies/invite#<token>` desde `TermsPage.send()` antes del destino por defecto (`/profile` o `/`) cuando `readPendingInvitation()` devuelve un token — Motivo: permite que cuentas recién creadas o con términos pendientes completen la aceptación legal y entren automáticamente en la organización invitada — Confianza: [Cierto] — Cómo revertirla: restaurar el `navigate(...)` directo en `frontend/src/auth/TermsPage.tsx`.
 
 ## Entregas
 Rama de integración: feat/invitacion-organizacion (los PR de las entregas van contra ella; ver `AGENTS.md`)
