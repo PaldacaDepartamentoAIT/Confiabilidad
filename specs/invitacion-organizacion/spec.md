@@ -137,3 +137,4 @@ que debe esperar (y el tiempo restante) antes de volver a intentarlo.
 
 - 2026-12-29 — Creación inicial de la spec tras entrevista — RF: RF-001 a RF-013 — Estado: pendiente de clarificar
 - 2026-12-29 — Clarificación (C-01 a C-04): validación previa del enlace antes de pedir acceso, límite de 60 envíos/hora por IP configurable, conservación de invitación al cerrar sesión por conflicto y botón oculto para no dueños; nivel de validación estricta — RF: RF-001, RF-009, RF-010, RF-011, RF-013 — Estado: clarificado
+- 2026-12-30 — Validación: CUMPLIDA (120/120 tests en `apps/companies` y 78/78 tests en frontend de la feature; `RF-001` a `RF-013` y criterios de finalización verificados)
