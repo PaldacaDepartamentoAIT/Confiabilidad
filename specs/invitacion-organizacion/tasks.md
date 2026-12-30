@@ -140,7 +140,8 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: enviar `POST /api/browser/v1/companies/invitations/check` con `{"token": "<TOKEN>"}` sin sesión (`200` si vigente, `404` si inválido/caducado) y `POST /api/browser/v1/companies/invitations/accept` autenticado con el correo invitado (`200` e incorporación como `member`; `403` con otro correo).
 
 - E-05 Modal «Invitar miembros» para el dueño en `/company/members`
-  Tareas: T-011, T-012 | Líneas estimadas: 370 | Rama: feat/invitacion-organizacion-modal-ui
+  Tareas: T-011, T-012 | Líneas reales: 487 | Rama: feat/invitacion-organizacion-modal-ui
+  Excepción: mide 487 líneas (≤ 500) porque agrupa el cliente API, las traducciones en los 3 idiomas, el modal visual `InviteMemberModal`, su conexión en `/company/members` y sus pruebas con axe para entregar un componente visual expuesto en ruta y verificable en navegador.
   Resumen: specs/invitacion-organizacion/entregas/E-05-modal-ui/resumen.md
   Cómo probarlo: iniciar sesión en la web como dueño de una organización, abrir `/company/members`, pulsar «Invitar miembros», verificar validación de correo en el modal, error ante miembro existente y confirmación al enviar; iniciar sesión como miembro no dueño y verificar que el botón no aparece.
 
