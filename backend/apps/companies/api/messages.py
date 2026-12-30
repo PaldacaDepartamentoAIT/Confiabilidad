@@ -23,6 +23,16 @@ ERRORS: dict[str, dict[str, str]] = {
         "pt-BR": "Somente o proprietário da organização pode convidar membros.",
         "en": "Only the organization owner can invite members.",
     },
+    "invitation_invalid": {
+        "es": "Este enlace de invitación no es válido o ha caducado.",
+        "pt-BR": "Este link de convite é inválido ou expirou.",
+        "en": "This invitation link is invalid or has expired.",
+    },
+    "invitation_email_mismatch": {
+        "es": "Esta invitación corresponde a otro correo electrónico.",
+        "pt-BR": "Este convite pertence a outro endereço de e-mail.",
+        "en": "This invitation belongs to a different email address.",
+    },
 }
 
 _INVITATION_SENT: dict[str, str] = {

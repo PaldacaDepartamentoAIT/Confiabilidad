@@ -61,10 +61,11 @@ Estado: aprobado
   Hecho cuando: `pytest apps/companies/tests/test_invitations_api.py` pasa en `browser/v1` (cookie + CSRF) y `app/v1` (`X-Session-Token`): responde `201` neutro tanto si el correo tiene cuenta como si no, `403` si no es dueño o faltan términos, `400` si el correo es inválido o ya es miembro, `429` con `Retry-After` al superar el límite por IP y `401` sin sesión.
   Decisiones: Aplicar el límite por IP tras comprobar sesión y términos y antes de validar el cuerpo, devolviendo `201` neutro solo con `{"message": ...}` — Motivo: evita que peticiones sin autenticar consuman el cupo de la IP y garantiza la neutralidad de `RF-005` — Confianza: [Cierto] — Cómo revertirla: mover `check_invite_ip` antes de `_require_auth` o tras validar el dueño en `backend/apps/companies/api/views.py`.
 
-- [ ] T-009 Mensajes y serializadores de comprobación previa y aceptación de invitaciones
+- [x] T-009 Mensajes y serializadores de comprobación previa y aceptación de invitaciones
   RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-008 | Archivos: 3
   Archivos previstos: `backend/apps/companies/api/messages.py`, `backend/apps/companies/api/serializers.py`, `backend/apps/companies/tests/test_invitation_accept_serializers.py`
   Hecho cuando: `pytest apps/companies/tests/test_invitation_accept_serializers.py` pasa: valida `token` obligatorio en el cuerpo JSON y aporta mensajes localizados (`es`, `pt-BR`, `en`) para enlace inválido/caducado y conflicto de correo.
+  Decisiones: Extraer `_extract_string_field` en `serializers.py` para compartir la validación de objeto JSON, claves permitidas, requerido/nulo/texto/blanco/longitud máxima entre emisión y aceptación — Motivo: elimina duplicación y mantiene respuestas de error uniformes en `email` y `token` — Confianza: [Cierto] — Cómo revertirla: separar la función de `validate_invitation_token_payload` en `backend/apps/companies/api/serializers.py`.
 
 - [ ] T-010 API dual `POST /api/{browser,app}/v1/companies/invitations/{check,accept}`
   RF: RF-007, RF-008, RF-009, RF-011, RF-012 | Depende de: T-009 | Archivos: 3
