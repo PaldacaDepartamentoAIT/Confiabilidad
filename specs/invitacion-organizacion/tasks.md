@@ -155,7 +155,7 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: abrir `/companies/invite#<TOKEN>` en el navegador autenticado con el correo invitado (aterriza en `/company/description` con la organización activa), autenticado con otro correo (aviso de conflicto y botón de cerrar sesión), sin sesión con token válido (redirige a `/login`) y con token inválido (aviso con enlace a `/`).
 
 - E-07 Reanudación automática tras login, registro y términos
-  Tareas: T-015, T-016 | Líneas estimadas: 220 | Rama: feat/invitacion-organizacion-reanudacion-ui
+  Tareas: T-015, T-016 | Líneas estimadas: 220 | Líneas reales: 184 | Rama: feat/invitacion-organizacion-reanudacion-ui
   Resumen: specs/invitacion-organizacion/entregas/E-07-reanudacion-ui/resumen.md
   Cómo probarlo: abrir `/companies/invite#<TOKEN>` sin sesión, pulsar «Crear cuenta» desde `/login`, completar el registro habitual e iniciar sesión con la nueva cuenta (aceptando términos si aplica) y verificar que aterriza automáticamente en `/company/description` con la organización activa.
 
