@@ -148,7 +148,7 @@ Rama de integración: feat/invitacion-organizacion (los PR de las entregas van c
   Cómo probarlo: iniciar sesión en la web como dueño de una organización, abrir `/company/members`, pulsar «Invitar miembros», verificar validación de correo en el modal, error ante miembro existente y confirmación al enviar; iniciar sesión como miembro no dueño y verificar que el botón no aparece.
 
 - E-06 Pantalla de resolución de enlaces `/companies/invite`
-  Tareas: T-013, T-014 | Líneas estimadas: 360 | Rama: feat/invitacion-organizacion-aceptar-ui
+  Tareas: T-013, T-014 | Líneas estimadas: 360 | Líneas reales: 392 | Rama: feat/invitacion-organizacion-aceptar-ui
   Resumen: specs/invitacion-organizacion/entregas/E-06-aceptar-ui/resumen.md
   Cómo probarlo: abrir `/companies/invite#<TOKEN>` en el navegador autenticado con el correo invitado (aterriza en `/company/description` con la organización activa), autenticado con otro correo (aviso de conflicto y botón de cerrar sesión), sin sesión con token válido (redirige a `/login`) y con token inválido (aviso con enlace a `/`).
 
